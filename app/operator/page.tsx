@@ -7,6 +7,7 @@ import BookingsPanel from "./_components/BookingsPanel";
 import CarHirePanel from "./_components/CarHirePanel";
 import DocumentsPanel from "./_components/DocumentsPanel";
 import FleetPanel from "./_components/FleetPanel";
+import ManifestPanel from "./_components/ManifestPanel";
 import OperatorHeader from "./_components/OperatorHeader";
 import StaffPanel from "./_components/StaffPanel";
 import TaxiPanel from "./_components/TaxiPanel";
@@ -151,6 +152,7 @@ export default function OperatorDashboardPage() {
         {data.permissions.includes("manageRoutes") && <TaxiPanel />}
         {data.permissions.includes("manageRoutes") && <CarHirePanel />}
         {data.permissions.includes("viewBookings") && <BookingsPanel />}
+        {data.permissions.includes("viewBookings") && <ManifestPanel />}
         {data.permissions.includes("manageDocuments") && <DocumentsPanel operatorId={data.operator.id} />}
         {data.permissions.includes("manageStaff") && <StaffPanel ownStaffRole={data.staffRole} />}
 
