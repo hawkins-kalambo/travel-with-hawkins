@@ -10,6 +10,7 @@ import InboxSection from "./inbox";
 import SupportTicketsSection from "./support-tickets";
 import WebsiteChatInboxSection from "./website-chat-inbox";
 import WhatsAppInboxSection from "./whatsapp-inbox";
+import WhatsAppStatusCard from "./whatsapp-status";
 import PageHeader from "@/app/components/ui/PageHeader";
 import Badge from "@/app/components/ui/Badge";
 import { LoadingState } from "@/app/components/ui/Spinner";
@@ -394,7 +395,12 @@ function AdminCommunicationPageContent() {
 
           {activeTab === "conversations" && <InboxSection conversations={conversations} onRefresh={loadCommunicationCenter} />}
           {activeTab === "website" && <WebsiteChatInboxSection initialConversationId={initialConversationId} />}
-          {activeTab === "whatsapp" && <WhatsAppInboxSection initialConversationId={initialConversationId} />}
+          {activeTab === "whatsapp" && (
+            <>
+              <WhatsAppStatusCard />
+              <WhatsAppInboxSection initialConversationId={initialConversationId} />
+            </>
+          )}
         </div>
       </div>
     </div>
