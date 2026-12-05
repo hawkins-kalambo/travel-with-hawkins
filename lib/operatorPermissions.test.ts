@@ -94,3 +94,14 @@ test("manageBoarding is granted to owner, manager and dispatcher only", () => {
   assert.equal(hasOperatorPermission("finance_officer", "manageBoarding"), false);
   assert.equal(hasOperatorPermission("driver", "manageBoarding"), false);
 });
+
+// D17: cancelling has money consequences (refunds owed), so it is limited to
+// owner and manager.
+test("cancelBookings is granted to owner and manager only", () => {
+  assert.equal(hasOperatorPermission("owner", "cancelBookings"), true);
+  assert.equal(hasOperatorPermission("manager", "cancelBookings"), true);
+  assert.equal(hasOperatorPermission("dispatcher", "cancelBookings"), false);
+  assert.equal(hasOperatorPermission("booking_agent", "cancelBookings"), false);
+  assert.equal(hasOperatorPermission("finance_officer", "cancelBookings"), false);
+  assert.equal(hasOperatorPermission("driver", "cancelBookings"), false);
+});

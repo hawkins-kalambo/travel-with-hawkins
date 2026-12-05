@@ -39,7 +39,13 @@ type Manifest = {
 // entirely from data already fetched for D14 (BookingsPanel's own
 // endpoint) — no separate "list my departures" endpoint, deliberately
 // avoiding scope creep into D9 (operator-facing schedule management).
-export default function ManifestPanel({ canManageBoarding = false }: { canManageBoarding?: boolean }) {
+export default function ManifestPanel({
+  canManageBoarding = false,
+  canCancelBookings = false,
+}: {
+  canManageBoarding?: boolean;
+  canCancelBookings?: boolean;
+}) {
   const [groups, setGroups] = useState<DepartureGroup[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
@@ -149,6 +155,57 @@ export default function ManifestPanel({ canManageBoarding = false }: { canManage
     }
   };
 
+  // D17: operator cancellation of one passenger or the whole departure. The
+  // server (POST /api/operators/bookings/cancel) enforces every rule; the
+  // operator never moves money — paid bookings are flagged for the Hawkins
+  // team to refund in full.
+  const cancelBookings = async (target: { bookingId: string } | { departureId: string }) => {
+    if (!selectedDepartureId) return;
+    const what = "bookingId" in target ? `booking ${target.bookingId}` : `all ${activePassengers.length} active passenger(s) on this departure`;
+    const reason = window
+      .prompt(`Cancel ${what}? Enter the reason (it will be sent to the customer):`)
+      ?.trim();
+    if (reason === undefined) return;
+    if (reason.length < 5) {
+      setError("Cancellation reason must be at least 5 characters");
+      return;
+    }
+    setError("");
+    setStatusMessage("");
+    setStatusUpdating("bookingId" in target ? `cancel:${target.bookingId}` : "cancel:departure");
+    try {
+      const response = await authFetch("/api/operators/bookings/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...target, reason }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        const blockers = Array.isArray(result.details)
+          ? ` (${(result.details as { bookingId?: string; currentStatus?: string }[])
+              .map((item) => `${item.bookingId}: ${item.currentStatus}`)
+              .join(", ")})`
+          : "";
+        setError(`${result.error || "Failed to cancel"}${blockers}`);
+        return;
+      }
+      await viewManifest(selectedDepartureId);
+      const refunds = Array.isArray(result.refundsNeeded) ? (result.refundsNeeded as string[]) : [];
+      setStatusMessage(
+        `${result.message}.` +
+          (refunds.length
+            ? ` ${refunds.length} customer(s) already paid and will get a full refund from Travel with Hawkins: ${refunds.join(", ")}.`
+            : "")
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to cancel");
+    } finally {
+      setStatusUpdating(null);
+    }
+  };
+
+  const isCancellable = (status?: string) => status === "Booked" || status === "Confirmed" || status === "Boarding";
+
   const exportCsv = () => {
     if (!manifest) return;
     const csv = createCsvFromBookings(manifest.passengers);
@@ -220,6 +277,15 @@ export default function ManifestPanel({ canManageBoarding = false }: { canManage
                     {statusUpdating === status ? "Saving…" : `Mark ${status}`}
                   </button>
                 ))}
+              {canCancelBookings && activePassengers.length > 0 && activePassengers.every((p) => isCancellable(p.status)) && (
+                <button
+                  onClick={() => void cancelBookings({ departureId: selectedDepartureId })}
+                  disabled={statusUpdating !== null}
+                  className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                >
+                  {statusUpdating === "cancel:departure" ? "Cancelling…" : "Cancel departure"}
+                </button>
+              )}
               <button onClick={() => window.print()} className="btn-secondary px-3 py-1.5 text-xs">
                 Print
               </button>
@@ -245,6 +311,7 @@ export default function ManifestPanel({ canManageBoarding = false }: { canManage
                     <th className="pb-2 pr-4">Seats</th>
                     <th className="pb-2 pr-4">Status</th>
                     <th className="pb-2">Payment</th>
+                    {canCancelBookings && <th className="no-print pb-2" />}
                   </tr>
                 </thead>
                 <tbody>
@@ -255,6 +322,19 @@ export default function ManifestPanel({ canManageBoarding = false }: { canManage
                       <td className="py-3 pr-4 text-slate-700">{passenger.seats}</td>
                       <td className="py-3 pr-4 capitalize text-slate-700">{passenger.status}</td>
                       <td className="py-3 capitalize text-slate-700">{passenger.paymentStatus}</td>
+                      {canCancelBookings && (
+                        <td className="no-print py-3 text-right">
+                          {passenger.bookingId && isCancellable(passenger.status) && (
+                            <button
+                              onClick={() => void cancelBookings({ bookingId: passenger.bookingId! })}
+                              disabled={statusUpdating !== null}
+                              className="text-xs font-semibold text-red-600 hover:underline disabled:opacity-50"
+                            >
+                              {statusUpdating === `cancel:${passenger.bookingId}` ? "Cancelling…" : "Cancel"}
+                            </button>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

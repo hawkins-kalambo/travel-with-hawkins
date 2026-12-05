@@ -6,6 +6,7 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { normalizeBookingRecord } from "@/lib/bookingServerUtils";
 import { canTransitionJourneyStatus, parseJourneyStatus } from "@/lib/bookingLifecycle";
 import type { JourneyStatus } from "@/lib/bookingTypes";
+import { checkDepartureOwnership } from "@/lib/operatorDepartures";
 
 // D15 (passenger manifest) — the boarding-day passenger list for ONE
 // scheduled departure. Only capacity-checked structured-route bookings
@@ -92,20 +93,6 @@ export async function GET(request: NextRequest) {
 // e.g. an unpaid "Booked" passenger can't be moved to Boarding by anyone.
 const OPERATOR_SETTABLE_STATUSES: readonly JourneyStatus[] = ["Boarding", "Departed", "Arrived"];
 
-async function loadOwnedDeparture(departureId: string, operatorId: string) {
-  const { data, error } = await supabaseAdmin
-    .from("route_departures")
-    .select("id, route:routes(operator_id)")
-    .eq("id", departureId)
-    .maybeSingle();
-  if (error) return "error" as const;
-  const route = data?.route as unknown as { operator_id?: string | null } | null;
-  // Same ownership boundary as GET: 404 (not 403) on a mismatch so another
-  // operator's departure IDs can't be probed for existence.
-  if (!data || !route || route.operator_id !== operatorId) return "not_found" as const;
-  return "ok" as const;
-}
-
 // D16 (operator boarding / journey-status actions) — moves every active
 // passenger on ONE of the operator's own departures to Boarding, Departed or
 // Arrived. All-or-nothing, like the admin trip-level PATCH in
@@ -127,7 +114,7 @@ export async function PATCH(request: NextRequest) {
     return jsonError("Operators can only set Boarding, Departed or Arrived", 400);
   }
 
-  const ownership = await loadOwnedDeparture(departureId, auth.operatorId);
+  const ownership = await checkDepartureOwnership(departureId, auth.operatorId);
   if (ownership === "error") return jsonError("Unable to load departure", 500);
   if (ownership === "not_found") return jsonError("Departure not found", 404);
 

@@ -20,6 +20,7 @@ export type OperatorPermissionKey =
   | "manageDocuments"
   | "viewManifests"
   | "manageBoarding"
+  | "cancelBookings"
   | "reportIncidents"
   | "manageOwnProfile";
 
@@ -37,6 +38,7 @@ const OPERATOR_ROLE_PERMISSIONS: Record<OperatorStaffRole, OperatorPermissionKey
     "manageDocuments",
     "viewManifests",
     "manageBoarding",
+    "cancelBookings",
     "reportIncidents",
     "manageOwnProfile",
   ],
@@ -51,6 +53,7 @@ const OPERATOR_ROLE_PERMISSIONS: Record<OperatorStaffRole, OperatorPermissionKey
     "manageDocuments",
     "viewManifests",
     "manageBoarding",
+    "cancelBookings",
     "reportIncidents",
     "manageOwnProfile",
   ],

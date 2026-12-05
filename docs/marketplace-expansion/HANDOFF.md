@@ -1,4 +1,4 @@
-# Phase 3 handoff — where we are (5 Dec 2026, after D16)
+# Phase 3 handoff — where we are (5 Dec 2026, after D17 cancellations)
 
 Read this first when continuing Phase 3 in a new session (e.g. Claude in the cloud).
 The detailed source of truth is [phase3-gap-and-continuation-plan.md](phase3-gap-and-continuation-plan.md);
@@ -38,8 +38,9 @@ its completion records at the bottom describe every finished slice. This file on
 | Step 3, slice 1 (D14) | Operator bookings view: `GET /api/operators/bookings`, `BookingsPanel.tsx`, new `viewBookings` permission | Pushed |
 | Step 3, slice 2 (D15) | Passenger manifest: `GET /api/operators/manifest?departureId=`, `ManifestPanel.tsx` with Print and Export CSV, 404 when the departure belongs to another operator, `seatsFilled` excludes Cancelled and Expired bookings | Pushed 5 Dec 2026 (commit `7c5c463`) |
 | Step 3, slice 3 (D16) | Operator boarding actions: `PATCH /api/operators/manifest` sets Boarding / Departed / Arrived for a whole departure, new `manageBoarding` permission (owner, manager, dispatcher), reuses `canTransitionJourneyStatus`, all-or-nothing (409 with blockers), one `audit_logs` row per booking, "Mark …" buttons in `ManifestPanel` | **Pushed 5 Dec 2026** |
+| Step 3, slice 4 (D17, partial) | Operator cancellations: `POST /api/operators/bookings/cancel` (one booking or a whole departure), new `cancelBookings` permission (owner, manager), reason sent to customer, no customer fee, paid bookings flagged for a **manual full refund by Hawkins** (audit + admin email, no money moved), commissions reversed via shared `lib/bookingCancellation.ts`. Operator rescheduling/changes deliberately **not** built | **Pushed 5 Dec 2026** |
 
-After D16: typecheck and lint clean (2 old lint errors in the admin feature-flags and incidents pages were fixed in their own commit), build clean, **236 tests passing**. The cloud session only had Node 22, so tests were counted on a throwaway copy using Node 22's mock option name; re-run `npm test` on Node 24 to confirm.
+After D17: **249 tests passing**. After D16: typecheck and lint clean (2 old lint errors in the admin feature-flags and incidents pages were fixed in their own commit), build clean, **236 tests passing**. The cloud session only had Node 22, so tests were counted on a throwaway copy using Node 22's mock option name; re-run `npm test` on Node 24 to confirm.
 
 ## ⚠️ Blocker: production database is missing the Phase 3 schema
 
@@ -52,7 +53,7 @@ A read-only check on 5 Dec 2026 found that the live Supabase project lacks most 
 Category D (operator platform) has **8 of 24 requirements not implemented**. In suggested order:
 
 1. ~~D16 Boarding and journey-status actions~~ — done (Step 3 slice 3). Open follow-ups: should drivers get `manageBoarding` plus manifest access, and is per-passenger boarding needed?
-2. **D17 Booking changes and cancellations by the operator.** These need policy decisions on refunds and fees. Don't invent the rules: ask the user.
+2. ~~D17 cancellations~~ — done (Step 3 slice 4) with the rules recorded in the plan doc. Still open: operator **changes/rescheduling** and operator penalties — ask the user before building either.
 3. **D9 Departures and schedules, and D10 seat inventory and stop-sell.** D10 needs a per-date pause on `route_departures`.
 4. **D8 Operator routes and D13 trips.** The panel on `app/operator/page.tsx` currently says "coming soon".
 5. **D18 Messaging with customers and support, and D22 analytics.**
