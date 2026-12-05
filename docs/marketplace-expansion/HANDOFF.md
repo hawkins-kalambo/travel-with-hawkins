@@ -1,0 +1,80 @@
+# Phase 3 handoff — where we are (5 Dec 2026)
+
+Read this first when continuing Phase 3 in a new session (e.g. Claude in the cloud).
+The detailed source of truth is [phase3-gap-and-continuation-plan.md](phase3-gap-and-continuation-plan.md);
+its completion records at the bottom describe every finished slice. This file only gives you a starting point.
+
+## 1. Which branch, and why it matters
+
+- **Work on `staging`.** All marketplace-expansion Phase 3 work (multi-operator platform) lives here.
+- `staging` split from `main` at `9f5c328` (10 Aug 2026). Since then:
+  - About **43 changes on `staging` are not on `main`**: Phase 3 Steps 1–3, S3 route-model and capacity work, the taxi vertical and the admin Bookings-tab extraction.
+  - **`main` has a lot `staging` does not**: the WhatsApp bot, the AI assistant (Phases A1–A3), the customer contact book plus SMS/email Customer Messages, and a WhatsApp status card (PRs #31–#48).
+  - Some ambassador and admin fixes exist on both branches as separate copies of the same change, so their commit IDs differ.
+- **Do not merge `staging` into `main`, or `main` into `staging`, without being asked.** It will conflict (for example `app/api/bookings/route.ts`, `package.json`'s `test` script, and `app/admin/(sub)/*`). Plan it as its own task.
+- `.github/workflows/ci.yml` triggers on `main` only, so pushes to `staging` do **not** run CI. Run checks locally.
+
+## 2. Project rules you must follow
+
+- `AGENTS.md`: this is a newer Next.js with breaking changes. Read the relevant guide in `node_modules/next/dist/docs/` before writing Next.js code, and heed deprecation notices.
+- **WhatsApp ownership boundary:** don't edit `lib/whatsapp/`, `app/api/whatsapp/`, `app/api/admin/whatsapp/`, `app/admin/(sub)/communication/whatsapp-inbox.tsx` or the WhatsApp migrations from Phase 3 work. `route_departures` counts as WhatsApp-owned, so read it but don't change its schema.
+- Operator APIs must authenticate with `requireOperatorUser(request, response, "<permissionKey>")` (`lib/operatorAuth.ts`). This takes `operatorId` from the caller's own membership, **never from client input**. Every query must filter by `auth.operatorId`, and every new route needs a cross-operator isolation test.
+- Permission keys are defined in `lib/operatorPermissions.ts`, and their role grants are locked in by `lib/operatorPermissions.test.ts`.
+- Tests use the Node test runner, and **each test file must be listed explicitly** in `package.json`'s `"test"` script. Write a dynamic segment as `*`, not `[id]`, because Node treats `[id]` as a pattern and silently runs zero tests.
+- Slice workflow used so far:
+  1. Research pass.
+  2. Small, read-only-first slice that reuses existing patterns.
+  3. Tests.
+  4. `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
+  5. Add a completion record to the plan doc, and flip that requirement's status in its table.
+  6. One commit per slice, titled `Add Phase 3 Step N slice M: ...`.
+
+## 3. What's done
+
+| Step | Content | Status |
+|---|---|---|
+| Step 1 | Launch-safety: `feature_flags` and `incidents` tables (migration `2026_08_20_launch_safety_controls.sql`), operator and service pause enforced on the server, `/admin/users` authorization, operator notifications, isolation tests | Pushed |
+| Step 2, slices 1–6 (S6) | Rate limits, an injection fix, security headers, Content-Security-Policy, Dependabot plus a report-only `npm audit` in CI, about 40 new tests including cross-tenant `canAccessUniversity` | Pushed |
+| Step 3, slice 1 (D14) | Operator bookings view: `GET /api/operators/bookings`, `BookingsPanel.tsx`, new `viewBookings` permission | Pushed |
+| Step 3, slice 2 (D15) | Passenger manifest: `GET /api/operators/manifest?departureId=`, `ManifestPanel.tsx` with Print and Export CSV, 404 when the departure belongs to another operator, `seatsFilled` excludes Cancelled and Expired bookings | **Pushed 5 Dec 2026** (commit `7c5c463`) |
+
+When D15 was committed, the commit message recorded 228 passing tests and a clean typecheck, lint and build. These were **not re-run** before pushing.
+
+**Known gap:** the operator screens have never been tried end to end in a browser as a logged-in operator, because no operator test accounts exist. Only the unauthenticated 401 response was checked against a live server.
+
+## 4. What's next
+
+Category D (operator platform) has **9 of 24 requirements not implemented**. In suggested order:
+
+1. **D16 Boarding and journey-status actions.** The operator marks passengers Boarding, Departed or Arrived. Today only admins can change status, in `app/admin/(sub)/trips/page.tsx`. This is the first operator **write** action on bookings, so:
+   - add a permission key (for example `manageBoarding`), granted to owner, manager, dispatcher and driver as appropriate;
+   - check ownership (via `departure` → `route.operator_id`, as D15 does);
+   - write to `audit_logs`;
+   - reuse the admin status-transition rules rather than re-implementing them;
+   - add the actions to `ManifestPanel`.
+2. **D17 Booking changes and cancellations by the operator.** These need policy decisions on refunds and fees. Don't invent the rules: ask the user.
+3. **D9 Departures and schedules, and D10 seat inventory and stop-sell.** D10 needs a per-date pause on `route_departures`.
+4. **D8 Operator routes and D13 trips.** The panel on `app/operator/page.tsx` currently says "coming soon".
+5. **D18 Messaging with customers and support, and D22 analytics.**
+
+Other open items:
+- **E4/E5 and D6:** warnings before documents expire (rated medium-high risk). `operator_documents.expires_at` exists, but nothing sets it on upload and nothing checks it.
+- **E8:** admins see the real seats left on each departure. Today the admin trips page uses the global `settings.max_seats`.
+- **B6:** customers see seats left before they book.
+- **H4:** departure reminders. The `notify_trip_reminder` preference exists, but nothing sends reminders.
+- **D24:** database-level row security (RLS) as a backstop for operator isolation.
+- **S3 slice 3:** the third slice of the public intercity booking rework.
+- The Next.js upgrade needed to fix 8 high-severity `npm audit` findings.
+
+Not engineering work:
+- S7 (pilot) is blocked on a real second operator.
+- S4 (settlement) is deliberately deferred.
+- D21 (subscriptions) needs a commercial model first.
+
+## 5. Unrelated, unfinished work on other branches
+
+Local branch `customer-messages` (based on `main`) has an **uncommitted** bulk-SMS fix that is not part of this push:
+- `lib/africasTalking.ts`: skip non-Malawi numbers, and retry a rejected batch one number at a time.
+- `lib/customerMessages.ts` and `customer-messages.tsx`: show failure reasons in the admin UI.
+
+It exists only on the user's PC, so a cloud session can't see it.
