@@ -34,6 +34,14 @@ jobs:
       - name: Test
         run: npm test
 
+      # The WhatsApp bot has its own typecheck config and test suite; without
+      # these steps a change elsewhere could silently break the live bot.
+      - name: Typecheck (WhatsApp)
+        run: npm run typecheck:whatsapp
+
+      - name: Test (WhatsApp)
+        run: npm run test:whatsapp
+
       # Report-only, not blocking: a baseline audit on 2026-08-20 already
       # showed 8 high-severity findings (Next.js/PostCSS/sharp, all
       # transitive through next), fixable only via a Next.js major-version
