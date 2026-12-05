@@ -1,10 +1,10 @@
 import { IconRoute, IconBus, IconStar, IconUsers } from "../Icon";
 
 const STATS = [
-  { value: "5,000+", label: "Students Travelled", Icon: IconUsers },
+  { value: "5,000+", label: "Happy Travellers", Icon: IconUsers },
   { value: "25+", label: "Trusted Bus Companies", Icon: IconBus },
   { value: "120+", label: "Routes Across Malawi", Icon: IconRoute },
-  { value: "4.9/5", label: "Average Student Rating", Icon: IconStar },
+  { value: "4.9/5", label: "Average Traveller Rating", Icon: IconStar },
 ];
 
 export default function StatsStrip() {

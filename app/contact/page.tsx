@@ -4,7 +4,7 @@ import ContactForm from "./ContactForm";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "Get in touch with Travel with Hawkins for student transport bookings and support.",
+  description: "Get in touch with Travel with Hawkins for bus bookings and support across Malawi.",
   alternates: {
     canonical: "/contact",
   },

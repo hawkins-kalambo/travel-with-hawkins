@@ -64,3 +64,17 @@ export async function fetchActiveRoutes(
     return [];
   }
 }
+
+// Nationwide search: active general (town -> town) routes, e.g. Lilongwe ->
+// Blantyre. These have route_type 'general', no university, and
+// destination_district set (2026_09_05_route_types_and_requests.sql).
+export async function fetchGeneralRoutes(origin: string, destination: string): Promise<ActiveRoute[]> {
+  try {
+    const params = new URLSearchParams({ originDistrict: origin, destinationDistrict: destination, type: "general", status: "active" });
+    const res = await fetch(`/api/routes?${params.toString()}`, { cache: "no-store" });
+    if (!res.ok) return [];
+    return parseRoutesResponse(await res.json());
+  } catch {
+    return [];
+  }
+}

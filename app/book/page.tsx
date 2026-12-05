@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Home from "../page";
-import { MALAWI_DISTRICTS } from "@/lib/tripSearchData";
 import { sanitizeReferralCode } from "@/lib/referralStorage";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { buildJourneyName, isJourneyDirection } from "@/lib/journeyDirection";
+import { buildJourneyName, type JourneyDirection } from "@/lib/journeyDirection";
+import { legacyToFromTo, planTrip } from "@/lib/places";
 
 export const metadata: Metadata = {
-  title: "Book Student Transport",
-  description: "Book a scheduled route or request a custom student transport trip with Travel With Hawkins.",
+  title: "Book a Trip",
+  description: "Book bus travel across Malawi with Travel With Hawkins — town to town, or to and from university campuses.",
   alternates: {
     canonical: "/book",
   },
@@ -21,6 +21,8 @@ type BookPageProps = {
     seats?: string | string[];
     ref?: string | string[];
     direction?: string | string[];
+    from?: string | string[];
+    to?: string | string[];
   }>;
 };
 
@@ -36,21 +38,30 @@ export default async function BookPage({ searchParams }: BookPageProps) {
   const requestedSeats = Number(firstValue(params.seats));
   const requestedDirection = firstValue(params.direction);
 
-  const departure = MALAWI_DISTRICTS.includes(requestedDeparture as (typeof MALAWI_DISTRICTS)[number])
-    ? requestedDeparture
-    : "";
-  const { data: activeUniversity } = requestedUniversity
+  // Nationwide search: ?from=&to= (towns or universities). Old links
+  // (?departure=&university=&direction=) are mapped onto From/To.
+  const { data: universityRows } = await supabaseAdmin.from("universities").select("name").eq("status", "active");
+  const universityNames = (universityRows ?? []).map((row) => String(row.name));
+  const legacy = requestedUniversity || requestedDeparture ? legacyToFromTo(requestedDeparture, requestedUniversity, requestedDirection) : null;
+  const requestedFrom = firstValue(params.from) || legacy?.from || "";
+  const requestedTo = firstValue(params.to) || legacy?.to || "";
+  const plan = planTrip(requestedFrom, requestedTo, universityNames);
+
+  const departure = plan.kind === "campus" ? plan.homeDistrict : "";
+  const campusUniversity = plan.kind === "campus" ? plan.university : "";
+  const journeyDirection: JourneyDirection = plan.kind === "campus" ? plan.direction : "to_university";
+
+  const { data: activeUniversity } = campusUniversity
     ? await supabaseAdmin
         .from("universities")
         .select("id, name")
-        .eq("name", requestedUniversity)
+        .eq("name", campusUniversity)
         .eq("status", "active")
         .maybeSingle()
     : { data: null };
   const university = activeUniversity?.name ? String(activeUniversity.name) : "";
   const travelDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) ? requestedDate : undefined;
   const seats = Number.isInteger(requestedSeats) && requestedSeats >= 1 && requestedSeats <= 10 ? requestedSeats : undefined;
-  const journeyDirection = isJourneyDirection(requestedDirection) ? requestedDirection : "to_university";
 
   // Resolves a structured route (see db/migrations/2026_08_04_universities_and_structured_routes.sql)
   // for this district/university pair, if one exists and is actually live —
@@ -114,8 +125,22 @@ export default async function BookPage({ searchParams }: BookPageProps) {
         journeyDirection,
         homeDistrict: departure,
         university,
+        from: requestedFrom,
+        to: requestedTo,
       }
-    : undefined;
+    : plan.kind === "general"
+      ? {
+          // Town -> town: the booking form looks up the general routes and
+          // any scheduled buses itself.
+          destination: `${plan.origin} - ${plan.destination}`,
+          travelDate,
+          seats,
+          homeDistrict: plan.origin,
+          from: plan.origin,
+          to: plan.destination,
+          isGeneral: true,
+        }
+      : undefined;
 
   // Ambassador referral links are generated as /book?ref=CODE (see
   // app/api/ambassadors/route.ts, app/api/applications/review/route.ts).

@@ -16,7 +16,7 @@ export default function CustomerRegisterPage() {
     phone: "",
     password: "",
     confirmPassword: "",
-    customerType: "student" as "student" | "public_traveler" | "corporate",
+    customerType: "public_traveler" as "student" | "public_traveler" | "corporate",
     studentId: "",
     university: "",
     faculty: "",
@@ -97,7 +97,7 @@ export default function CustomerRegisterPage() {
         phone: "",
         password: "",
         confirmPassword: "",
-        customerType: "student",
+        customerType: "public_traveler",
         studentId: "",
         university: "",
         faculty: "",
@@ -309,8 +309,8 @@ export default function CustomerRegisterPage() {
                 onChange={handleChange}
                 className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
               >
+                <option value="public_traveler">Traveller</option>
                 <option value="student">Student</option>
-                <option value="public_traveler">Public Traveler</option>
               </select>
             </div>
 

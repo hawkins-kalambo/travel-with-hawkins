@@ -179,7 +179,7 @@ export default function BookingSuccessModal({ successData, onClose }: BookingSuc
                 {[
                   ["1", "Save your reference", "Use it to track your booking at any time."],
                   ["2", "Wait for payment details", "Our team will share payment instructions with you."],
-                  ["3", "Arrive ready to travel", "Bring your student ID and booking reference."],
+                  ["3", "Arrive ready to travel", "Bring your booking reference (and student ID for campus trips)."],
                 ].map(([number, title, description]) => (
                   <li key={number} className="flex gap-3">
                     <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-orange-soft text-xs font-black text-orange">{number}</span>

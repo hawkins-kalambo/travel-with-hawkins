@@ -1,6 +1,6 @@
 import { IconCalendar, IconCreditCard, IconSearch, IconShield, IconTicket, IconUser } from "../Icon";
 
-const WHY_STUDENTS_CHOOSE_US = [
+const WHY_TRAVELLERS_CHOOSE_US = [
   {
     title: "Safe & Verified",
     body: "Vetted drivers, modern buses, and safety-first standards for your peace of mind.",
@@ -12,8 +12,8 @@ const WHY_STUDENTS_CHOOSE_US = [
     Icon: IconCalendar,
   },
   {
-    title: "Student-Friendly Travel",
-    body: "Affordable fares, flexible options, and service designed with students in mind.",
+    title: "Choose Your Bus",
+    body: "Compare operators, see the bus, the time and the seats left, then pick the one that suits you.",
     Icon: IconUser,
   },
 ];
@@ -30,10 +30,10 @@ export default function WhyChooseUsSection() {
     <>
       <section className="border-t border-border-light bg-brand-off-white px-4 py-12 sm:border-t-0 sm:py-16">
         <div className="mx-auto max-w-6xl text-center">
-          <p className="text-xs font-black uppercase tracking-[0.18em] text-orange">Why Students Trust Us</p>
-          <h2 className="mt-1 text-2xl font-black text-navy sm:text-3xl">Why Students Choose Us</h2>
+          <p className="text-xs font-black uppercase tracking-[0.18em] text-orange">Why Travellers Trust Us</p>
+          <h2 className="mt-1 text-2xl font-black text-navy sm:text-3xl">Why Travel With Hawkins</h2>
           <div className="mt-8 grid gap-5 sm:grid-cols-3">
-            {WHY_STUDENTS_CHOOSE_US.map(({ title, body, Icon }) => (
+            {WHY_TRAVELLERS_CHOOSE_US.map(({ title, body, Icon }) => (
               <div key={title} className="flex h-full flex-col items-center rounded-2xl border border-border-light bg-white p-6 text-center shadow-sm sm:p-7">
                 <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-orange-soft text-orange">
                   <Icon className="h-6 w-6" title={title} />
