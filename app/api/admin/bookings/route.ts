@@ -7,11 +7,7 @@ import {
   parseFutureTravelDate,
   parseJourneyStatus,
 } from "@/lib/bookingLifecycle";
-import { buildCommissionReversalUpdate } from "@/lib/commissionLifecycle";
-import { sendBookingJourneyUpdateSms } from "@/lib/africasTalking";
-import { createCommunicationNotification } from "@/lib/communicationEngine";
-import { sendEmail } from "@/lib/resend";
-import { resolveRouteFareIfAvailable } from "@/lib/routePricing";
+import { notifyCustomerOfJourneyChange, reverseCommissionsForCancelledBookings } from "@/lib/bookingCancellation";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { generateTripId, normalizeBookingRecord } from "@/lib/bookingServerUtils";
 import { jsonError } from "@/lib/apiResponse";
@@ -54,80 +50,6 @@ async function writeBookingAudit(args: {
   if (error) console.error("Failed to write booking audit log", error);
 }
 
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;",
-  })[character] ?? character);
-}
-
-async function notifyCustomerOfJourneyChange(args: {
-  previous: Record<string, unknown>;
-  updated: ReturnType<typeof normalizeBookingRecord>;
-  cancellationReason?: string;
-  previousTravelDate?: string;
-}) {
-  const bookingId = args.updated.bookingId ?? "booking";
-  const customerId = typeof args.previous.customer_id === "string" ? args.previous.customer_id : "";
-  const email = typeof args.updated.email === "string" ? args.updated.email.trim() : "";
-  const phone = typeof args.updated.phone === "string" ? args.updated.phone.trim() : "";
-  const cancelled = args.updated.status === "Cancelled";
-  const title = cancelled ? "Booking Cancelled" : "Booking Rescheduled";
-  const message = cancelled
-    ? `Booking ${bookingId} has been cancelled. Reason: ${args.cancellationReason}.`
-    : `Booking ${bookingId} has moved from ${args.previousTravelDate || "the previous date"} to ${args.updated.travelDate}.`;
-
-  const tasks: Promise<unknown>[] = [];
-  if (customerId) {
-    tasks.push(createCommunicationNotification({
-      profile_id: customerId,
-      type: cancelled ? "booking_cancelled" : "booking_rescheduled",
-      title,
-      message,
-      priority: "high",
-      related_type: "bookings",
-      related_id: bookingId,
-      metadata: {
-        booking_id: bookingId,
-        cancellation_reason: args.cancellationReason,
-        previous_travel_date: args.previousTravelDate,
-        travel_date: args.updated.travelDate,
-      },
-    }));
-  }
-
-  if (email && email.includes("@")) {
-    tasks.push(sendEmail({
-      to: email,
-      subject: `${title} - Travel with Hawkins`,
-      html: `
-        <div style="font-family:Arial,sans-serif;padding:20px;line-height:1.6">
-          <h2 style="color:#0f3f78">${title}</h2>
-          <p>Hello <b>${escapeHtml(args.updated.name || "Customer")}</b>,</p>
-          <p>${escapeHtml(message)}</p>
-          <p><b>Destination:</b> ${escapeHtml(args.updated.destination || "—")}</p>
-          <p><b>Travel date:</b> ${escapeHtml(args.updated.travelDate || "—")}</p>
-          <p>If you need help, reply to this email or contact Travel with Hawkins support.</p>
-        </div>
-      `,
-    }));
-  }
-
-  if (phone) {
-    tasks.push(sendBookingJourneyUpdateSms({
-      bookingId,
-      phone,
-      change: cancelled ? "cancelled" : "rescheduled",
-      travelDate: args.updated.travelDate,
-      cancellationReason: args.cancellationReason,
-    }));
-  }
-
-  await Promise.allSettled(tasks);
-}
 
 export async function GET(request: NextRequest) {
   const response = NextResponse.next();
@@ -161,6 +83,13 @@ export async function GET(request: NextRequest) {
       .from("bookings")
       .select("*")
       .order("created_at", { ascending: false });
+    // A university-scoped admin's `.in("university_id", auth.universityIds)`
+    // filter matches only rows with a non-null university_id, so taxi and
+    // car-hire bookings (which never set university_id) are invisible to
+    // them here. This is intentional, not a bug: a university admin's role
+    // is scoped to "my university's intercity operations," not the national
+    // marketplace — taxi/car-hire are surfaced to global admins only. See
+    // docs/marketplace-expansion/phase3-gap-and-continuation-plan.md (A11).
     if (!auth.isGlobal) bookingsQuery = bookingsQuery.in("university_id", auth.universityIds);
     const { data, error } = await bookingsQuery;
 
@@ -169,19 +98,7 @@ export async function GET(request: NextRequest) {
       return jsonError("Unable to load bookings", 500);
     }
 
-    const { data: settings } = await supabaseAdmin
-      .from("settings")
-      .select("routes, route_objects")
-      .order("updated_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    const bookings = (data ?? []).map((row) => {
-      const booking = normalizeBookingRecord(row as Record<string, unknown>);
-      if (typeof booking.fare !== "number" || !Number.isFinite(booking.fare) || booking.fare <= 0) {
-        booking.fare = resolveRouteFareIfAvailable(booking.destination, settings as Record<string, unknown> | undefined);
-      }
-      return booking;
-    });
+    const bookings = (data ?? []).map((row) => normalizeBookingRecord(row as Record<string, unknown>));
 
     return NextResponse.json({
       success: true,
@@ -205,12 +122,21 @@ export async function PATCH(request: NextRequest) {
     const requestedTravelDate = body.travelDate === undefined ? undefined : parseFutureTravelDate(body.travelDate);
     const cancellationReason = typeof body.cancellationReason === "string" ? body.cancellationReason.trim() : "";
     const paymentNotes = typeof body.paymentNotes === "string" ? body.paymentNotes.trim() : undefined;
+    const requestedFare = body.fare === undefined ? undefined : body.fare;
 
     if ((!bookingId && !tripId) || (bookingId && tripId)) {
       return jsonError("Provide exactly one of bookingId or tripId", 400);
     }
     if (body.status !== undefined && !requestedStatus) {
       return jsonError("Unsupported journey status", 400);
+    }
+    // "Expired" is system-only (see expire_overdue_bookings() in
+    // db/migrations/2026_08_19_web_capacity_and_booking_expiry.sql) — an
+    // admin's manual equivalent is already "Cancelled", so this is
+    // deliberately excluded from the manual transition set even though
+    // canTransitionJourneyStatus would otherwise permit it.
+    if (requestedStatus === "Expired") {
+      return jsonError("Expired is a system-only status and cannot be set manually", 400);
     }
     if (body.travelDate !== undefined && !requestedTravelDate) {
       return jsonError("Travel date must be a valid date that is not in the past", 400);
@@ -221,7 +147,13 @@ export async function PATCH(request: NextRequest) {
     if (requestedTravelDate && !bookingId) {
       return jsonError("Rescheduling requires a single bookingId", 400);
     }
-    if (!requestedStatus && !requestedTravelDate && paymentNotes === undefined) {
+    if (requestedFare !== undefined && !(typeof requestedFare === "number" && Number.isFinite(requestedFare) && requestedFare > 0)) {
+      return jsonError("Fare must be a positive number", 400);
+    }
+    if (requestedFare !== undefined && !bookingId) {
+      return jsonError("Setting a fare requires a single bookingId", 400);
+    }
+    if (!requestedStatus && !requestedTravelDate && paymentNotes === undefined && requestedFare === undefined) {
       return jsonError("No supported update fields provided", 400);
     }
 
@@ -251,10 +183,17 @@ export async function PATCH(request: NextRequest) {
     if (requestedTravelDate && !canRescheduleJourney(existingBookings[0]?.status)) {
       return jsonError("Only booked or confirmed journeys can be rescheduled", 409);
     }
+    if (requestedFare !== undefined) {
+      const fareStatus = existingBookings[0]?.fareStatus;
+      if (fareStatus === "paid" || fareStatus === "cash_collected") {
+        return jsonError("Fare is already settled and cannot be edited", 409);
+      }
+    }
 
     const updatePayload: Record<string, unknown> = {};
     if (requestedStatus) updatePayload.status = requestedStatus;
     if (paymentNotes !== undefined) updatePayload.payment_notes = paymentNotes;
+    if (requestedFare !== undefined) updatePayload.fare = requestedFare;
     if (requestedTravelDate) {
       updatePayload.travel_date = requestedTravelDate;
       updatePayload.trip_id = generateTripId(existingBookings[0]?.destination, requestedTravelDate);
@@ -276,26 +215,7 @@ export async function PATCH(request: NextRequest) {
     if (requestedStatus === "Cancelled") {
       const bookingIds = normalizedRows.map((row) => row.bookingId).filter((id): id is string => Boolean(id));
       if (bookingIds.length) {
-        const reversal = await supabaseAdmin
-          .from("referrals")
-          .update(buildCommissionReversalUpdate(`Booking cancelled: ${cancellationReason}`))
-          .in("booking_id", bookingIds)
-          .in("commission_status", ["pending", "approved"])
-          .select("booking_id");
-
-        if (reversal.error) console.error("Failed to reverse commissions for cancelled bookings", reversal.error);
-
-        const paidLookup = await supabaseAdmin
-          .from("referrals")
-          .select("booking_id")
-          .in("booking_id", bookingIds)
-          .eq("commission_status", "paid");
-
-        if (paidLookup.error) console.error("Failed to find paid commissions requiring review", paidLookup.error);
-        commissionReversal = {
-          reversed: reversal.data?.length ?? 0,
-          needsManualReview: (paidLookup.data ?? []).map((row) => String(row.booking_id)),
-        };
+        commissionReversal = await reverseCommissionsForCancelledBookings(bookingIds, cancellationReason);
       }
     }
 

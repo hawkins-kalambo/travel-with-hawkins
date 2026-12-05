@@ -7,6 +7,11 @@ export type ActiveRoute = {
   districtPointLabel: string | null;
   campusPointLabel: string | null;
   direction: JourneyDirection;
+  universityId: string | null;
+  universityName: string | null;
+  // Set on general (district-to-district) routes, see
+  // 2026_09_05_route_types_and_requests.sql.
+  destinationDistrict: string | null;
 };
 
 function parseRoutesResponse(data: unknown): ActiveRoute[] {
@@ -17,6 +22,7 @@ function parseRoutesResponse(data: unknown): ActiveRoute[] {
       const row = r as Record<string, unknown>;
       const pickupPoint = row.pickupPoint as Record<string, unknown> | null | undefined;
       const districtPickupPoint = row.districtPickupPoint as Record<string, unknown> | null | undefined;
+      const university = row.university as Record<string, unknown> | null | undefined;
       const direction = row.direction === "from_university" ? "from_university" : "to_university";
       const campusPointLabel = pickupPoint?.label ? String(pickupPoint.label) : null;
       const districtPointLabel = districtPickupPoint?.label ? String(districtPickupPoint.label) : null;
@@ -27,6 +33,9 @@ function parseRoutesResponse(data: unknown): ActiveRoute[] {
         districtPointLabel,
         campusPointLabel,
         direction,
+        universityId: row.university_id ? String(row.university_id) : null,
+        universityName: university?.name ? String(university.name) : null,
+        destinationDistrict: row.destination_district ? String(row.destination_district) : null,
       };
     })
     .filter((r) => r.id);
@@ -37,9 +46,17 @@ function parseRoutesResponse(data: unknown): ActiveRoute[] {
 // resolution app/book/page.tsx already does for the search-driven flow.
 // Falls back to an empty list on any failure; callers should treat that the
 // same as "no configured route yet" rather than erroring the form.
-export async function fetchActiveRoutes(homeDistrict: string, universityId: string, direction: JourneyDirection): Promise<ActiveRoute[]> {
+//
+// Pass universityId for a university-anchored leg. Omit it to list every
+// active route from the home district, including general routes.
+export async function fetchActiveRoutes(
+  homeDistrict: string,
+  destination: { universityId?: string },
+  direction: JourneyDirection
+): Promise<ActiveRoute[]> {
   try {
-    const params = new URLSearchParams({ originDistrict: homeDistrict, universityId, direction, status: "active" });
+    const params = new URLSearchParams({ originDistrict: homeDistrict, direction, status: "active" });
+    if (destination.universityId) params.set("universityId", destination.universityId);
     const res = await fetch(`/api/routes?${params.toString()}`, { cache: "no-store" });
     if (!res.ok) return [];
     return parseRoutesResponse(await res.json());
