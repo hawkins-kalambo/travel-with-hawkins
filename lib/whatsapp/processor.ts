@@ -946,21 +946,18 @@ async function handleMessage(conversationInput: WhatsAppConversationState & { op
   // Several buses on the chosen route and date: the traveller picks one.
   if (conversation.step === "booking_bus") {
     const draft = conversation.data.booking || {};
+    if (!draft.routeId || !draft.travelDate) { await send(conversation, textMessage(t(conversation.language, "invalidInput"))); return; }
+    // The bus must still be one of today's options for this trip (same towns
+    // and date, seats left) — re-read the list rather than trusting the id.
+    const lookup = await tryRouteLookup(conversation, () => listDeparturesForRouteDate(draft.routeId!, draft.travelDate!));
+    if (!lookup.ok) { await goToMenu(conversation, t(conversation.language, "routesUnavailable")); return; }
     const departureId = message.actionId?.startsWith("departure:") ? message.actionId.slice(10) : "";
-    let departure: AvailableDeparture | null = null;
-    if (departureId) {
-      const lookup = await tryRouteLookup(conversation, () => loadDeparture(departureId));
-      if (!lookup.ok) { await goToMenu(conversation, t(conversation.language, "routesUnavailable")); return; }
-      departure = lookup.value;
-    } else if (/^\s*\d{1,2}\s*$/.test(message.text) && draft.routeId && draft.travelDate) {
+    const departure = departureId
+      ? lookup.value.find((bus) => bus.id === departureId) ?? null
       // Plain-text fallback: "2" picks the second bus in the list.
-      const lookup = await tryRouteLookup(conversation, () => listDeparturesForRouteDate(draft.routeId!, draft.travelDate!));
-      if (lookup.ok) departure = lookup.value[Number(message.text.trim()) - 1] ?? null;
-    }
-    // The bus must still be on the same route and date (and have seats).
-    if (!departure || departure.routeId !== draft.routeId || departure.travelDate !== draft.travelDate) {
-      if (draft.travelDate) { await continueWithTravelDate(conversation, draft, draft.travelDate, draft.travelDate, t(conversation.language, "busGone")); return; }
-      await send(conversation, textMessage(t(conversation.language, "invalidInput"))); return;
+      : /^\s*\d{1,2}\s*$/.test(message.text) ? lookup.value[Number(message.text.trim()) - 1] ?? null : null;
+    if (!departure) {
+      await continueWithTravelDate(conversation, draft, draft.travelDate, draft.travelDate, t(conversation.language, "busGone")); return;
     }
     const booking = bindDeparture(draft, departure);
     const next = await transitionState(conversation, "booking_passenger_for", { ...conversation.data, booking });

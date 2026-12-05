@@ -605,7 +605,8 @@ test("travel date with several buses: the traveller is asked to choose a bus", a
 
 test("choosing a bus binds that trip and carries on to the passenger questions", async () => {
   conversationRow = baseConversation({ step: "booking_bus", data: { booking: { routeId: "route-1", routeLabel: "Lilongwe - Blantyre", travelDate: "2027-03-10", fare: 15000 } } });
-  loadDepartureImpl = async (id: string) => twoBuses.find((bus) => bus.id === id) ?? null;
+  // dep-b belongs to another operator's route on the same towns.
+  multiDeparturesImpl = () => [twoBuses[0], { ...twoBuses[1], routeId: "route-axa", fare: 17000 }];
   inbound("13:00 AXA Coach", { actionId: "departure:dep-b" });
   await processWhatsAppEvent("evt");
   assert.deepEqual(steps(), ["booking_passenger_for"]);
@@ -613,11 +614,21 @@ test("choosing a bus binds that trip and carries on to the passenger questions",
   assert.equal(booking.departureId, "dep-b");
   assert.equal(booking.operatorName, "AXA Coach");
   assert.equal(booking.busName, "Executive");
+  assert.equal(booking.routeId, "route-axa", "the booking moves to that operator's route");
+  assert.equal(booking.fare, 17000, "and uses that operator's fare");
 });
 
-test("a bus from another route or date is never bound", async () => {
+test("typing a number picks that bus from the list", async () => {
   conversationRow = baseConversation({ step: "booking_bus", data: { booking: { routeId: "route-1", routeLabel: "Lilongwe - Blantyre", travelDate: "2027-03-10", fare: 15000 } } });
-  loadDepartureImpl = async () => ({ ...twoBuses[0], id: "dep-x", routeId: "route-9" });
+  multiDeparturesImpl = () => twoBuses;
+  inbound("2");
+  await processWhatsAppEvent("evt");
+  assert.deepEqual(steps(), ["booking_passenger_for"]);
+  assert.equal((state.transitions.at(-1)?.data as { booking: Record<string, unknown> }).booking.departureId, "dep-b");
+});
+
+test("a bus that isn't one of today's options is never bound", async () => {
+  conversationRow = baseConversation({ step: "booking_bus", data: { booking: { routeId: "route-1", routeLabel: "Lilongwe - Blantyre", travelDate: "2027-03-10", fare: 15000 } } });
   multiDeparturesImpl = () => twoBuses;
   inbound("x", { actionId: "departure:dep-x" });
   await processWhatsAppEvent("evt");

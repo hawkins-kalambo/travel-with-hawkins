@@ -26,9 +26,11 @@ import { journeyDirectionLabel, type JourneyDirection } from "@/lib/journeyDirec
 import type { RouteType } from "@/app/admin/(sub)/business-configuration/businessConfigClient";
 import { authFetch } from "@/lib/auth";
 
+type OperatorOption = { id: string; name: string; status: string };
+
 const ROUTE_TYPES: { value: RouteType; label: string }[] = [
-  { value: "student", label: "Student (home ⇄ university)" },
-  { value: "general", label: "General (district ⇄ district)" },
+  { value: "general", label: "Town to town" },
+  { value: "student", label: "Campus trip (home ⇄ university)" },
   { value: "both", label: "Both" },
 ];
 
@@ -107,7 +109,9 @@ const COMMISSION_TYPES: { value: "fixed" | "percentage"; label: string }[] = [
 
 function emptyRouteDraft() {
   return {
-    routeType: "student" as RouteType,
+    routeType: "general" as RouteType,
+    operatorId: "",
+    addReturn: true,
     originDistrict: "",
     destinationDistrict: "",
     universityId: "",
@@ -138,6 +142,9 @@ export default function RoutesAndFaresPage() {
   const [districtPickupPoints, setDistrictPickupPoints] = useState<DistrictPickupPoint[]>([]);
   const [districtPointDraft, setDistrictPointDraft] = useState({ universityId: "", district: "", label: "" });
   const [isUniversityAdmin, setIsUniversityAdmin] = useState(false);
+  // Operators a global admin can assign routes to. Empty for a scoped
+  // university admin (the operators API is global-admin only).
+  const [operators, setOperators] = useState<OperatorOption[]>([]);
   const [routeRequests, setRouteRequests] = useState<RouteRequest[]>([]);
   const [routeRequestSaving, setRouteRequestSaving] = useState<string | null>(null);
   const [showAllRequests, setShowAllRequests] = useState(false);
@@ -161,6 +168,17 @@ export default function RoutesAndFaresPage() {
     void authFetch("/api/profile")
       .then(async (response) => response.json() as Promise<{ profile?: { role?: string } }>)
       .then((body) => setIsUniversityAdmin(body.profile?.role === "university_admin"))
+      .catch(() => undefined);
+    void authFetch("/api/admin/operators")
+      .then(async (response) => (response.ok ? (response.json() as Promise<{ operators?: { id: string; display_name: string; status: string }[] }>) : {}))
+      .then((body) =>
+        setOperators(
+          ((body as { operators?: { id: string; display_name: string; status: string }[] }).operators ?? [])
+            .filter((operator) => operator.status !== "closed")
+            .map((operator) => ({ id: operator.id, name: operator.display_name, status: operator.status }))
+            .sort((a, b) => a.name.localeCompare(b.name))
+        )
+      )
       .catch(() => undefined);
   }, []);
 
@@ -301,6 +319,8 @@ export default function RoutesAndFaresPage() {
               routeType: "general",
               originDistrict: routeDraft.originDistrict,
               destinationDistrict: routeDraft.destinationDistrict,
+              operatorId: routeDraft.operatorId || undefined,
+              addReturn: routeDraft.addReturn,
               fare: Number(routeDraft.fare) || 0,
               commissionAmount: Number(routeDraft.commissionAmount) || 0,
               commissionType: routeDraft.commissionType,
@@ -312,6 +332,7 @@ export default function RoutesAndFaresPage() {
               routeType: routeDraft.routeType,
               originDistrict: routeDraft.originDistrict,
               universityId: routeDraft.universityId,
+              operatorId: routeDraft.operatorId || undefined,
               pickupPointId: routeDraft.pickupPointId || undefined,
               districtPickupPointId: routeDraft.districtPickupPointId,
               fare: Number(routeDraft.fare) || 0,
@@ -325,7 +346,11 @@ export default function RoutesAndFaresPage() {
       );
       setRouteDraft(emptyRouteDraft());
       await refreshStructured();
-      flashStructured("Route added as inactive — activate it once the fare is confirmed.");
+      flashStructured(
+        isGeneral && routeDraft.addReturn
+          ? "Route and return trip added as inactive — activate them once the fares are confirmed."
+          : "Route added as inactive — activate it once the fare is confirmed."
+      );
     } catch (err) {
       setStructuredError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -350,6 +375,7 @@ export default function RoutesAndFaresPage() {
         districtPickupPointId: route.district_pickup_point_id || undefined,
         isPopular: route.is_popular,
         popularOrder: route.popular_order,
+        operatorId: operators.length > 0 && route.operator_id ? route.operator_id : undefined,
       });
       await refreshStructured();
       flashStructured("Route updated.");
@@ -637,14 +663,15 @@ export default function RoutesAndFaresPage() {
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="mb-1 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-xl font-semibold text-slate-900">University travel routes</h2>
+            <h2 className="text-xl font-semibold text-slate-900">Routes &amp; operators</h2>
             <Link href="/admin/business-configuration/universities" className="text-sm font-semibold text-[#0f3f78] hover:underline">
               Manage universities &amp; pickup points →
             </Link>
           </div>
           <p className="mb-5 text-sm text-slate-500">
-            These power both home district → university and university → home district journeys. A route only appears to customers once both its university and its own status are
-            &quot;active&quot;. New routes are added inactive by design, so a placeholder fare never goes live by accident.
+            Town-to-town trips and campus trips (home ⇄ university). Each route belongs to one operator, and several operators can run the same towns,
+            each with their own fare. A route only appears to customers once its status is &quot;active&quot; (and, for campus trips, its university too). New routes are
+            added inactive by design, so a placeholder fare never goes live by accident.
           </p>
 
           {structuredError && <div className="mb-4 rounded-2xl border border-danger/20 bg-danger/10 p-4 text-sm text-danger">{structuredError}</div>}
@@ -714,6 +741,24 @@ export default function RoutesAndFaresPage() {
                 ))}
               </select>
             </label>
+            {operators.length > 0 && (
+              <label className="block text-sm text-slate-700">
+                <span className="mb-1 block text-xs uppercase tracking-[0.2em] text-slate-500">Operator</span>
+                <select
+                  value={routeDraft.operatorId}
+                  onChange={(e) => setRouteDraft({ ...routeDraft, operatorId: e.target.value })}
+                  className="input-field w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                >
+                  <option value="">Travel With Hawkins (default)</option>
+                  {operators.map((operator) => (
+                    <option key={operator.id} value={operator.id}>
+                      {operator.name}
+                      {operator.status !== "active" ? ` (${operator.status})` : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {routeDraft.routeType !== "general" && (
               <label className="block text-sm text-slate-700">
                 <span className="mb-1 block text-xs uppercase tracking-[0.2em] text-slate-500">Direction</span>
@@ -854,6 +899,17 @@ export default function RoutesAndFaresPage() {
                 />
               </div>
             </label>
+            {routeDraft.routeType === "general" && (
+              <label className="flex items-center gap-2 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={routeDraft.addReturn}
+                  onChange={(e) => setRouteDraft({ ...routeDraft, addReturn: e.target.checked })}
+                  className="h-4 w-4"
+                />
+                Also add the return trip
+              </label>
+            )}
             <button
               onClick={addStructuredRoute}
               disabled={structuredSaving === "new"}
@@ -867,7 +923,7 @@ export default function RoutesAndFaresPage() {
             <p className="text-sm text-slate-500">Loading routes…</p>
           ) : structuredRoutes.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-500">
-              No university travel routes configured yet.
+              No routes configured yet.
             </div>
           ) : (
             <div className="space-y-3">
@@ -885,11 +941,15 @@ export default function RoutesAndFaresPage() {
                         {route.pickupPoint ? ` · Campus: ${route.pickupPoint.label}` : ""}
                       </p>
                       <p className="mt-1 text-xs font-semibold text-[#0f3f78]">
+                        {route.operator?.display_name ? `${route.operator.display_name} · ` : ""}
                         {route.route_type === "general"
-                          ? "General travel"
+                          ? "Town to town"
                           : journeyDirectionLabel(route.direction === "general" ? "to_university" : route.direction)}
                         {route.is_popular ? ` · Popular #${route.popular_order ?? "?"}` : ""}
                       </p>
+                      {route.operator && route.operator.status !== "active" && (
+                        <p className="mt-1 text-xs font-semibold text-amber-700">Operator is {route.operator.status} — this route stays hidden until they are active.</p>
+                      )}
                       {route.route_type !== "general" && route.university?.status !== "active" && (
                         <p className="mt-1 text-xs font-semibold text-amber-700">University is inactive — this route stays hidden regardless of its own status.</p>
                       )}
@@ -904,6 +964,21 @@ export default function RoutesAndFaresPage() {
                   </div>
 
                   <div className="mt-3 grid gap-3 md:grid-cols-5">
+                    {operators.length > 0 && (
+                      <label className="block text-sm text-slate-700">
+                        <span className="mb-1 block text-xs uppercase tracking-[0.2em] text-slate-500">Operator</span>
+                        <select
+                          value={route.operator_id || ""}
+                          onChange={(e) => updateStructuredField(route.id, { operator_id: e.target.value || null })}
+                          className="input-field w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                        >
+                          {!route.operator_id && <option value="">No operator</option>}
+                          {operators.map((operator) => (
+                            <option key={operator.id} value={operator.id}>{operator.name}</option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
                     {route.route_type !== "general" && (
                       <label className="block text-sm text-slate-700">
                         <span className="mb-1 block text-xs uppercase tracking-[0.2em] text-slate-500">Direction</span>

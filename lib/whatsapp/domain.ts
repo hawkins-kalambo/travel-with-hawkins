@@ -114,7 +114,7 @@ function related(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === "object" ? value as Record<string, unknown> : undefined;
 }
 
-export async function findAvailableDepartures(origin?: string, departureId?: string, routeId?: string): Promise<AvailableDeparture[]> {
+export async function findAvailableDepartures(origin?: string, departureId?: string, routeIds?: string | string[]): Promise<AvailableDeparture[]> {
   // Every active, priced route — university trips and town-to-town (general)
   // routes alike. toBookableRoute() works out the label, pickup and whether it
   // is a campus trip. (`routes` has no `destination_label` column; selecting a
@@ -123,7 +123,7 @@ export async function findAvailableDepartures(origin?: string, departureId?: str
     .select(`${ROUTE_SELECT}, operator:operators(display_name,status)`)
     .eq("status", "active").gt("fare", 0).limit(100);
   if (origin?.trim()) routeQuery = routeQuery.ilike("origin_district", origin.trim());
-  if (routeId) routeQuery = routeQuery.eq("id", routeId);
+  if (routeIds) routeQuery = routeQuery.in("id", Array.isArray(routeIds) ? routeIds : [routeIds]);
   const routesResult = await routeQuery;
   if (routesResult.error) throw routesResult.error;
 
@@ -221,8 +221,24 @@ export async function findDepartureForRouteDate(
 // more than one, the traveller chooses (bus choice, same as the website).
 export async function listDeparturesForRouteDate(routeId: string, travelDate: string): Promise<AvailableDeparture[]> {
   if (!routeId || !travelDate) return [];
-  const all = await findAvailableDepartures(undefined, undefined, routeId);
-  return all.filter((d) => d.routeId === routeId && d.travelDate === travelDate);
+  // Town-to-town: several operators can run the same towns (each its own
+  // route and fare), so offer every operator's buses on that pair.
+  const routeIds = await sameTownPairRouteIds(routeId);
+  const all = await findAvailableDepartures(undefined, undefined, routeIds);
+  return all.filter((d) => routeIds.includes(d.routeId) && d.travelDate === travelDate);
+}
+
+async function sameTownPairRouteIds(routeId: string): Promise<string[]> {
+  const current = await supabaseAdmin.from("routes").select("id, direction, origin_district, destination_district")
+    .eq("id", routeId).maybeSingle();
+  if (current.error || !current.data || current.data.direction !== "general") return [routeId];
+  const siblings = await supabaseAdmin.from("routes").select("id")
+    .eq("status", "active").eq("direction", "general")
+    .eq("origin_district", current.data.origin_district).eq("destination_district", current.data.destination_district)
+    .limit(20);
+  if (siblings.error) return [routeId];
+  const ids = (siblings.data ?? []).map((row) => String(row.id));
+  return ids.includes(routeId) ? ids : [routeId, ...ids];
 }
 
 export type CreateWhatsAppBookingResult =

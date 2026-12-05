@@ -150,6 +150,7 @@ export default function BookingModal({
   // B6: seats left on the chosen route and date, shown before submitting.
   // Display only — the server's booking check is still the real guard.
   const effectiveRouteId = selectedRouteId || (routeChoices.length === 1 ? routeChoices[0].id : "");
+  const routeChoicesByOperator = new Set(routeChoices.map((route) => route.operatorName ?? "")).size > 1;
   const [seatInfo, setSeatInfo] = useState<{ key: string; seatsLeft: number; available: boolean } | null>(null);
   const seatKey = effectiveRouteId && form.travelDate ? `${effectiveRouteId}:${form.travelDate}` : "";
   const currentSeatInfo = seatInfo && seatInfo.key === seatKey ? seatInfo : null;
@@ -285,7 +286,16 @@ export default function BookingModal({
       onRouteOptionsChange?.([]);
     } else if (routeChoices.length > 1) {
       onSelectRouteId?.("");
-      onRouteOptionsChange?.(routeChoices.map((r) => ({ routeId: r.id, label: r.pickupLabel || universityName || district })));
+      // Several operators on the same towns: name the company and its fare.
+      const byOperator = new Set(routeChoices.map((r) => r.operatorName ?? "")).size > 1;
+      onRouteOptionsChange?.(
+        routeChoices.map((r) => ({
+          routeId: r.id,
+          label: byOperator
+            ? [r.operatorName || "Bus company", r.fare > 0 ? `MWK ${r.fare.toLocaleString()}` : "", r.pickupLabel].filter(Boolean).join(" · ")
+            : r.pickupLabel || universityName || district,
+        }))
+      );
     } else {
       onSelectRouteId?.("");
       onRouteOptionsChange?.([]);
@@ -458,14 +468,14 @@ export default function BookingModal({
               {routeOptions.length > 1 && (
                 <label className="block text-sm font-bold text-slate-700">
                   <span className="mb-1.5 block text-xs">
-                    Pickup point <span className="text-red-500">*</span>
+                    {routeChoicesByOperator ? "Bus company" : "Pickup point"} <span className="text-red-500">*</span>
                   </span>
                   <select
                     className="input-field"
                     value={selectedRouteId}
                     onChange={(e) => onSelectRouteId?.(e.target.value)}
                   >
-                    <option value="">Select pickup point</option>
+                    <option value="">{routeChoicesByOperator ? "Select bus company" : "Select pickup point"}</option>
                     {routeOptions.map((option) => (
                       <option key={option.routeId} value={option.routeId}>{option.label}</option>
                     ))}
