@@ -51,6 +51,48 @@ async function writeBookingAudit(args: {
 }
 
 
+// Operator names and scheduled-bus details for the grouped Bookings view.
+// Best-effort: if any lookup fails the page still gets its bookings.
+async function loadBookingContext(bookings: { operatorId?: string; departureId?: string }[]) {
+  const operatorNames: Record<string, string> = {};
+  const departures: Record<string, { departureTime: string | null; busName: string | null; registration: string | null }> = {};
+
+  try {
+    const { data: operators } = await supabaseAdmin.from("operators").select("id, display_name");
+    for (const operator of operators ?? []) operatorNames[operator.id as string] = String(operator.display_name ?? "");
+
+    const departureIds = [...new Set(bookings.map((booking) => booking.departureId).filter((id): id is string => Boolean(id)))];
+    if (departureIds.length > 0) {
+      const [{ data: slots }, { data: links }] = await Promise.all([
+        supabaseAdmin.from("route_departures").select("id, departure_time").in("id", departureIds),
+        supabaseAdmin.from("departure_vehicles").select("departure_id, vehicle_id").in("departure_id", departureIds),
+      ]);
+      const vehicleIds = [...new Set((links ?? []).map((link) => link.vehicle_id as string))];
+      const { data: vehicles } = vehicleIds.length
+        ? await supabaseAdmin.from("vehicles").select("id, display_name, make, model, registration_number").in("id", vehicleIds)
+        : { data: [] as Record<string, unknown>[] };
+      const vehicleById = new Map((vehicles ?? []).map((vehicle) => [vehicle.id as string, vehicle]));
+      const vehicleByDeparture = new Map((links ?? []).map((link) => [link.departure_id as string, vehicleById.get(link.vehicle_id as string)]));
+
+      for (const slot of slots ?? []) {
+        const vehicle = vehicleByDeparture.get(slot.id as string);
+        const busName = vehicle
+          ? String(vehicle.display_name || [vehicle.make, vehicle.model].filter(Boolean).join(" ") || "") || null
+          : null;
+        departures[slot.id as string] = {
+          departureTime: (slot.departure_time as string | null) ?? null,
+          busName,
+          registration: vehicle ? ((vehicle.registration_number as string | null) ?? null) : null,
+        };
+      }
+    }
+  } catch (error) {
+    console.error("Failed to load booking context", error);
+  }
+
+  return { operatorNames, departures };
+}
+
 export async function GET(request: NextRequest) {
   const response = NextResponse.next();
   const auth = await requireUniversityOperationsUser(request, response, "viewBookings");
@@ -99,10 +141,12 @@ export async function GET(request: NextRequest) {
     }
 
     const bookings = (data ?? []).map((row) => normalizeBookingRecord(row as Record<string, unknown>));
+    const context = await loadBookingContext(bookings);
 
     return NextResponse.json({
       success: true,
       bookings,
+      ...context,
     });
   } catch (error) {
     return jsonError(error instanceof Error ? error.message : "Unknown error");
