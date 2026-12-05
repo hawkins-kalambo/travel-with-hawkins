@@ -49,14 +49,14 @@ export default function HeroSection({ onOpenBooking }: HeroSectionProps) {
       <div className="relative mx-auto flex max-w-7xl px-4 pb-14 pt-14 sm:px-8 sm:pb-16 sm:pt-20 lg:min-h-[560px] lg:items-center lg:pb-20 lg:pt-24">
         <div className="w-full max-w-[780px]">
           <p className="mb-4 inline-flex rounded-full border border-orange/40 bg-navy-midnight/40 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-orange backdrop-blur-sm sm:mb-5 sm:text-xs sm:tracking-[0.22em]">
-            Safe. Reliable. Student Friendly
+            Safe. Reliable. Nationwide
           </p>
           <h1 className="max-w-[780px] text-[clamp(2.25rem,6vw,5rem)] font-black leading-[1.02] tracking-[-0.035em]">
-            <span className="block text-white lg:whitespace-nowrap">Book Your Journey Home,</span>
-            <span className="mt-1 block text-orange">The Smart Way</span>
+            <span className="block text-white lg:whitespace-nowrap">Travel Malawi,</span>
+            <span className="mt-1 block text-orange">the easy way</span>
           </h1>
           <p className="mt-4 max-w-[620px] text-base font-semibold leading-7 text-white/90 sm:mt-5 sm:text-lg lg:text-xl">
-            Connecting university students with trusted bus operators across Malawi.
+            Compare trusted bus operators, pick your bus and book your seat — anywhere in Malawi.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:mt-7 sm:flex-row sm:flex-wrap sm:gap-4">
             <button
@@ -74,7 +74,7 @@ export default function HeroSection({ onOpenBooking }: HeroSectionProps) {
           </div>
           <div className="mt-5 flex max-w-2xl items-start gap-2.5 text-sm font-medium leading-6 text-white/80 sm:items-center sm:text-base">
             <IconTicket className="mt-0.5 h-5 w-5 shrink-0 text-orange sm:mt-0" title="Booking information" />
-            <p>Book your trip directly and manage your journey later when the experience is ready.</p>
+            <p>Book online in minutes, pay with mobile money, and travel with confidence.</p>
           </div>
           <div className="mt-5 inline-flex max-w-full items-center gap-3 rounded-2xl border border-white/15 bg-slate-950/30 px-3.5 py-2.5 shadow-lg shadow-slate-950/10 backdrop-blur-sm sm:mt-6 sm:px-4 sm:py-3">
             <div className="flex -space-x-2">
@@ -85,7 +85,7 @@ export default function HeroSection({ onOpenBooking }: HeroSectionProps) {
             <div className="min-w-0 text-sm leading-tight">
               <span className="text-lg tracking-[0.08em] text-amber-400" aria-label="Five out of five stars">★★★★★</span>
               <p className="mt-0.5 text-white/90">
-                Trusted by <span className="font-black text-white">5,000+</span> Students
+                Trusted by <span className="font-black text-white">5,000+</span> travellers
               </p>
             </div>
           </div>

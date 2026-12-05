@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import TripsClient from "./TripsClient";
-import { MALAWI_DISTRICTS } from "@/lib/tripSearchData";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { isJourneyDirection } from "@/lib/journeyDirection";
+import { isTown, legacyToFromTo } from "@/lib/places";
 
 export const metadata: Metadata = {
-  title: "Search Student Trips",
-  description: "Search student transport from any Malawi district to Malawi's public universities.",
+  title: "Search Trips",
+  description: "Search bus trips between towns across Malawi, and to and from university campuses.",
   alternates: {
     canonical: "/trips",
   },
@@ -19,6 +18,8 @@ type TripsPageProps = {
     date?: string | string[];
     seats?: string | string[];
     direction?: string | string[];
+    from?: string | string[];
+    to?: string | string[];
   }>;
 };
 
@@ -33,9 +34,6 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
   const requestedSeats = Number(firstValue(params.seats));
   const requestedDirection = firstValue(params.direction);
 
-  const departure = MALAWI_DISTRICTS.includes(requestedDeparture as (typeof MALAWI_DISTRICTS)[number])
-    ? requestedDeparture
-    : "";
   const { data: activeUniversities } = await supabaseAdmin
     .from("universities")
     .select("name")
@@ -43,15 +41,22 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
     .order("name", { ascending: true });
 
   const universities = (activeUniversities ?? []).map((row) => String(row.name));
-  const university = universities.includes(requestedUniversity) ? requestedUniversity : "";
+
+  // New links use ?from=&to=; old ones (?departure=&university=&direction=)
+  // are mapped onto From/To so shared links keep working.
+  const legacy = requestedUniversity || requestedDeparture
+    ? legacyToFromTo(requestedDeparture, requestedUniversity, requestedDirection)
+    : null;
+  const requestedFrom = firstValue(params.from) || legacy?.from || "";
+  const requestedTo = firstValue(params.to) || legacy?.to || "";
+  const isKnownPlace = (value: string) => isTown(value) || universities.includes(value);
 
   return (
     <TripsClient
-      initialDeparture={departure}
-      initialUniversity={university}
+      initialFrom={isKnownPlace(requestedFrom) ? requestedFrom : ""}
+      initialTo={isKnownPlace(requestedTo) ? requestedTo : ""}
       initialDate={firstValue(params.date)}
       initialSeats={Number.isInteger(requestedSeats) && requestedSeats >= 1 && requestedSeats <= 10 ? requestedSeats : 1}
-      initialDirection={isJourneyDirection(requestedDirection) ? requestedDirection : "to_university"}
       universities={universities}
     />
   );

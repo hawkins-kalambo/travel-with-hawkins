@@ -12,6 +12,7 @@ import TaxiBookingModal from "./components/home/TaxiBookingModal";
 import CarHireSection, { type CarHireListing } from "./components/home/CarHireSection";
 import CarHireBookingModal from "./components/home/CarHireBookingModal";
 import AccountBenefitsSection from "./components/home/AccountBenefitsSection";
+import StudentsSection from "./components/home/StudentsSection";
 import WhyChooseUsSection from "./components/home/WhyChooseUsSection";
 import TeamSection from "./components/home/TeamSection";
 import AppBanner from "./components/home/AppBanner";
@@ -27,6 +28,7 @@ import { REFERRAL_STORAGE_KEY, resolveInitialReferral, type ReferralSource } fro
 import { fetchActiveUniversities, type ActiveUniversity } from "@/lib/universitiesClient";
 import { fetchActiveRoutes } from "@/lib/routesClient";
 import { normalizeMalawiPhone } from "@/lib/phoneNumbers";
+import { planTrip } from "@/lib/places";
 import { buildJourneyName, type JourneyDirection } from "@/lib/journeyDirection";
 
 type BookingStatus = "Booked" | "Confirmed" | "Boarding" | "Departed" | "Arrived" | "Completed" | "Cancelled" | string;
@@ -54,6 +56,10 @@ type HomeProps = {
     journeyDirection?: JourneyDirection;
     homeDistrict?: string;
     university?: string;
+    // Nationwide search: the From/To places as the traveller chose them.
+    from?: string;
+    to?: string;
+    isGeneral?: boolean;
   };
   initialReferralCode?: string | null;
 };
@@ -66,6 +72,11 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
   const [selectedRoute, setSelectedRoute] = useState("");
   const [departureDistrict, setDepartureDistrict] = useState(initialTrip?.homeDistrict ?? "Lilongwe");
   const [destinationUniversity, setDestinationUniversity] = useState(initialTrip?.university ?? "");
+  // Nationwide search (Dec 2026): From/To places (towns or universities).
+  const [searchFrom, setSearchFrom] = useState(initialTrip?.from ?? "");
+  const [searchTo, setSearchTo] = useState(initialTrip?.to ?? "");
+  // True when the booking is town -> town (no university involved).
+  const [tripIsGeneral, setTripIsGeneral] = useState(Boolean(initialTrip?.isGeneral));
   const [journeyDirection, setJourneyDirection] = useState<JourneyDirection>(initialTrip?.journeyDirection ?? "to_university");
   const [customDestination, setCustomDestination] = useState(initialTrip?.destination ?? "");
   const [showBooking, setShowBooking] = useState(Boolean(initialTrip?.destination || initialReferralCode));
@@ -174,7 +185,8 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
   const isFormValid = () =>
     Boolean(form.name.trim() && normalizeMalawiPhone(form.phone) && form.seats >= 1 && form.travelDate.trim() && !(routeOptions.length > 1 && !selectedRouteId));
   const urgencyDisplay = urgencyDestination;
-  const tripSearchReady = Boolean(departureDistrict && destinationUniversity);
+  const searchPlan = planTrip(searchFrom, searchTo, universities);
+  const tripSearchProblem = searchPlan.kind === "invalid" ? searchPlan.reason : null;
 
   const openBooking = (route = "") => {
     const popularHomeDistrict = route.split(" - ")[0]?.trim();
@@ -182,6 +194,8 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
       setDepartureDistrict(popularHomeDistrict);
       setDestinationUniversity("Mzuzu University (MZUNI)");
       setJourneyDirection("to_university");
+      setSearchFrom(popularHomeDistrict);
+      setSearchTo("Mzuzu University (MZUNI)");
     }
     setSelectedRoute(route);
     setBookingType(route ? "route" : "custom");
@@ -198,6 +212,8 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
     setDepartureDistrict(homeDistrict);
     setDestinationUniversity(universityName);
     setJourneyDirection("to_university");
+    setSearchFrom(homeDistrict);
+    setSearchTo(universityName);
     setSelectedRoute("");
     setBookingType("custom");
     setCustomDestination(buildJourneyName(homeDistrict, universityName, "to_university"));
@@ -255,12 +271,11 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
 
   const handleTripSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!tripSearchReady) return;
+    if (!searchFrom || !searchTo || tripSearchProblem) return;
 
     const params = new URLSearchParams({
-      departure: departureDistrict,
-      university: destinationUniversity,
-      direction: journeyDirection,
+      from: searchFrom,
+      to: searchTo,
       date: form.travelDate,
       seats: String(form.seats),
     });
@@ -390,13 +405,13 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
         body: JSON.stringify({
           ...form,
           destination,
-          pickup: journeyDirection === "from_university" ? destinationUniversity : departureDistrict,
-          location: journeyDirection === "from_university" ? "University" : "Home district",
+          pickup: !tripIsGeneral && journeyDirection === "from_university" ? destinationUniversity : departureDistrict,
+          location: tripIsGeneral ? "Pickup point" : journeyDirection === "from_university" ? "University" : "Home district",
           bookingType,
           routeId: selectedRouteId || undefined,
           departureId: selectedRouteId && selectedDepartureId ? selectedDepartureId : undefined,
-          universityId: activeUniversities.find((university) => university.name === destinationUniversity)?.id,
-          journeyDirection,
+          universityId: tripIsGeneral ? undefined : activeUniversities.find((university) => university.name === destinationUniversity)?.id,
+          journeyDirection: tripIsGeneral ? undefined : journeyDirection,
           homeDistrict: bookingType === "route" ? selectedRoute.split(" - ")[0]?.trim() || departureDistrict : departureDistrict,
           referralCode: finalReferralCode || undefined,
         }),
@@ -464,20 +479,22 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
 
       <TripSearchCard
         formRef={tripSearchRef}
-        departureSelectRef={departureSelectRef}
-        departureDistrict={departureDistrict}
-        onDepartureChange={setDepartureDistrict}
-        destinationUniversity={destinationUniversity}
-        onDestinationChange={setDestinationUniversity}
-        journeyDirection={journeyDirection}
-        onJourneyDirectionChange={setJourneyDirection}
+        fromSelectRef={departureSelectRef}
+        from={searchFrom}
+        onFromChange={setSearchFrom}
+        to={searchTo}
+        onToChange={setSearchTo}
+        onSwap={() => {
+          setSearchFrom(searchTo);
+          setSearchTo(searchFrom);
+        }}
         universities={universities}
         travelDate={form.travelDate}
         onDateChange={(value) => setForm({ ...form, travelDate: value })}
         seats={form.seats}
         onSeatsChange={(value) => setForm({ ...form, seats: value })}
         today={today}
-        searchReady={tripSearchReady}
+        problem={tripSearchProblem}
         onSubmit={handleTripSearch}
       />
 
@@ -496,6 +513,8 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
       <AccountBenefitsSection />
 
       <WhyChooseUsSection />
+
+      <StudentsSection />
 
       <TeamSection />
 
@@ -532,6 +551,9 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
           initialUniversityName={destinationUniversity}
           onHomeDistrictChange={setDepartureDistrict}
           onUniversityNameChange={setDestinationUniversity}
+          initialFrom={searchFrom || undefined}
+          initialTo={searchTo || undefined}
+          onGeneralTripChange={setTripIsGeneral}
           error={error}
           form={form}
           onFormChange={(nextForm) => {

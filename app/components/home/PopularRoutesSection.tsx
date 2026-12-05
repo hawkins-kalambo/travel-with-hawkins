@@ -74,7 +74,7 @@ export default function PopularRoutesSection({ routePrices, onBookRoute, onCusto
             </div>
             <div className="flex flex-1 flex-col p-3">
               <h3 className="text-sm font-black leading-5 text-navy">Customized Route</h3>
-              <p className="mt-1 text-[11px] leading-4 text-slate-500">Choose your own departure district and university destination.</p>
+              <p className="mt-1 text-[11px] leading-4 text-slate-500">Choose any town or campus to leave from and travel to.</p>
               <button
                 type="button"
                 onClick={onCustomize}

@@ -5,8 +5,8 @@ import "./globals.css";
 
 const siteUrl = "https://travelwithhawkins.com";
 const siteName = "Travel With Hawkins";
-const siteTitle = "Travel With Hawkins | Safe Student Transport in Malawi";
-const siteDescription = "Book safe and reliable student transport in Mzuzu and across Malawi. Choose scheduled routes or request a custom trip with Travel With Hawkins.";
+const siteTitle = "Travel With Hawkins | Book Bus Travel Across Malawi";
+const siteDescription = "Travel Malawi, the easy way. Compare trusted bus operators, choose your bus and book your seat online — town to town across Malawi, and to and from university campuses.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
         url: `${siteUrl}/hero.png`,
         width: 1672,
         height: 941,
-        alt: "Students preparing to travel by coach with Travel With Hawkins in Mzuzu",
+        alt: "Travellers boarding a coach with Travel With Hawkins in Malawi",
       },
     ],
   },

@@ -53,7 +53,7 @@ export default function PremiumBoardingPass(props: PremiumBoardingPassProps) {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8.5);
       doc.setTextColor("#6B7280");
-      doc.text("Student Transport Boarding Pass", margin + 12, y + 44);
+      doc.text("Boarding Pass", margin + 12, y + 44);
 
       y += 124;
       doc.setFillColor(255, 255, 255);
@@ -76,8 +76,13 @@ export default function PremiumBoardingPass(props: PremiumBoardingPassProps) {
       doc.setFontSize(8.5);
       doc.setTextColor("#374151");
       doc.text(`Passenger: ${props.name}`, leftX, boxY);
-      doc.text(`Student ID: ${props.studentId || "N/A"}`, leftX, boxY + 14);
-      doc.text(`Phone: ${props.phone}`, leftX, boxY + 28);
+      // Student ID only appears when the passenger gave one (campus trips).
+      if (props.studentId) {
+        doc.text(`Student ID: ${props.studentId}`, leftX, boxY + 14);
+        doc.text(`Phone: ${props.phone}`, leftX, boxY + 28);
+      } else {
+        doc.text(`Phone: ${props.phone}`, leftX, boxY + 14);
+      }
 
       doc.setFont("helvetica", "bold");
       doc.text("Trip Details", rightX, y + 16);
@@ -127,7 +132,7 @@ export default function PremiumBoardingPass(props: PremiumBoardingPassProps) {
       <div className="grid gap-x-6 gap-y-4 px-5 py-5 sm:grid-cols-2">
         {[
           ["Passenger", props.name],
-          ["Student ID", props.studentId || "N/A"],
+          ...(props.studentId ? [["Student ID", props.studentId]] : []),
           ["Phone", props.phone],
           ["Seats reserved", `${props.seats} seat${props.seats === 1 ? "" : "s"}`],
         ].map(([label, value]) => (

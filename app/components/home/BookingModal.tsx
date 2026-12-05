@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { IconX } from "@/app/components/Icon";
-import { MALAWI_DISTRICTS } from "@/lib/tripSearchData";
+import PlaceSelect from "@/app/components/PlaceSelect";
+import { planTrip } from "@/lib/places";
 import { normalizeMalawiPhone } from "@/lib/phoneNumbers";
-import { fetchActiveRoutes, type ActiveRoute } from "@/lib/routesClient";
+import { fetchActiveRoutes, fetchGeneralRoutes, type ActiveRoute } from "@/lib/routesClient";
 import { formatMwk } from "@/lib/currency";
 import type { ActiveUniversity } from "@/lib/universitiesClient";
 import { buildJourneyName, type JourneyDirection } from "@/lib/journeyDirection";
@@ -65,6 +66,11 @@ type BookingModalProps = {
   initialUniversityName?: string;
   onHomeDistrictChange?: (district: string) => void;
   onUniversityNameChange?: (universityName: string) => void;
+  // Nationwide search: the From/To places to start with, and a signal for
+  // whether the chosen trip is town -> town (no university involved).
+  initialFrom?: string;
+  initialTo?: string;
+  onGeneralTripChange?: (isGeneral: boolean) => void;
   error: string;
   form: BookingFormState;
   onFormChange: (form: BookingFormState) => void;
@@ -97,6 +103,9 @@ export default function BookingModal({
   initialUniversityName = "",
   onHomeDistrictChange,
   onUniversityNameChange,
+  initialFrom,
+  initialTo,
+  onGeneralTripChange,
   error,
   form,
   onFormChange,
@@ -117,8 +126,24 @@ export default function BookingModal({
   // mount so clicking through the picker doesn't switch the UI back.
   const [useStructuredPicker] = useState(() => bookingType === "custom");
 
-  const [district, setDistrict] = useState(initialHomeDistrict);
-  const [universityId, setUniversityId] = useState("");
+  // Nationwide search: the traveller picks From and To places (towns or
+  // universities); lib/places.ts turns the pair into a campus trip (the
+  // existing district/university/direction model) or a town -> town trip.
+  const universityNames = activeUniversities.map((university) => university.name);
+  const [fromPlace, setFromPlace] = useState(
+    () => initialFrom ?? (journeyDirection === "from_university" ? initialUniversityName : initialHomeDistrict)
+  );
+  const [toPlace, setToPlace] = useState(
+    () => initialTo ?? (journeyDirection === "from_university" ? initialHomeDistrict : initialUniversityName)
+  );
+  const plan = planTrip(fromPlace, toPlace, universityNames);
+  const district = plan.kind === "campus" ? plan.homeDistrict : plan.kind === "general" ? plan.origin : "";
+  const universityName = plan.kind === "campus" ? plan.university : "";
+  const universityId = universityName ? activeUniversities.find((university) => university.name === universityName)?.id ?? "" : "";
+  const generalDestination = plan.kind === "general" ? plan.destination : "";
+  const tripDirection: JourneyDirection = plan.kind === "campus" ? plan.direction : journeyDirection;
+  // Student ID is only asked on trips to or from a university (agreed Dec 2026).
+  const isCampusTrip = useStructuredPicker ? plan.kind === "campus" : Boolean(initialUniversityName);
   const [routeChoices, setRouteChoices] = useState<ActiveRoute[]>([]);
   const [routeLookupState, setRouteLookupState] = useState<"idle" | "loading" | "resolved" | "none">("idle");
 
@@ -155,7 +180,9 @@ export default function BookingModal({
   // the form books exactly as before.
   const [busList, setBusList] = useState<{ key: string; buses: BusOption[] } | null>(null);
   const busKey =
-    bookingType === "route" && routeChoices.length > 0 && form.travelDate
+    // Any resolved route options — the main district/university picker runs
+    // with bookingType "custom", so this must not depend on bookingType.
+    routeChoices.length > 0 && form.travelDate
       ? `${routeChoices.map((route) => route.id).sort().join(",")}:${form.travelDate}`
       : "";
   const buses = busList && busList.key === busKey ? busList.buses : [];
@@ -201,7 +228,8 @@ export default function BookingModal({
 
   useEffect(() => {
     if (!useStructuredPicker) return;
-    if (!district || !universityId) {
+    const lookupReady = generalDestination ? Boolean(district) : Boolean(district && universityId);
+    if (!lookupReady) {
       const resetTimer = window.setTimeout(() => {
         setRouteChoices([]);
         setRouteLookupState("idle");
@@ -213,7 +241,10 @@ export default function BookingModal({
     const loadingTimer = window.setTimeout(() => {
       if (!cancelled) setRouteLookupState("loading");
     }, 0);
-    fetchActiveRoutes(district, { universityId }, journeyDirection).then((routes) => {
+    const lookup = generalDestination
+      ? fetchGeneralRoutes(district, generalDestination)
+      : fetchActiveRoutes(district, { universityId }, tripDirection);
+    lookup.then((routes) => {
       if (cancelled) return;
       setRouteChoices(routes);
       setRouteLookupState(routes.length > 0 ? "resolved" : "none");
@@ -222,27 +253,39 @@ export default function BookingModal({
       cancelled = true;
       window.clearTimeout(loadingTimer);
     };
-  }, [useStructuredPicker, district, universityId, journeyDirection]);
+  }, [useStructuredPicker, district, universityId, generalDestination, tripDirection]);
+
+
+  // Keep the page's booking fields in step with the chosen From/To.
+  useEffect(() => {
+    if (!useStructuredPicker) return;
+    onGeneralTripChange?.(plan.kind === "general");
+    if (plan.kind === "campus") {
+      onJourneyDirectionChange(plan.direction);
+      onHomeDistrictChange?.(plan.homeDistrict);
+      onUniversityNameChange?.(plan.university);
+    } else if (plan.kind === "general") {
+      onHomeDistrictChange?.(plan.origin);
+      onUniversityNameChange?.("");
+    }
+    // plan is fully described by these values.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [useStructuredPicker, plan.kind, district, universityName, generalDestination, tripDirection]);
 
   useEffect(() => {
-    if (universityId || !initialUniversityName) return;
-    const match = activeUniversities.find((university) => university.name === initialUniversityName);
-    if (!match) return;
-    const syncTimer = window.setTimeout(() => setUniversityId(match.id), 0);
-    return () => window.clearTimeout(syncTimer);
-  }, [activeUniversities, initialUniversityName, universityId]);
-
-  useEffect(() => {
-    if (!useStructuredPicker || !district || !universityId) return;
-    const universityName = activeUniversities.find((u) => u.id === universityId)?.name || "";
-    onCustomDestinationChange(buildJourneyName(district, universityName, journeyDirection));
+    if (!useStructuredPicker) return;
+    const ready = generalDestination ? Boolean(district) : Boolean(district && universityId);
+    if (!ready) return;
+    onCustomDestinationChange(
+      generalDestination ? `${district} - ${generalDestination}` : buildJourneyName(district, universityName, tripDirection)
+    );
 
     if (routeChoices.length === 1) {
       onSelectRouteId?.(routeChoices[0].id);
       onRouteOptionsChange?.([]);
     } else if (routeChoices.length > 1) {
       onSelectRouteId?.("");
-      onRouteOptionsChange?.(routeChoices.map((r) => ({ routeId: r.id, label: r.pickupLabel || universityName })));
+      onRouteOptionsChange?.(routeChoices.map((r) => ({ routeId: r.id, label: r.pickupLabel || universityName || district })));
     } else {
       onSelectRouteId?.("");
       onRouteOptionsChange?.([]);
@@ -252,8 +295,9 @@ export default function BookingModal({
     routeChoices,
     district,
     universityId,
-    activeUniversities,
-    journeyDirection,
+    universityName,
+    generalDestination,
+    tripDirection,
     onCustomDestinationChange,
     onRouteOptionsChange,
     onSelectRouteId,
@@ -273,22 +317,29 @@ export default function BookingModal({
     onRouteOptionsChange?.([]);
   };
 
-  const changeJourneyDirection = (direction: JourneyDirection) => {
+  const changeFrom = (value: string) => {
     resetResolvedRoute();
-    onJourneyDirectionChange(direction);
+    setFromPlace(value);
+  };
+
+  const changeTo = (value: string) => {
+    resetResolvedRoute();
+    setToPlace(value);
+  };
+
+  const swapPlaces = () => {
+    resetResolvedRoute();
+    setFromPlace(toPlace);
+    setToPlace(fromPlace);
   };
 
   const selectPopularRoute = (route: string) => {
     const homeDistrict = route.split(" - ")[0]?.trim() || "";
     const university = activeUniversities.find((item) => item.name.startsWith("Mzuzu University"));
-    setDistrict(homeDistrict);
-    setUniversityId(university?.id || "");
-    onHomeDistrictChange?.(homeDistrict);
-    onUniversityNameChange?.(university?.name || "Mzuzu University (MZUNI)");
     resetResolvedRoute();
-    onJourneyDirectionChange("to_university");
+    setFromPlace(homeDistrict);
+    setToPlace(university?.name || "Mzuzu University (MZUNI)");
     onSelectRoute(route);
-    onCustomDestinationChange(buildJourneyName(homeDistrict, university?.name || "Mzuzu University (MZUNI)", "to_university"));
   };
 
   return (
@@ -339,12 +390,14 @@ export default function BookingModal({
                 <input className="input-field" placeholder="e.g. John Banda" value={form.name} onChange={(e) => onFormChange({ ...form, name: e.target.value })} />
               </label>
 
-              <label className="block text-sm font-bold text-slate-700">
-                <span className="mb-1.5 block text-xs">
-                  Student ID <span className="font-normal text-slate-400">(optional)</span>
-                </span>
-                <input className="input-field" placeholder="e.g. BSC/12/2023" value={form.studentId} onChange={(e) => onFormChange({ ...form, studentId: e.target.value })} />
-              </label>
+              {isCampusTrip && (
+                <label className="block text-sm font-bold text-slate-700">
+                  <span className="mb-1.5 block text-xs">
+                    Student ID <span className="font-normal text-slate-400">(optional)</span>
+                  </span>
+                  <input className="input-field" placeholder="e.g. BSC/12/2023" value={form.studentId} onChange={(e) => onFormChange({ ...form, studentId: e.target.value })} />
+                </label>
+              )}
 
               <label className="block text-sm font-bold text-slate-700">
                 <span className="mb-1.5 block text-xs">
@@ -400,42 +453,19 @@ export default function BookingModal({
             <div className="space-y-4 border-t border-slate-100 pt-4">
               <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Trip details</p>
 
-              {bookingType === "custom" && (
-                <fieldset>
-                  <legend className="mb-2 text-xs font-bold text-slate-700">Where are you travelling?</legend>
-                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
-                    {([[
-                      "to_university",
-                      "Going to university",
-                    ], [
-                      "from_university",
-                      "Going home",
-                    ]] as const).map(([value, label]) => (
-                      <button
-                        key={value}
-                        type="button"
-                        aria-pressed={journeyDirection === value}
-                        onClick={() => changeJourneyDirection(value)}
-                        className={`min-h-11 rounded-lg px-2 text-xs font-black transition ${journeyDirection === value ? "bg-white text-orange shadow-sm" : "text-slate-600"}`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-              )}
+
 
               {routeOptions.length > 1 && (
                 <label className="block text-sm font-bold text-slate-700">
                   <span className="mb-1.5 block text-xs">
-                    {journeyDirection === "from_university" ? "Campus pickup point" : "District pickup point"} <span className="text-red-500">*</span>
+                    Pickup point <span className="text-red-500">*</span>
                   </span>
                   <select
                     className="input-field"
                     value={selectedRouteId}
                     onChange={(e) => onSelectRouteId?.(e.target.value)}
                   >
-                    <option value="">Select {journeyDirection === "from_university" ? "campus" : "district"} point</option>
+                    <option value="">Select pickup point</option>
                     {routeOptions.map((option) => (
                       <option key={option.routeId} value={option.routeId}>{option.label}</option>
                     ))}
@@ -445,53 +475,46 @@ export default function BookingModal({
 
               {routeChoices.length === 1 && routeChoices[0].pickupLabel && (
                 <div className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">
-                  <span className="font-bold">{journeyDirection === "from_university" ? "Campus pickup" : "District pickup"}:</span>{" "}
+                  <span className="font-bold">Pickup:</span>{" "}
                   {routeChoices[0].pickupLabel}
                 </div>
               )}
 
               {!useStructuredPicker && routeOptions.length === 1 && (
                 <div className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">
-                  <span className="font-bold">{journeyDirection === "from_university" ? "Campus pickup" : "District pickup"}:</span>{" "}
+                  <span className="font-bold">Pickup:</span>{" "}
                   {routeOptions[0].label}
                 </div>
               )}
 
               {bookingType === "custom" && useStructuredPicker ? (
                 <div className="space-y-3">
-                  <div className="grid grid-cols-2 gap-3">
-                    <label className={`block text-sm font-bold text-slate-700 ${journeyDirection === "from_university" ? "order-2" : "order-1"}`}>
+                  <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
+                    <label className="block text-sm font-bold text-slate-700">
                       <span className="mb-1.5 block text-xs">
-                        {journeyDirection === "from_university" ? "To home district" : "From home district"} <span className="text-red-500">*</span>
+                        From <span className="text-red-500">*</span>
                       </span>
-                      <select className="input-field" value={district} onChange={(e) => {
-                        resetResolvedRoute();
-                        setDistrict(e.target.value);
-                        onHomeDistrictChange?.(e.target.value);
-                      }}>
-                        <option value="">Select district</option>
-                        {MALAWI_DISTRICTS.map((d) => (
-                          <option key={d} value={d}>{d}</option>
-                        ))}
-                      </select>
+                      <PlaceSelect className="input-field" value={fromPlace} onChange={changeFrom} universities={universityNames} placeholder="Leaving from" />
                     </label>
-
-                    <label className={`block text-sm font-bold text-slate-700 ${journeyDirection === "from_university" ? "order-1" : "order-2"}`}>
+                    <button
+                      type="button"
+                      onClick={swapPlaces}
+                      aria-label="Swap From and To"
+                      className="mb-1 grid h-10 w-10 place-items-center rounded-full border border-slate-200 text-slate-600 hover:border-orange hover:text-orange"
+                    >
+                      ⇄
+                    </button>
+                    <label className="block text-sm font-bold text-slate-700">
                       <span className="mb-1.5 block text-xs">
-                        {journeyDirection === "from_university" ? "From university" : "To university"} <span className="text-red-500">*</span>
+                        To <span className="text-red-500">*</span>
                       </span>
-                      <select className="input-field" value={universityId} onChange={(e) => {
-                        resetResolvedRoute();
-                        setUniversityId(e.target.value);
-                        onUniversityNameChange?.(activeUniversities.find((university) => university.id === e.target.value)?.name || "");
-                      }}>
-                        <option value="">Select university</option>
-                        {activeUniversities.map((u) => (
-                          <option key={u.id} value={u.id}>{u.name}</option>
-                        ))}
-                      </select>
+                      <PlaceSelect className="input-field" value={toPlace} onChange={changeTo} universities={universityNames} placeholder="Going to" exclude={fromPlace} />
                     </label>
                   </div>
+
+                  {fromPlace && toPlace && plan.kind === "invalid" && (
+                    <p className="text-xs font-semibold text-red-600">{plan.reason}</p>
+                  )}
 
                   {routeLookupState === "loading" && (
                     <p className="text-xs text-slate-500">Checking available routes…</p>
@@ -504,7 +527,7 @@ export default function BookingModal({
                       </p>
                       <input
                         className="input-field"
-                        placeholder="e.g. Karonga - Mzuzu University"
+                        placeholder="e.g. Lilongwe - Blantyre"
                         value={customDestination}
                         onChange={(e) => onCustomDestinationChange(e.target.value)}
                       />
@@ -520,7 +543,7 @@ export default function BookingModal({
                   <span className="mb-1.5 block text-xs">
                     Destination <span className="text-red-500">*</span>
                   </span>
-                  <input className="input-field" placeholder="e.g. Karonga - Mzuzu" value={customDestination} onChange={(e) => onCustomDestinationChange(e.target.value)} />
+                  <input className="input-field" placeholder="e.g. Lilongwe - Blantyre" value={customDestination} onChange={(e) => onCustomDestinationChange(e.target.value)} />
                 </label>
               ) : null}
 
