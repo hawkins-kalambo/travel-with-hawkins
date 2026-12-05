@@ -15,7 +15,7 @@ const BACK: Partial<Record<WhatsAppConversationStep, WhatsAppConversationStep>> 
   route_request_confirm: "route_entry", route_selected: "route_entry",
   // Unified route-to-booking journey (§7): route -> date -> passenger details.
   route_destination: "route_origin", route_pick: "route_entry", route_date: "route_selected",
-  booking_departure: "route_entry",
+  booking_departure: "route_entry", booking_bus: "route_date",
   booking_passenger_for: "route_date", booking_name: "booking_passenger_for",
   booking_email: "booking_name", booking_student_id: "booking_email",
   booking_review: "booking_student_id", payment_booking_id: "menu",

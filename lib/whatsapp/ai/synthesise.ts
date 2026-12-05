@@ -23,7 +23,7 @@ const INJECTION_OUT = /\b(system prompt|api key|password|as an ai|language model
 function systemPrompt(language: WhatsAppLanguage): string {
   const langName = language === "ny" ? "Chichewa" : "English";
   return [
-    "You write the customer's reply for the Travel With Hawkins WhatsApp assistant (Malawi student & general transport).",
+    "You write the customer's reply for the Travel With Hawkins WhatsApp assistant (bus travel across Malawi for all travellers, including campus trips).",
     `Write in ${langName}. Keep it under 60 words, friendly and specific. End with one clear next step.`,
     "",
     "STRICT RULES:",
