@@ -63,6 +63,7 @@ export type BookingRecord = {
   bookingFeeStatus?: BookingFeeStatus;
   bookingFeePaidAt?: string;
   bookingExpiresAt?: string;
+  departureId?: string;
 
   // Transport fare (optional online payment, or cash) — independent of the booking fee.
   fareStatus?: FareStatus;
