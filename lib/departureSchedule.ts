@@ -52,3 +52,26 @@ export function nextDepartureStatus(current: string, action: DepartureAction, he
 export function parseDepartureAction(value: unknown): DepartureAction | null {
   return value === "stop" || value === "reopen" || value === "cancel" ? value : null;
 }
+
+// Bus choice part 3: a trip whose date + time (Malawi time, UTC+2 all year)
+// is already behind us can't be offered or booked.
+export function isDepartureInPast(travelDate: string, departureTime: string | null, now: Date = new Date()): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(travelDate)) return true;
+  const time = departureTime && /^\d{2}:\d{2}/.test(departureTime) ? departureTime.slice(0, 5) : "23:59";
+  const departsAt = Date.parse(`${travelDate}T${time}:00+02:00`);
+  return Number.isNaN(departsAt) || departsAt <= now.getTime();
+}
+
+// Bus choice part 3: can the traveller book the bus they picked? It must be
+// a published trip on the same (already verified) route and date, with a
+// set time that hasn't passed. Seats are checked by the booking RPC.
+export function isChosenDepartureBookable(
+  chosen: { route_id?: unknown; travel_date?: unknown; departure_time?: unknown; status?: unknown } | null,
+  expected: { routeId: string; travelDate: string },
+  now: Date = new Date()
+): boolean {
+  if (!chosen) return false;
+  if (chosen.route_id !== expected.routeId || chosen.travel_date !== expected.travelDate) return false;
+  if (chosen.status !== "published" || typeof chosen.departure_time !== "string" || !chosen.departure_time) return false;
+  return !isDepartureInPast(String(chosen.travel_date), chosen.departure_time, now);
+}

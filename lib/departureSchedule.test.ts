@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { nextDepartureStatus, parseDepartureAction, parseDepartureTime, validateTravelDate } from "./departureSchedule.ts";
+import { isChosenDepartureBookable, isDepartureInPast, nextDepartureStatus, parseDepartureAction, parseDepartureTime, validateTravelDate } from "./departureSchedule.ts";
 
 const NOW = new Date("2026-12-05T10:00:00Z");
 
@@ -39,4 +39,31 @@ test("a trip can only be cancelled once nobody holds a seat", () => {
 test("parseDepartureAction", () => {
   assert.equal(parseDepartureAction("stop"), "stop");
   assert.equal(parseDepartureAction("delete"), null);
+});
+
+// Bus choice part 3.
+
+const NOW3 = new Date("2026-12-10T08:00:00+02:00");
+
+test("isDepartureInPast reads date + time in Malawi time", () => {
+  assert.equal(isDepartureInPast("2026-12-10", "07:30:00", NOW3), true);
+  assert.equal(isDepartureInPast("2026-12-10", "09:00:00", NOW3), false);
+  assert.equal(isDepartureInPast("2026-12-11", "06:00:00", NOW3), false);
+  assert.equal(isDepartureInPast("bad", "09:00:00", NOW3), true);
+});
+
+test("isChosenDepartureBookable: right route, date, published, future time", () => {
+  const ok = { route_id: "r1", travel_date: "2026-12-12", departure_time: "07:30:00", status: "published" };
+  const expected = { routeId: "r1", travelDate: "2026-12-12" };
+  assert.equal(isChosenDepartureBookable(ok, expected, NOW3), true);
+  assert.equal(isChosenDepartureBookable(null, expected, NOW3), false);
+  assert.equal(isChosenDepartureBookable({ ...ok, route_id: "other" }, expected, NOW3), false, "another route");
+  assert.equal(isChosenDepartureBookable({ ...ok, travel_date: "2026-12-13" }, expected, NOW3), false, "another date");
+  assert.equal(isChosenDepartureBookable({ ...ok, status: "closed" }, expected, NOW3), false, "sales stopped");
+  assert.equal(isChosenDepartureBookable({ ...ok, departure_time: null }, expected, NOW3), false, "untimed web slot");
+  assert.equal(
+    isChosenDepartureBookable({ ...ok, travel_date: "2026-12-10", departure_time: "07:00:00" }, { routeId: "r1", travelDate: "2026-12-10" }, NOW3),
+    false,
+    "already left"
+  );
 });

@@ -92,3 +92,33 @@ Every upload and decision is written to `audit_logs`.
 **Tests:** 17 new, 425 passing.
 
 **Next, part 3:** travellers see the scheduled buses for their route and date (bus photo, operator logo, time, fare, seats left) and book that exact trip.
+
+## Part 3 record — travellers pick a bus
+
+**Public lookup:** `GET /api/routes/buses?routeIds=&travelDate=`, rate-limited to 60/min per IP.
+
+What it lists: published trips that have a set time that hasn't passed yet (Malawi time), on active routes of **active** operators. A trip is hidden if its linked bus is no longer active.
+
+What each bus shows:
+- operator name and approved logo;
+- bus name, features and approved photos, through 1-hour signed links;
+- time, fare, and seats left (counted the same way as the booking function).
+
+It never shows registration numbers or anything about passengers.
+
+**Booking form** (`BookingModal.tsx`):
+- When scheduled buses exist for the traveller's route options and date, it shows them as cards: photo, logo, operator, time, bus name, fare, features, and seats left (or "Full").
+- The traveller must pick one, and picking a card also selects its route.
+- The seat picker and the seats-left hint follow the chosen bus.
+- With no scheduled buses, the form works exactly as before (the untimed web departure).
+
+**Booking API:** `app/api/bookings/route.ts` takes an optional `departureId`. The trip must pass `isChosenDepartureBookable` (in `lib/departureSchedule.ts`):
+- same verified route and date;
+- published, not stopped;
+- has a set time that hasn't passed.
+
+That exact trip is then booked through the same capacity-checked booking function. A malformed id gets a 400 before any database work.
+
+**Tests:** 6 new, 431 passing.
+
+**Note:** the WhatsApp bot already offers these trips (part 2), so web and WhatsApp share the same buses and seats.

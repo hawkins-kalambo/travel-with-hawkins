@@ -88,6 +88,8 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
   const [activeUniversities, setActiveUniversities] = useState<ActiveUniversity[]>([]);
   const [routeOptions, setRouteOptions] = useState<RouteOption[]>(initialTrip?.routeOptions ?? []);
   const [selectedRouteId, setSelectedRouteId] = useState(initialTrip?.routeId ?? "");
+  // Bus choice part 3: the scheduled bus the traveller picked, if any.
+  const [selectedDepartureId, setSelectedDepartureId] = useState("");
   const [successData, setSuccessData] = useState<BookingSuccessData | null>(null);
   const [selectedTaxiFare, setSelectedTaxiFare] = useState<TaxiFare | null>(null);
   const [selectedCarHireListing, setSelectedCarHireListing] = useState<CarHireListing | null>(null);
@@ -392,6 +394,7 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
           location: journeyDirection === "from_university" ? "University" : "Home district",
           bookingType,
           routeId: selectedRouteId || undefined,
+          departureId: selectedRouteId && selectedDepartureId ? selectedDepartureId : undefined,
           universityId: activeUniversities.find((university) => university.name === destinationUniversity)?.id,
           journeyDirection,
           homeDistrict: bookingType === "route" ? selectedRoute.split(" - ")[0]?.trim() || departureDistrict : departureDistrict,
@@ -520,6 +523,8 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
           onRouteOptionsChange={setRouteOptions}
           selectedRouteId={selectedRouteId}
           onSelectRouteId={setSelectedRouteId}
+          selectedDepartureId={selectedDepartureId}
+          onSelectDepartureId={setSelectedDepartureId}
           activeUniversities={activeUniversities}
           journeyDirection={journeyDirection}
           onJourneyDirectionChange={setJourneyDirection}
