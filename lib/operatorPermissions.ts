@@ -19,6 +19,7 @@ export type OperatorPermissionKey =
   | "manageFinance"
   | "manageDocuments"
   | "viewManifests"
+  | "manageBoarding"
   | "reportIncidents"
   | "manageOwnProfile";
 
@@ -35,6 +36,7 @@ const OPERATOR_ROLE_PERMISSIONS: Record<OperatorStaffRole, OperatorPermissionKey
     "manageFinance",
     "manageDocuments",
     "viewManifests",
+    "manageBoarding",
     "reportIncidents",
     "manageOwnProfile",
   ],
@@ -48,10 +50,11 @@ const OPERATOR_ROLE_PERMISSIONS: Record<OperatorStaffRole, OperatorPermissionKey
     "viewBookings",
     "manageDocuments",
     "viewManifests",
+    "manageBoarding",
     "reportIncidents",
     "manageOwnProfile",
   ],
-  dispatcher: ["viewDashboard", "manageTrips", "viewBookings", "viewManifests", "reportIncidents", "manageOwnProfile"],
+  dispatcher: ["viewDashboard", "manageTrips", "viewBookings", "viewManifests", "manageBoarding", "reportIncidents", "manageOwnProfile"],
   finance_officer: ["viewDashboard", "manageFinance", "manageOwnProfile"],
   booking_agent: ["viewDashboard", "viewBookings", "manageBookings", "manageOwnProfile"],
   driver: ["viewDashboard", "viewManifests", "reportIncidents", "manageOwnProfile"],

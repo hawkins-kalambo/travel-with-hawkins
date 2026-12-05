@@ -3,6 +3,12 @@
 import { useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth";
 import { createCsvFromBookings } from "@/lib/csvUtils";
+import { canTransitionJourneyStatus } from "@/lib/bookingLifecycle";
+
+// D16: the journey statuses an operator may set for a whole departure. The
+// server (PATCH /api/operators/manifest) is the real check; this only decides
+// which buttons to show, using the same lifecycle rules.
+const BOARDING_ACTIONS = ["Boarding", "Departed", "Arrived"] as const;
 
 type Booking = {
   bookingId?: string;
@@ -33,13 +39,15 @@ type Manifest = {
 // entirely from data already fetched for D14 (BookingsPanel's own
 // endpoint) — no separate "list my departures" endpoint, deliberately
 // avoiding scope creep into D9 (operator-facing schedule management).
-export default function ManifestPanel() {
+export default function ManifestPanel({ canManageBoarding = false }: { canManageBoarding?: boolean }) {
   const [groups, setGroups] = useState<DepartureGroup[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const [selectedDepartureId, setSelectedDepartureId] = useState<string | null>(null);
   const [manifest, setManifest] = useState<Manifest | null>(null);
   const [manifestLoading, setManifestLoading] = useState(false);
+  const [statusUpdating, setStatusUpdating] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState("");
 
   const load = async () => {
     try {
@@ -81,6 +89,7 @@ export default function ManifestPanel() {
 
   const viewManifest = async (departureId: string) => {
     setError("");
+    setStatusMessage("");
     setManifestLoading(true);
     setSelectedDepartureId(departureId);
     try {
@@ -96,6 +105,47 @@ export default function ManifestPanel() {
       setError(err instanceof Error ? err.message : "Failed to load manifest");
     } finally {
       setManifestLoading(false);
+    }
+  };
+
+  const activePassengers = (manifest?.passengers ?? []).filter(
+    (passenger) => passenger.status !== "Cancelled" && passenger.status !== "Expired"
+  );
+  const availableActions = BOARDING_ACTIONS.filter(
+    (status) =>
+      activePassengers.length > 0 &&
+      activePassengers.some((passenger) => passenger.status !== status) &&
+      activePassengers.every((passenger) => canTransitionJourneyStatus(passenger.status ?? "Booked", status))
+  );
+
+  const updateJourneyStatus = async (status: (typeof BOARDING_ACTIONS)[number]) => {
+    if (!selectedDepartureId) return;
+    if (!window.confirm(`Mark all ${activePassengers.length} active passenger(s) on this departure as ${status}?`)) return;
+    setError("");
+    setStatusMessage("");
+    setStatusUpdating(status);
+    try {
+      const response = await authFetch("/api/operators/manifest", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ departureId: selectedDepartureId, status }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        const blockers = Array.isArray(result.details)
+          ? ` (${(result.details as { bookingId?: string; currentStatus?: string }[])
+              .map((item) => `${item.bookingId}: ${item.currentStatus}`)
+              .join(", ")})`
+          : "";
+        setError(`${result.error || "Failed to update status"}${blockers}`);
+        return;
+      }
+      await viewManifest(selectedDepartureId);
+      setStatusMessage(result.message || `Marked ${status}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update status");
+    } finally {
+      setStatusUpdating(null);
     }
   };
 
@@ -159,6 +209,17 @@ export default function ManifestPanel() {
               </p>
             </div>
             <div className="no-print flex gap-2">
+              {canManageBoarding &&
+                availableActions.map((status) => (
+                  <button
+                    key={status}
+                    onClick={() => void updateJourneyStatus(status)}
+                    disabled={statusUpdating !== null}
+                    className="btn-primary px-3 py-1.5 text-xs disabled:opacity-50"
+                  >
+                    {statusUpdating === status ? "Saving…" : `Mark ${status}`}
+                  </button>
+                ))}
               <button onClick={() => window.print()} className="btn-secondary px-3 py-1.5 text-xs">
                 Print
               </button>
@@ -167,6 +228,10 @@ export default function ManifestPanel() {
               </button>
             </div>
           </div>
+
+          {statusMessage && (
+            <p className="no-print mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{statusMessage}</p>
+          )}
 
           {manifest.passengers.length === 0 ? (
             <p className="mt-4 text-sm text-slate-500">No passengers booked yet.</p>

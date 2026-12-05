@@ -81,3 +81,16 @@ test("every staff role can view the dashboard and manage their own profile", () 
     assert.equal(hasOperatorPermission(role, "manageOwnProfile"), true, `${role} should manage their own profile`);
   }
 });
+
+// D16: the first operator WRITE action on bookings (Boarding/Departed/
+// Arrived). Deliberately not granted to driver yet — drivers can't open the
+// manifest (it's gated by viewBookings), so granting it would need a
+// separate decision about driver manifest access.
+test("manageBoarding is granted to owner, manager and dispatcher only", () => {
+  assert.equal(hasOperatorPermission("owner", "manageBoarding"), true);
+  assert.equal(hasOperatorPermission("manager", "manageBoarding"), true);
+  assert.equal(hasOperatorPermission("dispatcher", "manageBoarding"), true);
+  assert.equal(hasOperatorPermission("booking_agent", "manageBoarding"), false);
+  assert.equal(hasOperatorPermission("finance_officer", "manageBoarding"), false);
+  assert.equal(hasOperatorPermission("driver", "manageBoarding"), false);
+});

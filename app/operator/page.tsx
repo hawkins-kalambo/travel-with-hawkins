@@ -152,7 +152,9 @@ export default function OperatorDashboardPage() {
         {data.permissions.includes("manageRoutes") && <TaxiPanel />}
         {data.permissions.includes("manageRoutes") && <CarHirePanel />}
         {data.permissions.includes("viewBookings") && <BookingsPanel />}
-        {data.permissions.includes("viewBookings") && <ManifestPanel />}
+        {data.permissions.includes("viewBookings") && (
+          <ManifestPanel canManageBoarding={data.permissions.includes("manageBoarding")} />
+        )}
         {data.permissions.includes("manageDocuments") && <DocumentsPanel operatorId={data.operator.id} />}
         {data.permissions.includes("manageStaff") && <StaffPanel ownStaffRole={data.staffRole} />}
 
