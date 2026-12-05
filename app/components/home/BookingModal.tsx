@@ -155,7 +155,9 @@ export default function BookingModal({
   // the form books exactly as before.
   const [busList, setBusList] = useState<{ key: string; buses: BusOption[] } | null>(null);
   const busKey =
-    bookingType === "route" && routeChoices.length > 0 && form.travelDate
+    // Any resolved route options — the main district/university picker runs
+    // with bookingType "custom", so this must not depend on bookingType.
+    routeChoices.length > 0 && form.travelDate
       ? `${routeChoices.map((route) => route.id).sort().join(",")}:${form.travelDate}`
       : "";
   const buses = busList && busList.key === busKey ? busList.buses : [];
