@@ -105,6 +105,37 @@ export default function BookingModal({
   const [routeChoices, setRouteChoices] = useState<ActiveRoute[]>([]);
   const [routeLookupState, setRouteLookupState] = useState<"idle" | "loading" | "resolved" | "none">("idle");
 
+  // B6: seats left on the chosen route and date, shown before submitting.
+  // Display only — the server's booking check is still the real guard.
+  const effectiveRouteId = selectedRouteId || (routeChoices.length === 1 ? routeChoices[0].id : "");
+  const [seatInfo, setSeatInfo] = useState<{ key: string; seatsLeft: number; available: boolean } | null>(null);
+  const seatKey = effectiveRouteId && form.travelDate ? `${effectiveRouteId}:${form.travelDate}` : "";
+  const currentSeatInfo = seatInfo && seatInfo.key === seatKey ? seatInfo : null;
+
+  useEffect(() => {
+    if (!seatKey) return;
+    let cancelled = false;
+    const params = new URLSearchParams({ routeId: effectiveRouteId, travelDate: form.travelDate });
+    const timer = window.setTimeout(() => {
+      void fetch(`/api/routes/availability?${params.toString()}`, { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { seatsLeft?: number; available?: boolean } | null) => {
+          if (cancelled || !data || typeof data.seatsLeft !== "number") return;
+          setSeatInfo({ key: seatKey, seatsLeft: data.seatsLeft, available: Boolean(data.available) });
+        })
+        .catch(() => {
+          // Unknown availability just means no hint; booking still works.
+        });
+    }, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [seatKey, effectiveRouteId, form.travelDate]);
+
+  const maxSelectableSeats = currentSeatInfo ? Math.max(1, Math.min(10, currentSeatInfo.seatsLeft)) : 10;
+  const notEnoughSeats = Boolean(currentSeatInfo && (!currentSeatInfo.available || form.seats > currentSeatInfo.seatsLeft));
+
   useEffect(() => {
     if (!useStructuredPicker) return;
     if (!district || !universityId) {
@@ -439,12 +470,32 @@ export default function BookingModal({
                 <label className="block text-sm font-bold text-slate-700">
                   <span className="mb-1.5 block text-xs">Seats</span>
                   <select className="input-field" value={form.seats} onChange={(e) => onFormChange({ ...form, seats: Number(e.target.value) })}>
-                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                    {Array.from({ length: maxSelectableSeats }, (_, i) => i + 1).map((n) => (
                       <option key={n} value={n}>{n} seat{n > 1 ? "s" : ""}</option>
                     ))}
                   </select>
                 </label>
               </div>
+
+              {currentSeatInfo && (
+                <p
+                  className={`rounded-lg px-3 py-2 text-sm font-semibold ${
+                    !currentSeatInfo.available || currentSeatInfo.seatsLeft === 0
+                      ? "bg-red-50 text-red-700"
+                      : notEnoughSeats || currentSeatInfo.seatsLeft <= 5
+                        ? "bg-orange-50 text-orange-800"
+                        : "bg-green-50 text-green-800"
+                  }`}
+                >
+                  {!currentSeatInfo.available || currentSeatInfo.seatsLeft === 0
+                    ? "This date is fully booked. Please choose another date."
+                    : notEnoughSeats
+                      ? `Only ${currentSeatInfo.seatsLeft} seat${currentSeatInfo.seatsLeft === 1 ? "" : "s"} left on this date — please choose fewer seats.`
+                      : currentSeatInfo.seatsLeft <= 5
+                        ? `Only ${currentSeatInfo.seatsLeft} seat${currentSeatInfo.seatsLeft === 1 ? "" : "s"} left on this date`
+                        : `${currentSeatInfo.seatsLeft} seats left on this date`}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -454,7 +505,7 @@ export default function BookingModal({
             <p className="font-semibold text-navy">Booking is available now</p>
             <p className="mt-1">You can continue as a guest and receive your booking confirmation right away.</p>
           </div>
-          <button onClick={onSubmit} disabled={loading || !isFormValid} className="w-full rounded-md bg-orange py-3.5 font-black text-white transition hover:bg-orange-hover disabled:bg-slate-300 disabled:hover:bg-slate-300">
+          <button onClick={onSubmit} disabled={loading || !isFormValid || notEnoughSeats} className="w-full rounded-md bg-orange py-3.5 font-black text-white transition hover:bg-orange-hover disabled:bg-slate-300 disabled:hover:bg-slate-300">
             {loading ? "Processing..." : "Confirm Booking"}
           </button>
         </div>
