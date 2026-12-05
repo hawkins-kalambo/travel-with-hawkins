@@ -201,13 +201,13 @@ export function routesListMessage(language: WhatsAppLanguage, routes: BookableRo
   };
 }
 
-// "Find a Route" entry: Popular Routes / Student Travel / Other Travel / Main
+// "Find a Route" entry: Popular Routes / Any Route / Campus Trips / Main
 // Menu. The customer can also just type a route ("Lilongwe to Mzuzu").
 export function routeEntryMessage(language: WhatsAppLanguage): WhatsAppOutboundMessage {
   const rows = [
     { id: "route_popular", title: t(language, "routeOptPopular") },
-    { id: "route_student", title: t(language, "routeOptStudent") },
     { id: "route_other", title: t(language, "routeOptOther") },
+    { id: "route_student", title: t(language, "routeOptStudent") },
     { id: "route_menu", title: t(language, "routeOptMenu") },
   ];
   return {

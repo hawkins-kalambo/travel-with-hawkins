@@ -10,11 +10,17 @@ const selects: Record<string, string[]> = {};
 let routesRows: Rows;
 let departuresRows: Rows;
 let bookingsRows: Rows;
+let linksRows: Rows;
+let vehiclesRows: Rows;
+// Always comfortably past the 24h booking cutoff, whatever day the tests run.
+const FUTURE_DATE = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 
 function tableData(table: string): Rows {
   if (table === "routes") return routesRows;
   if (table === "route_departures") return departuresRows;
   if (table === "bookings") return bookingsRows;
+  if (table === "departure_vehicles") return linksRows;
+  if (table === "vehicles") return vehiclesRows;
   return { data: [], error: null };
 }
 
@@ -60,6 +66,8 @@ beforeEach(() => {
   routesRows = { data: [activeRoute], error: null };
   departuresRows = { data: [], error: null };
   bookingsRows = { data: [], error: null };
+  linksRows = { data: [], error: null };
+  vehiclesRows = { data: [], error: null };
   rpcResult = { data: null, error: null };
 });
 
@@ -77,13 +85,62 @@ test("findAvailableDepartures resolves (no throw) when there are no published de
 
 test("findAvailableDepartures shapes a departure, deriving destination from the university name", async () => {
   departuresRows = {
-    data: [{ id: "dep-1", route_id: "r1", capacity: 30, travel_date: "2026-09-01", departure_time: "07:00:00", status: "published" }],
+    data: [{ id: "dep-1", route_id: "r1", capacity: 30, travel_date: FUTURE_DATE, departure_time: "07:00:00", status: "published" }],
     error: null,
   };
   const [dep] = await findAvailableDepartures("Lilongwe");
   assert.equal(dep.routeLabel, "Lilongwe - Mzuzu University");
   assert.equal(dep.fare, 12000);
   assert.equal(dep.availableSeats, 30);
+  assert.equal(dep.universityId, "u1", "a campus trip is marked as one");
+  assert.equal(dep.journeyDirection, "to_university");
+});
+
+test("findAvailableDepartures offers town-to-town trips with operator, bus and website seat rule", async () => {
+  routesRows = {
+    data: [{
+      id: "g1", origin_district: "Lilongwe", destination_district: "Blantyre", university_id: null, fare: 15000,
+      status: "active", direction: "general", route_type: "general",
+      operator: { display_name: "Sososo Coaches", status: "active" },
+    }],
+    error: null,
+  };
+  departuresRows = {
+    data: [{ id: "dep-g", route_id: "g1", capacity: 10, travel_date: FUTURE_DATE, departure_time: "07:30:00", status: "published" }],
+    error: null,
+  };
+  bookingsRows = {
+    data: [
+      { departure_id: "dep-g", seats: 2, status: "Booked", booking_fee_status: "paid", booking_expires_at: null },
+      // Lapsed unpaid hold and a cancellation hold no seat.
+      { departure_id: "dep-g", seats: 1, status: "Booked", booking_fee_status: "unpaid", booking_expires_at: "2020-01-01T00:00:00Z" },
+      { departure_id: "dep-g", seats: 3, status: "Cancelled", booking_fee_status: "unpaid", booking_expires_at: null },
+    ],
+    error: null,
+  };
+  linksRows = { data: [{ departure_id: "dep-g", vehicle_id: "v1" }], error: null };
+  vehiclesRows = { data: [{ id: "v1", display_name: "Blue Liner", make: "Yutong", model: "ZK", status: "active" }], error: null };
+
+  const [dep] = await findAvailableDepartures();
+  assert.equal(dep.routeLabel, "Lilongwe - Blantyre");
+  assert.equal(dep.operatorName, "Sososo Coaches");
+  assert.equal(dep.busName, "Blue Liner");
+  assert.equal(dep.availableSeats, 8);
+  assert.equal(dep.universityId, undefined, "town-to-town is not a campus trip");
+});
+
+test("findAvailableDepartures hides trips of a paused operator or an off-road bus", async () => {
+  routesRows = { data: [{ ...activeRoute, operator: { display_name: "Paused Co", status: "paused" } }], error: null };
+  departuresRows = {
+    data: [{ id: "dep-1", route_id: "r1", capacity: 30, travel_date: FUTURE_DATE, departure_time: "07:00:00", status: "published" }],
+    error: null,
+  };
+  assert.deepEqual(await findAvailableDepartures(), []);
+
+  routesRows = { data: [activeRoute], error: null };
+  linksRows = { data: [{ departure_id: "dep-1", vehicle_id: "v1" }], error: null };
+  vehiclesRows = { data: [{ id: "v1", display_name: "Old Bus", status: "suspended" }], error: null };
+  assert.deepEqual(await findAvailableDepartures(), []);
 });
 
 test("a genuine routes query error still propagates (caller guards it)", async () => {

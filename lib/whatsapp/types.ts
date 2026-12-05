@@ -90,6 +90,7 @@ export type WhatsAppConversationStep =
   | "route_pick"
   | "route_date"
   | "booking_departure"
+  | "booking_bus"
   | "booking_passenger_for"
   | "booking_name"
   | "booking_email"
@@ -120,6 +121,9 @@ export type BookingDraft = {
   journeyDirection?: "to_university" | "from_university";
   travelDate?: string;
   departureTime?: string;
+  // Bus company and bus for a scheduled trip (bus choice).
+  operatorName?: string;
+  busName?: string;
   pickup?: string;
   fare?: number;
   passengerIsSelf?: boolean;

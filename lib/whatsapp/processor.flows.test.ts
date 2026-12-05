@@ -35,6 +35,13 @@ let claimResult: unknown;
 let conversationRow: Record<string, unknown>;
 let departuresImpl: (origin?: string) => Promise<unknown[]>;
 let departureForRouteDateImpl: (routeId: string, date: string) => unknown;
+// Several buses on one route/date; when unset, the single-trip impl above is used.
+let multiDeparturesImpl: ((routeId: string, date: string) => unknown[]) | null = null;
+async function listDeparturesImpl(routeId: string, date: string): Promise<unknown[]> {
+  if (multiDeparturesImpl) return multiDeparturesImpl(routeId, date);
+  const one = await departureForRouteDateImpl(routeId, date);
+  return one ? [one] : [];
+}
 let loadDepartureImpl: (id: string) => Promise<unknown>;
 let createBookingImpl: (...a: unknown[]) => Promise<unknown>;
 let bookableRoutesImpl: (origin?: string) => unknown[];
@@ -102,6 +109,9 @@ mock.module("@/lib/whatsapp/domain", {
   exports: {
     findAvailableDepartures: async (origin?: string) => { state.departuresCalls += 1; return departuresImpl(origin); },
     findDepartureForRouteDate: async (routeId: string, date: string) => departureForRouteDateImpl(routeId, date),
+    listDeparturesForRouteDate: async (routeId: string, date: string) => listDeparturesImpl(routeId, date),
+    describeDeparture: (d: { departureTime?: string; operatorName?: string; busName?: string }) =>
+      [d.departureTime ? d.departureTime.slice(0, 5) : "", d.operatorName, d.busName].filter(Boolean).join(" · "),
     loadDeparture: async (id: string) => { state.loadDepartureCalls += 1; return loadDepartureImpl(id); },
     createWhatsAppBooking: async (...a: unknown[]) => { state.bookingCalls += 1; return createBookingImpl(...a); },
     createUnassignedWhatsAppBooking: async (...a: unknown[]) => { state.unassignedCalls += 1; return createUnassignedImpl(...a); },
@@ -179,6 +189,7 @@ beforeEach(() => {
   conversationRow = baseConversation();
   departuresImpl = async () => [];
   departureForRouteDateImpl = () => null;
+  multiDeparturesImpl = null;
   loadDepartureImpl = async () => null;
   createBookingImpl = async () => ({ outcome: "rejected", reason: "test" });
   bookableRoutesImpl = () => [];
@@ -541,12 +552,77 @@ test("booking review: Edit passenger jumps to the name step, keeping the draft",
   assert.equal(state.bookingCalls, 0);
 });
 
-test("booking review: 'back' still steps to the previous question", async () => {
-  conversationRow = baseConversation({ step: "booking_review", data: { booking: draft } });
+test("booking review: 'back' on a campus trip steps to the student ID question", async () => {
+  conversationRow = baseConversation({ step: "booking_review", data: { booking: { ...draft, universityName: "Mzuzu University" } } });
   inbound("back");
   await processWhatsAppEvent("evt");
   assert.deepEqual(steps(), ["booking_student_id"]);
   assert.equal(state.bookingCalls, 0);
+});
+
+test("booking review: 'back' on a town-to-town trip skips the student ID question", async () => {
+  conversationRow = baseConversation({ step: "booking_review", data: { booking: { ...draft, routeLabel: "Lilongwe - Blantyre" } } });
+  inbound("back");
+  await processWhatsAppEvent("evt");
+  assert.deepEqual(steps(), ["booking_email"]);
+});
+
+test("email step: a town-to-town trip goes straight to the review (no student ID)", async () => {
+  conversationRow = baseConversation({ step: "booking_email", data: { booking: { ...draft, routeLabel: "Lilongwe - Blantyre", operatorName: "Sososo Coaches", busName: "Blue Liner" } } });
+  inbound("skip");
+  await processWhatsAppEvent("evt");
+  assert.deepEqual(steps(), ["booking_review"]);
+  const all = texts().join("\n");
+  assert.doesNotMatch(all, /student ID/i);
+  assert.match(all, /Bus: Sososo Coaches · Blue Liner, 07:00/);
+});
+
+test("email step: a campus trip still asks for the student ID", async () => {
+  conversationRow = baseConversation({ step: "booking_email", data: { booking: { ...draft, universityId: "u-1", universityName: "Mzuzu University" } } });
+  inbound("skip");
+  await processWhatsAppEvent("evt");
+  assert.deepEqual(steps(), ["booking_student_id"]);
+  assert.match(texts().join("\n"), /student ID/i);
+});
+
+const twoBuses = [
+  { id: "dep-a", routeId: "route-1", routeLabel: "Lilongwe - Blantyre", travelDate: "2027-03-10", departureTime: "07:30:00", fare: 15000, pickup: "Lilongwe Depot", availableSeats: 12, operatorName: "Sososo Coaches", busName: "Blue Liner" },
+  { id: "dep-b", routeId: "route-1", routeLabel: "Lilongwe - Blantyre", travelDate: "2027-03-10", departureTime: "13:00:00", fare: 15000, pickup: "Lilongwe Depot", availableSeats: 4, operatorName: "AXA Coach", busName: "Executive" },
+];
+
+test("travel date with several buses: the traveller is asked to choose a bus", async () => {
+  conversationRow = baseConversation({ step: "route_date", data: { booking: { routeId: "route-1", routeLabel: "Lilongwe - Blantyre", fare: 15000 } } });
+  multiDeparturesImpl = () => twoBuses;
+  inbound("2027-03-10");
+  await processWhatsAppEvent("evt");
+  assert.deepEqual(steps(), ["booking_bus"]);
+  const list = state.delivered.at(-1) as unknown as { type: string; rows: Array<{ id: string; title: string; description?: string }> };
+  assert.equal(list.type, "list");
+  assert.deepEqual(list.rows.map((r) => r.id), ["departure:dep-a", "departure:dep-b"]);
+  assert.match(list.rows[0].title, /07:30 Sososo/);
+  assert.match(list.rows[1].description ?? "", /4 seats left/);
+});
+
+test("choosing a bus binds that trip and carries on to the passenger questions", async () => {
+  conversationRow = baseConversation({ step: "booking_bus", data: { booking: { routeId: "route-1", routeLabel: "Lilongwe - Blantyre", travelDate: "2027-03-10", fare: 15000 } } });
+  loadDepartureImpl = async (id: string) => twoBuses.find((bus) => bus.id === id) ?? null;
+  inbound("13:00 AXA Coach", { actionId: "departure:dep-b" });
+  await processWhatsAppEvent("evt");
+  assert.deepEqual(steps(), ["booking_passenger_for"]);
+  const booking = (state.transitions.at(-1)?.data as { booking: Record<string, unknown> }).booking;
+  assert.equal(booking.departureId, "dep-b");
+  assert.equal(booking.operatorName, "AXA Coach");
+  assert.equal(booking.busName, "Executive");
+});
+
+test("a bus from another route or date is never bound", async () => {
+  conversationRow = baseConversation({ step: "booking_bus", data: { booking: { routeId: "route-1", routeLabel: "Lilongwe - Blantyre", travelDate: "2027-03-10", fare: 15000 } } });
+  loadDepartureImpl = async () => ({ ...twoBuses[0], id: "dep-x", routeId: "route-9" });
+  multiDeparturesImpl = () => twoBuses;
+  inbound("x", { actionId: "departure:dep-x" });
+  await processWhatsAppEvent("evt");
+  assert.deepEqual(steps(), ["booking_bus"], "shows the current buses again");
+  assert.match(texts().join("\n"), /no longer available/);
 });
 
 test("booking review + confirm: standard-deadline booking returns ID, deadline and pay link", async () => {
@@ -1165,14 +1241,14 @@ const generalRoute = {
   universityId: null, universityName: null, universityShortCode: null,
 };
 
-test("menu -> Find a Route opens the route entry (Popular / Student / Other / Menu), no route lookup", async () => {
+test("menu -> Find a Route opens the route entry (Popular / Any Route / Campus / Menu), no route lookup", async () => {
   conversationRow = baseConversation({ step: "menu" });
   inbound("Find a Route", { actionId: "menu_routes" });
   await processWhatsAppEvent("evt");
   assert.deepEqual(steps(), ["route_entry"]);
   const last = state.delivered.at(-1) as unknown as { type: string; rows: Array<{ id: string }> };
   assert.equal(last.type, "list");
-  assert.deepEqual(last.rows.map((r) => r.id), ["route_popular", "route_student", "route_other", "route_menu"]);
+  assert.deepEqual(last.rows.map((r) => r.id), ["route_popular", "route_other", "route_student", "route_menu"]);
   assert.equal(state.departuresCalls, 0);
 });
 
@@ -1305,7 +1381,7 @@ test("Student Travel: no active universities routes to the menu with an explanat
   activeUniversitiesImpl = () => [];
   inbound("to", { actionId: "route_dir_to" });
   await processWhatsAppEvent("evt");
-  assert.match(texts().join("\n"), /Other Travel/);
+  assert.match(texts().join("\n"), /Any Route/);
   assert.equal(steps().at(-1), "menu");
 });
 

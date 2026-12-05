@@ -6,12 +6,26 @@ import { generateBookingId, generateTripId } from "@/lib/bookingServerUtils";
 import { initiatePayChanguPayment } from "@/lib/payments/payment-service";
 import { verifyAndFinalizePayment } from "@/lib/payments/finalize-flow";
 import { FINAL_CUTOFF_HOURS, WHATSAPP_POLICY_VERSION, departureEpochMs } from "@/lib/whatsapp/booking-rules";
+import { countReservedSeats, seatsLeft } from "@/lib/seatAvailability";
 import type { BookingDraft, WhatsAppConversationState } from "@/lib/whatsapp/types";
 
 export type AvailableDeparture = {
   id: string; routeId: string; routeLabel: string; travelDate: string;
   departureTime?: string; fare: number; pickup: string; availableSeats: number;
+  // Who runs it and which bus (when the operator scheduled a specific bus).
+  operatorName?: string; busName?: string;
+  // Set on trips to or from a university (campus trips) — the bot only asks
+  // for a student ID on those, same as the website.
+  universityId?: string; universityName?: string; universityShortCode?: string;
+  journeyDirection?: "to_university" | "from_university";
 };
+
+// "07:30 · Sososo Coaches · Blue Liner" — the short line a traveller uses to
+// tell buses on the same route and day apart.
+export function describeDeparture(departure: Pick<AvailableDeparture, "departureTime" | "operatorName" | "busName">): string {
+  return [departure.departureTime ? departure.departureTime.slice(0, 5) : "", departure.operatorName, departure.busName]
+    .filter(Boolean).join(" · ");
+}
 
 // Same embed shape used by findAvailableDepartures and the booking-before-trip
 // route picker. `routes` has no `destination_label` column (see the note in
@@ -100,64 +114,91 @@ function related(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === "object" ? value as Record<string, unknown> : undefined;
 }
 
-export async function findAvailableDepartures(origin?: string, departureId?: string): Promise<AvailableDeparture[]> {
-  // `routes` has no `destination_label` column (it is not in any migration and
-  // no other query selects it); the destination is derived from the linked
-  // university below. Selecting a non-existent column makes PostgREST reject
-  // the whole request, which is what left customers stuck at "route_origin".
-  let routeQuery = supabaseAdmin.from("routes").select(
-    "id, origin_district, university_id, fare, status, direction, university:universities(name,status), pickupPoint:university_pickup_points(label,status), districtPickupPoint:district_pickup_points(label,status)"
-  ).eq("status", "active").gt("fare", 0).limit(50);
+export async function findAvailableDepartures(origin?: string, departureId?: string, routeId?: string): Promise<AvailableDeparture[]> {
+  // Every active, priced route — university trips and town-to-town (general)
+  // routes alike. toBookableRoute() works out the label, pickup and whether it
+  // is a campus trip. (`routes` has no `destination_label` column; selecting a
+  // non-existent column makes PostgREST reject the whole request.)
+  let routeQuery = supabaseAdmin.from("routes")
+    .select(`${ROUTE_SELECT}, operator:operators(display_name,status)`)
+    .eq("status", "active").gt("fare", 0).limit(100);
   if (origin?.trim()) routeQuery = routeQuery.ilike("origin_district", origin.trim());
+  if (routeId) routeQuery = routeQuery.eq("id", routeId);
   const routesResult = await routeQuery;
   if (routesResult.error) throw routesResult.error;
 
-  const routes = (routesResult.data ?? []).filter((route) => {
-    const university = related(route.university);
-    const campus = related(route.pickupPoint);
-    const district = related(route.districtPickupPoint);
-    return (!university || university.status === "active")
-      && (!campus || campus.status === "active") && (!district || district.status === "active");
-  });
-  const ids = routes.map((route) => route.id);
-  if (!ids.length) return [];
+  const routes = new Map<string, { row: Record<string, unknown>; view: BookableRoute; operatorName?: string }>();
+  for (const row of (routesResult.data ?? []) as Record<string, unknown>[]) {
+    if (!embedsActive(row)) continue;
+    // Same rule as the website: a paused or suspended operator's trips aren't offered.
+    const operator = related(row.operator);
+    if (operator && operator.status !== "active") continue;
+    const view = toBookableRoute(row);
+    if (!view) continue;
+    routes.set(String(row.id), { row, view, operatorName: operator?.display_name ? String(operator.display_name) : undefined });
+  }
+  if (!routes.size) return [];
 
   const today = new Date().toISOString().slice(0, 10);
   let departureQuery = supabaseAdmin.from("route_departures").select("*")
-    .in("route_id", ids).eq("status", "published").gte("travel_date", today);
+    .in("route_id", [...routes.keys()]).eq("status", "published").gte("travel_date", today);
   if (departureId) departureQuery = departureQuery.eq("id", departureId);
-  const departureResult = await departureQuery.order("travel_date", { ascending: true }).limit(50);
+  const departureResult = await departureQuery
+    .order("travel_date", { ascending: true }).order("departure_time", { ascending: true, nullsFirst: false }).limit(50);
   if (departureResult.error) throw departureResult.error;
   const departures = departureResult.data ?? [];
   if (!departures.length) return [];
+  const departureIds = departures.map((row) => row.id);
 
-  const bookingResult = await supabaseAdmin.from("bookings").select("departure_id,seats,status")
-    .in("departure_id", departures.map((row) => row.id));
+  const [bookingResult, linkResult] = await Promise.all([
+    supabaseAdmin.from("bookings").select("departure_id,seats,status,booking_fee_status,booking_expires_at")
+      .in("departure_id", departureIds),
+    supabaseAdmin.from("departure_vehicles").select("departure_id,vehicle_id").in("departure_id", departureIds),
+  ]);
   if (bookingResult.error) throw bookingResult.error;
-  const reserved = new Map<string, number>();
-  for (const booking of bookingResult.data ?? []) {
-    if (["cancelled", "expired"].includes(String(booking.status || "").toLowerCase())) continue;
-    reserved.set(booking.departure_id, (reserved.get(booking.departure_id) || 0) + (Number(booking.seats) || 1));
-  }
-  const routeMap = new Map(routes.map((route) => [route.id, route]));
+  // Bus details are a nice-to-have: if this lookup fails, trips still show.
+  const links = linkResult.error ? [] : (linkResult.data ?? []);
+  const vehicleIds = [...new Set(links.map((link) => String(link.vehicle_id)))];
+  const vehicleResult = vehicleIds.length
+    ? await supabaseAdmin.from("vehicles").select("id,display_name,make,model,status").in("id", vehicleIds)
+    : { data: [] as Record<string, unknown>[], error: null };
+  const vehicleById = new Map(((vehicleResult.error ? [] : vehicleResult.data) ?? []).map((vehicle) => [String(vehicle.id), vehicle]));
+  const vehicleByDeparture = new Map(links.map((link) => [String(link.departure_id), String(link.vehicle_id)]));
+
   const cutoffMs = Date.now() + FINAL_CUTOFF_HOURS * 3_600_000;
   return departures.flatMap((departure): AvailableDeparture[] => {
-    const route = routeMap.get(departure.route_id);
+    const route = routes.get(String(departure.route_id));
     if (!route) return [];
-    const availableSeats = Number(departure.capacity) - (reserved.get(departure.id) || 0);
+    // Same seat rule as the website (lib/seatAvailability.ts): cancelled,
+    // expired and lapsed unpaid holds don't take a seat.
+    const held = countReservedSeats((bookingResult.data ?? [])
+      .filter((booking) => booking.departure_id === departure.id)
+      .map((booking) => ({
+        seats: booking.seats as number | null, status: booking.status as string | null,
+        bookingFeeStatus: booking.booking_fee_status as string | null, bookingExpiresAt: booking.booking_expires_at as string | null,
+      })));
+    const availableSeats = seatsLeft(Number(departure.capacity) || 0, held);
     if (availableSeats <= 0) return [];
     // D02: never offer a departure within the final 24h cutoff.
     if (departureEpochMs(departure.travel_date, departure.departure_time) <= cutoffMs) return [];
-    const university = related(route.university);
-    const campus = related(route.pickupPoint);
-    const district = related(route.districtPickupPoint);
-    const destination = String(university?.name || "").trim();
-    if (!destination) return [];
-    const reverse = route.direction === "from_university";
-    const routeLabel = reverse ? `${destination} - ${route.origin_district}` : `${route.origin_district} - ${destination}`;
-    const pickup = String((reverse ? campus?.label : district?.label) || (reverse ? destination : route.origin_district));
-    return [{ id: departure.id, routeId: route.id, routeLabel, travelDate: departure.travel_date,
-      departureTime: departure.departure_time || undefined, fare: Number(route.fare), pickup, availableSeats }];
+    const vehicleId = vehicleByDeparture.get(String(departure.id));
+    const vehicle = vehicleId ? vehicleById.get(vehicleId) : undefined;
+    // A trip whose bus has been taken off the road isn't offered (website rule).
+    if (vehicleId && !linkResult.error && !vehicleResult.error && (!vehicle || vehicle.status !== "active")) return [];
+    const busName = vehicle
+      ? String(vehicle.display_name || [vehicle.make, vehicle.model].filter(Boolean).join(" ") || "") || undefined
+      : undefined;
+    const { view } = route;
+    const direction = route.row.direction === "from_university" ? "from_university"
+      : route.row.direction === "to_university" ? "to_university" : undefined;
+    return [{
+      id: departure.id, routeId: view.routeId, routeLabel: view.label, travelDate: departure.travel_date,
+      departureTime: departure.departure_time || undefined, fare: view.fare, pickup: view.pickup, availableSeats,
+      operatorName: route.operatorName, busName,
+      universityId: view.universityId ?? undefined, universityName: view.universityName ?? undefined,
+      universityShortCode: view.universityShortCode ?? undefined,
+      journeyDirection: view.universityId ? direction : undefined,
+    }];
   }).slice(0, departureId ? 1 : 10);
 }
 
@@ -172,9 +213,16 @@ export async function loadDeparture(departureId: string): Promise<AvailableDepar
 export async function findDepartureForRouteDate(
   routeId: string, travelDate: string,
 ): Promise<AvailableDeparture | null> {
-  if (!routeId || !travelDate) return null;
-  const all = await findAvailableDepartures();
-  return all.find((d) => d.routeId === routeId && d.travelDate === travelDate) ?? null;
+  const all = await listDeparturesForRouteDate(routeId, travelDate);
+  return all[0] ?? null;
+}
+
+// Every bookable bus on one route and date, earliest first — when there is
+// more than one, the traveller chooses (bus choice, same as the website).
+export async function listDeparturesForRouteDate(routeId: string, travelDate: string): Promise<AvailableDeparture[]> {
+  if (!routeId || !travelDate) return [];
+  const all = await findAvailableDepartures(undefined, undefined, routeId);
+  return all.filter((d) => d.routeId === routeId && d.travelDate === travelDate);
 }
 
 export type CreateWhatsAppBookingResult =

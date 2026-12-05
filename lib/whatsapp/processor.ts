@@ -6,7 +6,7 @@ import { isRateLimited } from "@/lib/rateLimit";
 import { logError, logInfo, logWarn } from "@/lib/logger";
 import { markWhatsAppMessageRead } from "@/lib/whatsapp/client";
 import { getWhatsAppAiProvider } from "@/lib/whatsapp/ai-provider";
-import { cancelWhatsAppBooking, createRouteRequest, createUnassignedWhatsAppBooking, createWhatsAppBooking, findAvailableDepartures, findDepartureForRouteDate, findGeneralRoute, findStudentRoute, getBookingFeeAmount, getOrCreateBookingFeeCheckout, listActiveUniversities, listBookableRoutes, listPopularRoutes, listWhatsAppBookings, loadBookableRoute, loadDeparture, loadWhatsAppBooking, matchActiveUniversity, trackBookingForWhatsApp, type AvailableDeparture, type BookableRoute } from "@/lib/whatsapp/domain";
+import { cancelWhatsAppBooking, createRouteRequest, createUnassignedWhatsAppBooking, createWhatsAppBooking, describeDeparture, findAvailableDepartures, findGeneralRoute, findStudentRoute, getBookingFeeAmount, getOrCreateBookingFeeCheckout, listActiveUniversities, listBookableRoutes, listDeparturesForRouteDate, listPopularRoutes, listWhatsAppBookings, loadBookableRoute, loadDeparture, loadWhatsAppBooking, matchActiveUniversity, trackBookingForWhatsApp, type AvailableDeparture, type BookableRoute } from "@/lib/whatsapp/domain";
 import { UNPAID_RESERVATION_LIMIT, formatMalawiDateTime } from "@/lib/whatsapp/booking-rules";
 import { resolveTravelDate } from "@/lib/whatsapp/travelDate";
 import { classifySmalltalk } from "@/lib/whatsapp/smalltalk";
@@ -37,7 +37,7 @@ function promptForStep(conversation: WhatsAppConversationState): string {
     route_entry: "routeEntryIntro", route_student_direction: "routeStudentDirectionPrompt",
     route_student_university: "routeStudentPickUniversity", route_selected: "continueBooking",
     route_origin: "askOrigin", route_pick: "askRoute", route_date: "askTravelDate",
-    booking_departure: "askDestination",
+    booking_departure: "askDestination", booking_bus: "askBus",
     booking_passenger_for: "askPassengerFor", booking_name: "askName",
     booking_email: "askEmail", booking_student_id: "askStudentId", booking_review: "confirmBooking",
     payment_booking_id: "askBookingIdPayment", tracking_booking_id: "askBookingIdTracking", question: "askQuestion",
@@ -80,7 +80,7 @@ async function goToMenu(
 }
 
 const DRAFT_STEPS = new Set<WhatsAppConversationState["step"]>([
-  "route_selected", "route_pick", "route_date", "booking_departure", "booking_passenger_for",
+  "route_selected", "route_pick", "route_date", "booking_departure", "booking_bus", "booking_passenger_for",
   "booking_name", "booking_email", "booking_student_id", "booking_review",
 ]);
 
@@ -115,8 +115,118 @@ function departureRows(departures: AvailableDeparture[]) {
   return departures.map((departure) => ({
     id: `departure:${departure.id}`,
     title: departure.routeLabel,
-    description: `${departure.travelDate}${departure.departureTime ? ` ${departure.departureTime.slice(0, 5)}` : ""} • MWK ${departure.fare.toLocaleString("en-MW")} • ${departure.availableSeats} seats`,
+    description: [
+      departure.travelDate, describeDeparture(departure),
+      `MWK ${departure.fare.toLocaleString("en-MW")}`, `${departure.availableSeats} seats left`,
+    ].filter(Boolean).join(" • "),
   }));
+}
+
+// Several buses on the same route and day: one row per bus, so the traveller
+// can pick (bus choice, same as the website's bus cards).
+function busRows(departures: AvailableDeparture[]) {
+  return departures.map((departure) => ({
+    id: `departure:${departure.id}`,
+    title: [departure.departureTime ? departure.departureTime.slice(0, 5) : "", departure.operatorName].filter(Boolean).join(" ") || departure.routeLabel,
+    description: [departure.busName, `MWK ${departure.fare.toLocaleString("en-MW")}`, `${departure.availableSeats} seats left`]
+      .filter(Boolean).join(" • "),
+  }));
+}
+
+// Copy a scheduled trip's details onto the booking draft.
+function bindDeparture(booking: BookingDraft, departure: AvailableDeparture): BookingDraft {
+  return {
+    ...booking,
+    departureId: departure.id, routeId: departure.routeId, routeLabel: departure.routeLabel,
+    travelDate: departure.travelDate, departureTime: departure.departureTime,
+    pickup: departure.pickup || booking.pickup, fare: departure.fare || booking.fare,
+    operatorName: departure.operatorName, busName: departure.busName,
+    universityId: departure.universityId ?? booking.universityId,
+    universityName: departure.universityName ?? booking.universityName,
+    universityShortCode: departure.universityShortCode ?? booking.universityShortCode,
+    journeyDirection: departure.journeyDirection ?? booking.journeyDirection,
+  };
+}
+
+// Campus trips (to or from a university) are the only ones that ask for a
+// student ID — same rule as the website.
+function isCampusTrip(booking: BookingDraft | undefined): boolean {
+  return Boolean(booking?.universityId || booking?.universityName || booking?.travellerType === "student");
+}
+
+// Route + date are set: look for scheduled buses on that exact date (§8).
+// One bus -> bind it and carry on. Several -> let the traveller choose.
+// None -> keep the reservation; transport is assigned later.
+async function continueWithTravelDate(
+  conversation: WhatsAppConversationState, draft: BookingDraft, travelDate: string, dateLabel: string, intro = "",
+): Promise<void> {
+  let booking: BookingDraft = {
+    ...draft, travelDate, departureId: undefined, departureTime: undefined, operatorName: undefined, busName: undefined,
+  };
+  let tripLine = t(conversation.language, "noTripLine");
+  if (booking.routeId) {
+    const lookup = await tryRouteLookup(conversation, () => listDeparturesForRouteDate(booking.routeId!, travelDate));
+    const buses = lookup.ok ? lookup.value : [];
+    if (buses.length > 1) {
+      const next = await transitionState(conversation, "booking_bus", { ...conversation.data, booking });
+      const body = `${intro ? `${intro}\n\n` : ""}${t(next.language, "busChoiceIntro", { count: String(buses.length), date: dateLabel })}`;
+      await send(next, {
+        type: "list", body, button: t(next.language, "busesButton"), rows: busRows(buses),
+        fallback: `${body}\n${buses.map((bus, i) => `${i + 1}. ${describeDeparture(bus)} — ${bus.availableSeats} seats left`).join("\n")}`,
+      });
+      return;
+    }
+    if (buses.length === 1) {
+      const bus = buses[0];
+      booking = bindDeparture(booking, bus);
+      const details = [bus.departureTime ? bus.departureTime.slice(0, 5) : "", bus.operatorName, bus.busName].filter(Boolean);
+      tripLine = t(conversation.language, "tripConfirmedLine", {
+        date: dateLabel,
+        time: details.length ? ` (${details.join(" · ")})` : "",
+        pickup: bus.pickup || booking.pickup || "",
+      });
+    }
+  }
+  const next = await transitionState(conversation, "booking_passenger_for", { ...conversation.data, booking });
+  await send(next, textMessage(`${intro ? `${intro}\n\n` : ""}${tripLine}`));
+  await send(next, passengerForMessage(next.language));
+}
+
+// The review summary, shown after the last passenger question.
+async function showBookingReview(conversation: WhatsAppConversationState, booking: BookingDraft): Promise<void> {
+  const next = await transitionState(conversation, "booking_review", { ...conversation.data, booking });
+  const fare = Number(booking.fare) || 0;
+  const fee = await getBookingFeeAmount();
+  const mwk = (n: number) => n.toLocaleString("en-MW");
+  // Context lines (§9): traveller type, university + direction, bus, trip status.
+  const context: string[] = [];
+  if (booking.travellerType === "student") context.push(t(next.language, "reviewTravellerStudent"));
+  else if (booking.travellerType === "general") context.push(t(next.language, "reviewTravellerGeneral"));
+  if (booking.universityName) {
+    context.push(t(next.language, "reviewUniversityLine", {
+      university: booking.universityShortCode || booking.universityName,
+      direction: t(next.language, booking.journeyDirection === "from_university" ? "routeDirFromUni" : "routeDirToUni"),
+    }));
+  }
+  const bus = [booking.operatorName, booking.busName].filter(Boolean).join(" · ");
+  if (booking.departureId && bus) {
+    context.push(t(next.language, "reviewBusLine", { bus: `${bus}${booking.departureTime ? `, ${booking.departureTime.slice(0, 5)}` : ""}` }));
+  }
+  context.push(t(next.language, booking.departureId ? "reviewTripStatusAssigned" : "reviewTripStatusPending"));
+  const prefix = context.length ? context.join("\n") + "\n\n" : "";
+  // No departureId => booking-before-trip: transport is assigned later, so the
+  // review must not present an allocated seat/vehicle/pickup.
+  const body = booking.departureId
+    ? t(next.language, "reviewSummary", {
+        name: booking.name ?? "", route: booking.routeLabel ?? "", date: booking.travelDate ?? "",
+        pickup: booking.pickup ?? "", fare: mwk(fare), fee: mwk(fee), total: mwk(fare + fee), balance: mwk(fare),
+      })
+    : t(next.language, "reviewSummaryUnassigned", {
+        name: booking.name ?? "", route: booking.routeLabel ?? "", date: booking.travelDate ?? "",
+        fare: mwk(fare), fee: mwk(fee), total: mwk(fare + fee), balance: mwk(fare),
+        note: t(next.language, "unassignedNote"),
+      });
+  await send(next, reviewActionsMessage(next.language, prefix + body));
 }
 
 function bookingListItem(b: { bookingId: string; routeLabel: string; travelDate: string; status: string; bookingFeeStatus: string }) {
@@ -536,9 +646,11 @@ async function handleMessage(conversationInput: WhatsAppConversationState & { op
     if (globalCommand.nextStep === "menu") { await goToMenu(conversation, t(conversation.language, "back")); return; }
     // Booking-before-trip has no departure step: from passenger details, "back"
     // returns to the requested-date prompt, not the (skipped) departure list.
-    const backStep = globalCommand.nextStep === "booking_departure"
+    let backStep = globalCommand.nextStep === "booking_departure"
       && conversation.data.booking?.routeId && !conversation.data.booking?.departureId
       ? "route_date" : globalCommand.nextStep;
+    // Non-campus trips skip the student ID question, so "back" skips it too.
+    if (backStep === "booking_student_id" && !isCampusTrip(conversation.data.booking)) backStep = "booking_email";
     const next = await transitionState(conversation, backStep, conversation.data);
     await send(next, textMessage(`${t(next.language, "back")} ${promptForStep(next)}`)); return;
   }
@@ -594,11 +706,11 @@ async function handleMessage(conversationInput: WhatsAppConversationState & { op
     if (action === "route_popular_prev") {
       await showPopularRoutes(conversation, Math.max(0, (conversation.data.popularOffset ?? 0) - POPULAR_PAGE_SIZE)); return;
     }
-    if (action === "route_student" || /^\s*student/.test(value)) {
+    if (action === "route_student" || /^\s*(student|campus)/.test(value)) {
       const next = await transitionState(conversation, "route_student_direction", {});
       await send(next, studentDirectionMessage(next.language)); return;
     }
-    if (action === "route_other" || /^\s*other/.test(value)) {
+    if (action === "route_other" || /^\s*(other|any|town)/.test(value)) {
       const next = await transitionState(conversation, "route_entry", { travellerType: "general" });
       await send(next, textMessage(t(next.language, "routeOtherPrompt"))); return;
     }
@@ -734,22 +846,7 @@ async function handleMessage(conversationInput: WhatsAppConversationState & { op
       // A date already on the draft (e.g. from a natural-language "…tomorrow"
       // request) skips the date prompt and does the trip lookup right away.
       if (draft.travelDate) {
-        const travelDate = draft.travelDate;
-        let booking: BookingDraft = { ...draft, departureId: undefined, departureTime: undefined };
-        let tripLine = t(conversation.language, "noTripLine");
-        if (booking.routeId) {
-          const dep = await tryRouteLookup(conversation, () => findDepartureForRouteDate(booking.routeId!, travelDate));
-          if (dep.ok && dep.value) {
-            booking = { ...booking, departureId: dep.value.id, departureTime: dep.value.departureTime, pickup: dep.value.pickup || booking.pickup, fare: dep.value.fare || booking.fare };
-            tripLine = t(conversation.language, "tripConfirmedLine", {
-              date: travelDate, time: dep.value.departureTime ? ` at ${dep.value.departureTime.slice(0, 5)}` : "",
-              pickup: dep.value.pickup || booking.pickup || "",
-            });
-          }
-        }
-        const next = await transitionState(conversation, "booking_passenger_for", { ...conversation.data, booking });
-        await send(next, textMessage(tripLine));
-        await send(next, passengerForMessage(next.language)); return;
+        await continueWithTravelDate(conversation, draft, draft.travelDate, draft.travelDate); return;
       }
       const next = await transitionState(conversation, "route_date", { ...conversation.data, booking: draft });
       await send(next, textMessage(t(next.language, "askTravelDate"))); return;
@@ -819,32 +916,10 @@ async function handleMessage(conversationInput: WhatsAppConversationState & { op
         : resolved.reason === "too_far" ? "travelDateTooFar" : "invalidTravelDate";
       await send(conversation, textMessage(t(conversation.language, key))); return;
     }
-    // Route + date are set — now look for a published trip on that exact date
-    // (§8). If one exists, bind it and show verified info; if not, keep the
-    // reservation and say so plainly. Either way the flow continues.
-    let booking: BookingDraft = {
-      ...conversation.data.booking, travelDate: resolved.iso,
-      departureId: undefined, departureTime: undefined,
-    };
-    let tripLine = t(conversation.language, "noTripLine");
-    if (booking.routeId) {
-      const dep = await tryRouteLookup(conversation, () => findDepartureForRouteDate(booking.routeId!, resolved.iso));
-      if (dep.ok && dep.value) {
-        booking = {
-          ...booking, departureId: dep.value.id, departureTime: dep.value.departureTime,
-          pickup: dep.value.pickup || booking.pickup, fare: dep.value.fare || booking.fare,
-        };
-        tripLine = t(conversation.language, "tripConfirmedLine", {
-          date: resolved.label,
-          time: dep.value.departureTime ? ` at ${dep.value.departureTime.slice(0, 5)}` : "",
-          pickup: dep.value.pickup || booking.pickup || "",
-        });
-      }
-    }
-    const next = await transitionState(conversation, "booking_passenger_for", { ...conversation.data, booking });
-    // Echo the resolved date + trip status — never silently changed (§8).
-    await send(next, textMessage(`${t(next.language, "travelDateConfirmed", { date: resolved.label })}\n\n${tripLine}`));
-    await send(next, passengerForMessage(next.language)); return;
+    await continueWithTravelDate(
+      conversation, conversation.data.booking || {}, resolved.iso, resolved.label,
+      t(conversation.language, "travelDateConfirmed", { date: resolved.label }),
+    ); return;
   }
 
   if (conversation.step === "route_destination") {
@@ -863,11 +938,33 @@ async function handleMessage(conversationInput: WhatsAppConversationState & { op
     if (!lookup.ok) { await goToMenu(conversation, t(conversation.language, "routesUnavailable")); return; }
     const departure = lookup.value;
     if (!departure) { await send(conversation, textMessage(t(conversation.language, "invalidInput"))); return; }
-    const booking: BookingDraft = {
-      departureId, routeId: departure.routeId, routeLabel: departure.routeLabel,
-      travelDate: departure.travelDate, departureTime: departure.departureTime, pickup: departure.pickup, fare: departure.fare,
-    };
+    const booking = bindDeparture({}, departure);
     const next = await transitionState(conversation, "booking_passenger_for", { ...conversation.data, booking });
+    await send(next, passengerForMessage(next.language)); return;
+  }
+
+  // Several buses on the chosen route and date: the traveller picks one.
+  if (conversation.step === "booking_bus") {
+    const draft = conversation.data.booking || {};
+    const departureId = message.actionId?.startsWith("departure:") ? message.actionId.slice(10) : "";
+    let departure: AvailableDeparture | null = null;
+    if (departureId) {
+      const lookup = await tryRouteLookup(conversation, () => loadDeparture(departureId));
+      if (!lookup.ok) { await goToMenu(conversation, t(conversation.language, "routesUnavailable")); return; }
+      departure = lookup.value;
+    } else if (/^\s*\d{1,2}\s*$/.test(message.text) && draft.routeId && draft.travelDate) {
+      // Plain-text fallback: "2" picks the second bus in the list.
+      const lookup = await tryRouteLookup(conversation, () => listDeparturesForRouteDate(draft.routeId!, draft.travelDate!));
+      if (lookup.ok) departure = lookup.value[Number(message.text.trim()) - 1] ?? null;
+    }
+    // The bus must still be on the same route and date (and have seats).
+    if (!departure || departure.routeId !== draft.routeId || departure.travelDate !== draft.travelDate) {
+      if (draft.travelDate) { await continueWithTravelDate(conversation, draft, draft.travelDate, draft.travelDate, t(conversation.language, "busGone")); return; }
+      await send(conversation, textMessage(t(conversation.language, "invalidInput"))); return;
+    }
+    const booking = bindDeparture(draft, departure);
+    const next = await transitionState(conversation, "booking_passenger_for", { ...conversation.data, booking });
+    await send(next, textMessage(t(next.language, "busChosen", { bus: describeDeparture(departure) })));
     await send(next, passengerForMessage(next.language)); return;
   }
 
@@ -892,42 +989,16 @@ async function handleMessage(conversationInput: WhatsAppConversationState & { op
     const raw = clean(message.text, 254).toLowerCase();
     const skipped = ["skip", "none", "palibe"].includes(raw);
     if (!skipped && !validEmail(raw)) { await send(conversation, textMessage(t(conversation.language, "invalidInput"))); return; }
-    const next = await transitionState(conversation, "booking_student_id", { ...conversation.data, booking: { ...conversation.data.booking, email: skipped ? undefined : raw } });
+    const booking = { ...conversation.data.booking, email: skipped ? undefined : raw };
+    // Student ID is only asked on campus trips (to or from a university).
+    if (!isCampusTrip(booking)) { await showBookingReview(conversation, { ...booking, studentId: undefined }); return; }
+    const next = await transitionState(conversation, "booking_student_id", { ...conversation.data, booking });
     await send(next, textMessage(t(next.language, "askStudentId"))); return;
   }
   if (conversation.step === "booking_student_id") {
     const raw = clean(message.text, 50);
     const skipped = ["skip", "none", "palibe"].includes(raw.toLowerCase());
-    const booking = { ...conversation.data.booking, studentId: skipped ? undefined : raw };
-    const next = await transitionState(conversation, "booking_review", { ...conversation.data, booking });
-    const fare = Number(booking.fare) || 0;
-    const fee = await getBookingFeeAmount();
-    const mwk = (n: number) => n.toLocaleString("en-MW");
-    // Context lines (§9): traveller type, university + direction, trip status.
-    const context: string[] = [];
-    if (booking.travellerType === "student") context.push(t(next.language, "reviewTravellerStudent"));
-    else if (booking.travellerType === "general") context.push(t(next.language, "reviewTravellerGeneral"));
-    if (booking.universityName) {
-      context.push(t(next.language, "reviewUniversityLine", {
-        university: booking.universityShortCode || booking.universityName,
-        direction: t(next.language, booking.journeyDirection === "from_university" ? "routeDirFromUni" : "routeDirToUni"),
-      }));
-    }
-    context.push(t(next.language, booking.departureId ? "reviewTripStatusAssigned" : "reviewTripStatusPending"));
-    const prefix = context.length ? context.join("\n") + "\n\n" : "";
-    // No departureId => booking-before-trip: transport is assigned later, so the
-    // review must not present an allocated seat/vehicle/pickup.
-    const body = booking.departureId
-      ? t(next.language, "reviewSummary", {
-          name: booking.name ?? "", route: booking.routeLabel ?? "", date: booking.travelDate ?? "",
-          pickup: booking.pickup ?? "", fare: mwk(fare), fee: mwk(fee), total: mwk(fare + fee), balance: mwk(fare),
-        })
-      : t(next.language, "reviewSummaryUnassigned", {
-          name: booking.name ?? "", route: booking.routeLabel ?? "", date: booking.travelDate ?? "",
-          fare: mwk(fare), fee: mwk(fee), total: mwk(fare + fee), balance: mwk(fare),
-          note: t(next.language, "unassignedNote"),
-        });
-    await send(next, reviewActionsMessage(next.language, prefix + body)); return;
+    await showBookingReview(conversation, { ...conversation.data.booking, studentId: skipped ? undefined : raw }); return;
   }
   if (conversation.step === "booking_review") {
     const action = message.actionId || "";

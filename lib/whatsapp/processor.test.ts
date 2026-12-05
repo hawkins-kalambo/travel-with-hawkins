@@ -55,6 +55,8 @@ mock.module("@/lib/whatsapp/domain", {
     createUnassignedWhatsAppBooking: async () => ({ outcome: "rejected", reason: "test" }),
     findAvailableDepartures: async () => [],
     findDepartureForRouteDate: async () => null,
+    listDeparturesForRouteDate: async () => [],
+    describeDeparture: () => "",
     listBookableRoutes: async () => [],
     loadBookableRoute: async () => null,
     listPopularRoutes: async () => [],

@@ -114,7 +114,7 @@ export async function gatherFacts(
     case "schedule_question":
     case "pickup_question": {
       if (!e.origin) { pack.needsClarification = "Which town or city are you travelling from?"; pack.allowedTool = "searchActiveRoutes"; return pack; }
-      if (!e.destination && !e.university) { pack.needsClarification = `Where would you like to travel to from ${e.origin}? A district, or a university such as MZUNI.`; pack.allowedTool = "searchActiveRoutes"; return pack; }
+      if (!e.destination && !e.university) { pack.needsClarification = `Where would you like to travel to from ${e.origin}? A town or city, or a university such as MZUNI.`; pack.allowedTool = "searchActiveRoutes"; return pack; }
       await resolveRoute();
       if (controller.intent === "fare_question" || controller.intent === "route_search") await gatherAlternatives();
       if (pack.route && (controller.intent === "schedule_question" || controller.intent === "route_search") && e.travelDate) {
@@ -252,7 +252,7 @@ export function formatFromPack(controller: ControllerOutput, pack: FactPack): Li
     case "university_search": {
       if (!pack.universities.length) return { text: null, ...base };
       const list = pack.universities.map((u) => u.shortCode || u.name).join(", ");
-      return { text: `We currently serve: ${list}. Choose Student Travel to book.`, ...base };
+      return { text: `Campus trips go to and from: ${list}. Choose Find a Route, then Campus Trips, to book.`, ...base };
     }
     case "my_bookings": {
       if (base.toolOutcome === "denied" || base.toolOutcome === "error") return { text: null, ...base };
