@@ -1,5 +1,6 @@
 import "server-only";
 
+import { randomInt } from "node:crypto";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 export type OperatorRegistrationData = {
@@ -17,6 +18,24 @@ export type OperatorRegistrationResult =
   | { success: true; userId: string; operatorId: string }
   | { success: false; error: string };
 
+// Set when an admin adds the operator from the admin panel instead of the
+// operator applying themselves.
+export type OperatorRegistrationOptions = {
+  createdByAdmin?: { userId: string; role: string; approveNow: boolean };
+};
+
+// Letters and digits without look-alikes (0/O, 1/l/I) so the admin can read
+// it out or type it into WhatsApp without mistakes.
+const TEMP_PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+
+export function generateTemporaryPassword(length = 12): string {
+  let password = "";
+  for (let index = 0; index < length; index += 1) {
+    password += TEMP_PASSWORD_ALPHABET[randomInt(TEMP_PASSWORD_ALPHABET.length)];
+  }
+  return password;
+}
+
 // Registers a new operator organization and its owner account together.
 // Unlike customer registration, there is no OTP or email-confirmation step
 // gating login — email_confirm is set true immediately. Operators go
@@ -29,7 +48,12 @@ export type OperatorRegistrationResult =
 // an email that may never arrive was a real bug here in practice, not a
 // theoretical risk — do not reintroduce email_confirm: false without also
 // wiring up a verified outbound mail provider.
-export async function registerOperator(data: OperatorRegistrationData): Promise<OperatorRegistrationResult> {
+export async function registerOperator(
+  data: OperatorRegistrationData,
+  options: OperatorRegistrationOptions = {},
+): Promise<OperatorRegistrationResult> {
+  const admin = options.createdByAdmin;
+  const approveNow = Boolean(admin?.approveNow);
   const legalName = data.legalName.trim();
   const displayName = data.displayName.trim();
   const ownerFullName = data.ownerFullName.trim();
@@ -98,8 +122,9 @@ export async function registerOperator(data: OperatorRegistrationData): Promise<
       contact_name: ownerFullName,
       contact_email: ownerEmail,
       contact_phone: ownerPhone,
-      application_status: "submitted",
-      status: "draft",
+      application_status: approveNow ? "approved" : "submitted",
+      status: approveNow ? "active" : "draft",
+      ...(approveNow && admin ? { approved_at: new Date().toISOString(), approved_by: admin.userId } : {}),
     })
     .select("id")
     .single();
@@ -116,7 +141,7 @@ export async function registerOperator(data: OperatorRegistrationData): Promise<
     user_id: userId,
     staff_role: "owner",
     status: "active",
-    assigned_by: userId,
+    assigned_by: admin?.userId ?? userId,
   });
 
   if (membershipError) {
@@ -129,7 +154,7 @@ export async function registerOperator(data: OperatorRegistrationData): Promise<
   const { error: serviceApprovalError } = await supabaseAdmin.from("service_approvals").insert({
     operator_id: operatorId,
     service_type: "intercity",
-    status: "pending",
+    status: approveNow ? "approved" : "pending",
   });
 
   if (serviceApprovalError) {
@@ -137,12 +162,17 @@ export async function registerOperator(data: OperatorRegistrationData): Promise<
   }
 
   await supabaseAdmin.from("audit_logs").insert({
-    actor_user_id: userId,
-    actor_role: "operator_staff",
-    action: "operator_registered",
+    actor_user_id: admin?.userId ?? userId,
+    actor_role: admin?.role ?? "operator_staff",
+    action: admin ? "operator_created_by_admin" : "operator_registered",
     entity_type: "operator",
     entity_id: operatorId,
-    new_value: { legal_name: legalName, display_name: displayName, application_status: "submitted" },
+    new_value: {
+      legal_name: legalName,
+      display_name: displayName,
+      application_status: approveNow ? "approved" : "submitted",
+      owner_user_id: userId,
+    },
     operator_id: operatorId,
   });
 
