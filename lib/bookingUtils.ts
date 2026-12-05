@@ -9,6 +9,7 @@ export type JourneyStatus =
   | "Arrived"
   | "Completed"
   | "Cancelled"
+  | "Expired"
   | string;
 
 export type PaymentStatus =
@@ -31,7 +32,10 @@ export type BookingRecord = {
   location?: string;
   bookingType?: string;
   fare?: number;
+  operatorId?: string;
+  serviceType?: string;
   routeId?: string;
+  departureId?: string;
   universityId?: string;
   districtPickupPointId?: string;
   universityPickupPointId?: string;
@@ -39,6 +43,7 @@ export type BookingRecord = {
   homeDistrict?: string;
   journeyOrigin?: string;
   journeyDestination?: string;
+  rentalEndDate?: string;
   referralCode?: string;
   ambassadorId?: string;
   referralSource?: string;
@@ -82,7 +87,10 @@ const SNAKE_TO_CAMEL: Record<string, keyof BookingRecord> = {
   created_at: "createdAt",
   updated_at: "updatedAt",
   fare: "fare",
+  operator_id: "operatorId",
+  service_type: "serviceType",
   route_id: "routeId",
+  departure_id: "departureId",
   university_id: "universityId",
   district_pickup_point_id: "districtPickupPointId",
   university_pickup_point_id: "universityPickupPointId",
@@ -90,6 +98,7 @@ const SNAKE_TO_CAMEL: Record<string, keyof BookingRecord> = {
   home_district: "homeDistrict",
   journey_origin: "journeyOrigin",
   journey_destination: "journeyDestination",
+  rental_end_date: "rentalEndDate",
   referral_code: "referralCode",
   ambassador_id: "ambassadorId",
   referral_source: "referralSource",
@@ -120,7 +129,10 @@ const CAMEL_TO_SNAKE: Record<string, string> = {
   createdAt: "created_at",
   updatedAt: "updated_at",
   fare: "fare",
+  operatorId: "operator_id",
+  serviceType: "service_type",
   routeId: "route_id",
+  departureId: "departure_id",
   universityId: "university_id",
   districtPickupPointId: "district_pickup_point_id",
   universityPickupPointId: "university_pickup_point_id",
@@ -128,6 +140,7 @@ const CAMEL_TO_SNAKE: Record<string, string> = {
   homeDistrict: "home_district",
   journeyOrigin: "journey_origin",
   journeyDestination: "journey_destination",
+  rentalEndDate: "rental_end_date",
   referralCode: "referral_code",
   ambassadorId: "ambassador_id",
   referralSource: "referral_source",
@@ -202,7 +215,10 @@ export function normalizeBookingRecord(record: Record<string, unknown> | null | 
         const parsedFare = Number(value);
         if (Number.isFinite(parsedFare) && parsedFare > 0) normalized.fare = parsedFare;
       }
+      else if (camelKey === "operatorId") normalized.operatorId = toSafeString(value);
+      else if (camelKey === "serviceType") normalized.serviceType = toSafeString(value);
       else if (camelKey === "routeId") normalized.routeId = toSafeString(value);
+      else if (camelKey === "departureId") normalized.departureId = toSafeString(value);
       else if (camelKey === "universityId") normalized.universityId = toSafeString(value);
       else if (camelKey === "districtPickupPointId") normalized.districtPickupPointId = toSafeString(value);
       else if (camelKey === "universityPickupPointId") normalized.universityPickupPointId = toSafeString(value);
@@ -210,6 +226,7 @@ export function normalizeBookingRecord(record: Record<string, unknown> | null | 
       else if (camelKey === "homeDistrict") normalized.homeDistrict = toSafeString(value);
       else if (camelKey === "journeyOrigin") normalized.journeyOrigin = toSafeString(value);
       else if (camelKey === "journeyDestination") normalized.journeyDestination = toSafeString(value);
+      else if (camelKey === "rentalEndDate") normalized.rentalEndDate = toSafeString(value);
       else if (camelKey === "paymentStatus") normalized.paymentStatus = (toSafeString(value) as PaymentStatus | undefined) || "Pending";
       else if (camelKey === "paymentConfirmedAt") normalized.paymentConfirmedAt = toSafeString(value);
       else if (camelKey === "receiptNumber") normalized.receiptNumber = toSafeString(value);
@@ -243,7 +260,10 @@ export function normalizeBookingRecord(record: Record<string, unknown> | null | 
         const parsedFare = Number(value);
         if (Number.isFinite(parsedFare) && parsedFare > 0) normalized.fare = parsedFare;
       }
+      else if (camelKey === "operatorId") normalized.operatorId = toSafeString(value);
+      else if (camelKey === "serviceType") normalized.serviceType = toSafeString(value);
       else if (camelKey === "routeId") normalized.routeId = toSafeString(value);
+      else if (camelKey === "departureId") normalized.departureId = toSafeString(value);
       else if (camelKey === "universityId") normalized.universityId = toSafeString(value);
       else if (camelKey === "districtPickupPointId") normalized.districtPickupPointId = toSafeString(value);
       else if (camelKey === "universityPickupPointId") normalized.universityPickupPointId = toSafeString(value);
@@ -251,6 +271,7 @@ export function normalizeBookingRecord(record: Record<string, unknown> | null | 
       else if (camelKey === "homeDistrict") normalized.homeDistrict = toSafeString(value);
       else if (camelKey === "journeyOrigin") normalized.journeyOrigin = toSafeString(value);
       else if (camelKey === "journeyDestination") normalized.journeyDestination = toSafeString(value);
+      else if (camelKey === "rentalEndDate") normalized.rentalEndDate = toSafeString(value);
       else if (camelKey === "paymentStatus") normalized.paymentStatus = (toSafeString(value) as PaymentStatus | undefined) || "Pending";
       else if (camelKey === "paymentConfirmedAt") normalized.paymentConfirmedAt = toSafeString(value);
       else if (camelKey === "receiptNumber") normalized.receiptNumber = toSafeString(value);
@@ -371,7 +392,10 @@ export function toSupabaseBookingPayload(
     payment_status: "Pending",
 
     fare: toSafePositiveNumber(input.fare),
+    operator_id: toSafeString(input.operatorId),
+    service_type: toSafeString(input.serviceType) ?? "intercity",
     route_id: toSafeString(input.routeId),
+    departure_id: toSafeString(input.departureId),
     university_id: toSafeString(input.universityId),
     district_pickup_point_id: toSafeString(input.districtPickupPointId),
     university_pickup_point_id: toSafeString(input.universityPickupPointId),
@@ -379,6 +403,7 @@ export function toSupabaseBookingPayload(
     home_district: toSafeString(input.homeDistrict),
     journey_origin: toSafeString(input.journeyOrigin),
     journey_destination: toSafeString(input.journeyDestination),
+    rental_end_date: toSafeString(input.rentalEndDate),
     booking_type: toSafeString(input.bookingType) ?? "Online",
     referral_code: toSafeString(input.referralCode),
     ambassador_id: toSafeString(input.ambassadorId),
@@ -394,8 +419,12 @@ export function toSupabaseBookingPayload(
   };
 }
 
-// How long an unpaid booking holds its place before the (not-yet-built) expiry
-// job would release it. Not yet configurable via system settings — Phase 7.
+// How long an unpaid booking holds its place before it's released — see
+// expire_overdue_bookings() in
+// db/migrations/2026_08_19_web_capacity_and_booking_expiry.sql (cron sweep)
+// and create_capacity_checked_booking()'s own reserved-seat exclusion (the
+// mechanism capacity correctness actually depends on; the cron is for admin
+// visibility only). Not yet configurable via system settings — Phase 7.
 export const DEFAULT_BOOKING_FEE_EXPIRY_HOURS = 48;
 
 export function computeBookingExpiryIso(fromDate: Date = new Date()): string {

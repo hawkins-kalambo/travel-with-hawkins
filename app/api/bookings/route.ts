@@ -4,13 +4,14 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { DELETE as deleteAdminBooking, GET as getAdminBookings, PATCH as patchAdminBookings } from "@/app/api/admin/bookings/route";
 import { sendBookingEmail, sendEmail, sendAmbassadorReferralEmail } from "@/lib/resend";
 import { logError, logInfo, logWarn } from "@/lib/logger";
-import { resolveRouteFareIfAvailable } from "@/lib/routePricing";
 import { sendBookingConfirmationSms, sendAdminBookingAlertSms, sendAmbassadorReferralAlertSms } from "@/lib/africasTalking";
 import { validateBookingInput } from "@/lib/bookingValidation";
 import { isSelfReferral } from "@/lib/selfReferral";
 import { buildJourneyName, getJourneyEndpoints, getJourneyPickupLabel, isJourneyDirection } from "@/lib/journeyDirection";
 import { resolveActiveUniversity } from "@/lib/universityResolver";
+import { resolveDefaultOperatorId } from "@/lib/defaultOperator";
 import { jsonError } from "@/lib/apiResponse";
+import { isFeatureEnabled } from "@/lib/featureFlags";
 import {
   generateBookingId,
   generateTripId,
@@ -46,7 +47,7 @@ function normalizeRouteName(route: string | undefined): string {
   return (route || "").trim().toLowerCase();
 }
 
-async function resolveCommissionAmount(routeName: string, fare: number | undefined, routesText: string): Promise<number> {
+async function resolveCommissionAmount(routeName: string, fare: number | undefined): Promise<number> {
   const normalizedRoute = normalizeRouteName(routeName);
   if (!normalizedRoute) return 0;
 
@@ -85,37 +86,11 @@ async function resolveCommissionAmount(routeName: string, fare: number | undefin
   const type = typeof matchingRule?.commission_type === "string" ? matchingRule?.commission_type : "fixed";
 
   if (type === "percentage") {
-    const resolvedFare = typeof fare === "number" && Number.isFinite(fare) && fare > 0 ? fare : resolveRouteFareIfAvailable(routeName, routesText);
-    if (typeof resolvedFare !== "number" || !Number.isFinite(resolvedFare) || resolvedFare <= 0) return 0;
-    return Math.round((resolvedFare * amount) / 100);
+    if (typeof fare !== "number" || !Number.isFinite(fare) || fare <= 0) return 0;
+    return Math.round((fare * amount) / 100);
   }
 
   return Number.isFinite(amount) ? amount : 0;
-}
-
-function routeObjectsToRoutesText(routeObjects: unknown): string {
-  if (!Array.isArray(routeObjects)) return "";
-  return routeObjects
-    .map((item) => {
-      if (!item || typeof item !== "object") return "";
-      const record = item as Record<string, unknown>;
-      const origin = String(record.origin ?? "").trim();
-      const destination = String(record.destination ?? "").trim();
-      const configuredRouteName = String(record.route_name ?? "").trim();
-      const routeName = configuredRouteName || (origin && destination ? `${origin} - ${destination}` : "");
-      const fare = Number(record.fare ?? 0);
-      if (!routeName || !Number.isFinite(fare) || fare <= 0) return "";
-      return `${routeName}: ${fare}`;
-    })
-    .filter(Boolean)
-    .join("\n");
-}
-
-function extractRouteSettingsData(settingsData: Record<string, unknown> | null | undefined): string {
-  const routesText = typeof settingsData?.routes === "string" ? settingsData.routes : "";
-  const routeObjects = settingsData?.route_objects;
-  const routeObjectText = routeObjectsToRoutesText(routeObjects);
-  return routeObjectText || routesText;
 }
 
 async function sendAdminNotification(
@@ -128,18 +103,6 @@ async function sendAdminNotification(
   if (!adminEmail) {
     logWarn("Admin notification skipped because ADMIN_NOTIFICATION_EMAIL is not configured.");
     return "skipped";
-  }
-  // Ensure we have a fare to show in the admin notification. If not provided,
-  // attempt to resolve from the latest settings.routes so the admin sees the amount.
-  try {
-    if (typeof fare !== "number" || !Number.isFinite(fare) || fare <= 0) {
-      const { data: settingsData } = await supabase.from("settings").select("routes").order("updated_at", { ascending: false }).limit(1).maybeSingle();
-      const routesText = typeof settingsData?.routes === "string" ? settingsData.routes : "";
-      const resolved = resolveRouteFareIfAvailable(payload.destination, routesText);
-      if (typeof resolved === "number" && Number.isFinite(resolved) && resolved > 0) fare = resolved;
-    }
-  } catch {
-    // fallback to whatever was passed in; this should never block notification sending
   }
   const result = await sendEmail({
     to: adminEmail,
@@ -190,17 +153,6 @@ async function sendUserConfirmationEmail(
     travelDate: payload.travelDate || "TBD",
     seats: payload.seats || 1,
   });
-
-  // If fare was not provided, try to resolve it from settings so the user sees the amount.
-  try {
-    if (typeof fare !== "number" || !Number.isFinite(fare) || fare <= 0) {
-      const { data: settingsData } = await supabase.from("settings").select("routes, route_objects").order("updated_at", { ascending: false }).limit(1).maybeSingle();
-      const resolved = resolveRouteFareIfAvailable(payload.destination, settingsData as Record<string, unknown> | undefined);
-      if (typeof resolved === "number" && Number.isFinite(resolved) && resolved > 0) fare = resolved;
-    }
-  } catch {
-    // ignore and proceed with whatever fare is available
-  }
 
   const result = await sendBookingEmail({
     to: userEmail,
@@ -260,7 +212,7 @@ export async function POST(req: Request) {
     let destination = submittedDestination;
     let pickup = submittedPickup;
     let location = submittedLocation;
-    let journeyDirection = submittedJourneyDirection;
+    let journeyDirection: typeof submittedJourneyDirection | undefined = submittedJourneyDirection;
     let homeDistrict = submittedHomeDistrict;
     let journeyOrigin: string | undefined;
     let journeyDestination: string | undefined;
@@ -268,18 +220,119 @@ export async function POST(req: Request) {
     let resolvedDistrictPickupPointId: string | undefined;
     let resolvedUniversityPickupPointId: string | undefined;
     let resolvedRouteCommission: { amount: number; type: "fixed" | "percentage" } | undefined;
+    // Set only once the resolved route (university-anchored or public
+    // destination_label — both branches below) is confirmed active. Doubles
+    // as the "does capacity enforcement apply" flag further down: never set
+    // for taxi/car-hire/legacy-university/freeform bookings.
+    let resolvedRouteId: string | undefined;
+    let resolvedOperatorId: string | undefined;
+    let resolvedServiceType: "intercity" | "taxi" | "car_hire" = "intercity";
+    let resolvedRentalEndDate: string | undefined;
     const requestedRouteId = getNonEmptyString(payload.routeId ?? payload.route_id);
     const requestedUniversityId = getNonEmptyString(payload.universityId ?? payload.university_id);
+    const requestedTaxiFareId = getNonEmptyString(payload.taxiFareId ?? payload.taxi_fare_id);
+    const requestedCarHireListingId = getNonEmptyString(payload.carHireListingId ?? payload.car_hire_listing_id);
 
-    const { data: settingsData } = await supabase.from("settings").select("routes, route_objects, booking_fee").order("updated_at", { ascending: false }).limit(1).maybeSingle();
-    const routesText = extractRouteSettingsData(settingsData ?? null);
-    const routeFare = resolveRouteFareIfAvailable(destination, routesText);
-    let fare = typeof routeFare === "number" && Number.isFinite(routeFare) && routeFare > 0 ? routeFare : undefined;
+    const { data: settingsData } = await supabase.from("settings").select("booking_fee, max_seats").order("updated_at", { ascending: false }).limit(1).maybeSingle();
+    // Fare starts unresolved for a free-text/custom destination with no
+    // matched structured route, taxi fare, or car-hire listing below — an
+    // admin sets it manually (PATCH /api/admin/bookings) before the booking
+    // fee/fare payment flow. See the comment further down (near
+    // initiatePayChanguPayment's "amount_not_configured" rejection) for why
+    // this was always the intended behavior for the online-payment path;
+    // record_manual_fare_payment() enforces the same requirement for cash.
+    let fare: number | undefined;
 
-    if (requestedRouteId) {
+    // Server-side kill switches (Phase 3 launch-safety controls) — checked
+    // before any DB work in each branch. Turning off all four live-service
+    // flags at once *is* the emergency global pause; no separate mechanism
+    // exists for that on purpose (see db/migrations/2026_08_20_launch_safety_controls.sql).
+    const SERVICE_UNAVAILABLE_MESSAGE = "This service is temporarily unavailable. Please try again later or contact support.";
+
+    if (requestedCarHireListingId) {
+      if (!(await isFeatureEnabled("car_hire_enabled"))) return jsonError(SERVICE_UNAVAILABLE_MESSAGE, 503);
+      const rentalEndDateInput = getNonEmptyString(payload.rentalEndDate ?? payload.rental_end_date);
+      if (!rentalEndDateInput || !/^\d{4}-\d{2}-\d{2}$/.test(rentalEndDateInput) || Number.isNaN(Date.parse(`${rentalEndDateInput}T00:00:00Z`))) {
+        return jsonError("Please enter a valid return date.", 400);
+      }
+
+      const { data: listingRow, error: listingError } = await supabase
+        .from("car_hire_listings")
+        .select("id, daily_rate, status, operator_id, operator:operators(status), vehicle:vehicles(registration_number, make, model, status)")
+        .eq("id", requestedCarHireListingId)
+        .maybeSingle();
+
+      if (listingError) {
+        logError("Failed to resolve selected car hire listing", { error: listingError.message, carHireListingId: requestedCarHireListingId });
+        return jsonError("Unable to verify the selected car hire listing. Please try again.", 503);
+      }
+      if (!listingRow) return jsonError("The selected car hire listing no longer exists.", 400);
+
+      const listingOperator = listingRow.operator as unknown as { status?: string } | null;
+      // E5: the vehicle itself must also be active — a car put on hold for
+      // expired documents (or suspended/in maintenance) can't be hired.
+      const listingVehicle = listingRow.vehicle as unknown as { status?: string } | null;
+      if (listingRow.status !== "active" || listingOperator?.status !== "active" || listingVehicle?.status !== "active") {
+        return jsonError("The selected car hire listing is not currently available.", 400);
+      }
+
+      const pickupDate = new Date(`${travelDate}T00:00:00Z`);
+      const returnDate = new Date(`${rentalEndDateInput}T00:00:00Z`);
+      const days = Math.round((returnDate.getTime() - pickupDate.getTime()) / 86_400_000) + 1;
+      if (days < 1) return jsonError("The return date must be on or after the pickup date.", 400);
+
+      const vehicle = listingRow.vehicle as unknown as { registration_number: string; make: string | null; model: string | null };
+      const vehicleLabel = [vehicle.make, vehicle.model].filter(Boolean).join(" ") || vehicle.registration_number;
+
+      resolvedServiceType = "car_hire";
+      resolvedOperatorId = listingRow.operator_id;
+      resolvedRentalEndDate = rentalEndDateInput;
+      destination = `${vehicleLabel} - Car Hire`;
+      pickup = vehicleLabel;
+      location = "Car Hire";
+      journeyDirection = undefined;
+      homeDistrict = undefined;
+
+      const dailyRate = Number(listingRow.daily_rate);
+      fare = Number.isFinite(dailyRate) && dailyRate > 0 ? dailyRate * days : undefined;
+    } else if (requestedTaxiFareId) {
+      if (!(await isFeatureEnabled("taxi_enabled"))) return jsonError(SERVICE_UNAVAILABLE_MESSAGE, 503);
+      const { data: taxiFareRow, error: taxiFareError } = await supabase
+        .from("taxi_fares")
+        .select("id, origin_label, destination_label, fare, status, operator_id, operator:operators(status)")
+        .eq("id", requestedTaxiFareId)
+        .maybeSingle();
+
+      if (taxiFareError) {
+        logError("Failed to resolve selected taxi fare", { error: taxiFareError.message, taxiFareId: requestedTaxiFareId });
+        return jsonError("Unable to verify the selected taxi fare. Please try again.", 503);
+      }
+      if (!taxiFareRow) return jsonError("The selected taxi fare no longer exists.", 400);
+
+      const taxiOperator = taxiFareRow.operator as unknown as { status?: string } | null;
+      if (taxiFareRow.status !== "active" || taxiOperator?.status !== "active") {
+        return jsonError("The selected taxi fare is not currently available.", 400);
+      }
+
+      resolvedServiceType = "taxi";
+      resolvedOperatorId = taxiFareRow.operator_id;
+      destination = `${taxiFareRow.origin_label} - ${taxiFareRow.destination_label}`;
+      pickup = taxiFareRow.origin_label;
+      location = "Taxi";
+      // Taxi has no university/district journey concept — leave these unset
+      // rather than keep the intercity default (validateBookingInput
+      // defaults journeyDirection to "to_university" for a field this
+      // booking type doesn't use at all).
+      journeyDirection = undefined;
+      homeDistrict = undefined;
+
+      const structuredFare = Number(taxiFareRow.fare);
+      fare = Number.isFinite(structuredFare) && structuredFare > 0 ? structuredFare : undefined;
+    } else if (requestedRouteId) {
+      if (!(await isFeatureEnabled("public_intercity_enabled"))) return jsonError(SERVICE_UNAVAILABLE_MESSAGE, 503);
       const { data: routeRow, error: routeError } = await supabase
         .from("routes")
-        .select("id, fare, status, university_id, pickup_point_id, district_pickup_point_id, origin_district, direction, commission_amount, commission_type, university:universities(name, status), pickupPoint:university_pickup_points(label, status), districtPickupPoint:district_pickup_points(district, label, status)")
+        .select("id, fare, status, operator_id, university_id, route_type, destination_district, pickup_point_id, district_pickup_point_id, origin_district, direction, commission_amount, commission_type, operator:operators(status), university:universities(name, status), pickupPoint:university_pickup_points(label, status), districtPickupPoint:district_pickup_points(district, label, status)")
         .eq("id", requestedRouteId)
         .maybeSingle();
 
@@ -290,45 +343,85 @@ export async function POST(req: Request) {
       if (!routeRow) return jsonError("The selected route no longer exists.", 400);
 
       const relation = routeRow as unknown as {
+        operator?: { status?: string } | null;
         university?: { name?: string; status?: string } | null;
         pickupPoint?: { label?: string; status?: string } | null;
         districtPickupPoint?: { district?: string; label?: string; status?: string } | null;
       };
-      if (
-        routeRow.status !== "active"
-        || relation.university?.status !== "active"
-        || relation.districtPickupPoint?.status !== "active"
-        || (relation.pickupPoint && relation.pickupPoint.status !== "active")
-      ) {
-        return jsonError("The selected route is not currently available.", 400);
-      }
 
-      const verifiedDirection = isJourneyDirection(routeRow.direction) ? routeRow.direction : "to_university";
-      if (verifiedDirection !== submittedJourneyDirection) {
-        return jsonError("The selected route does not match this journey. Please search again.", 400);
-      }
+      // A general (district-to-district) route has no university — the
+      // route model main introduced in 2026_09_05_route_types_and_requests
+      // (route_type 'general', destination_district, direction 'general').
+      // Reconciled at the staging -> main merge (5 Dec 2026): staging's
+      // earlier destination_label variant of the same idea was dropped in
+      // favour of this one, which is already live and shared with WhatsApp.
+      // district_pickup_point_id is optional for these, so it's only checked
+      // for active status when one is actually set.
+      const isGeneralRoute = routeRow.route_type === "general" || routeRow.direction === "general";
 
-      const universityName = relation.university?.name || "University";
       const verifiedHomeDistrict = typeof routeRow.origin_district === "string" ? routeRow.origin_district : "";
       if (!verifiedHomeDistrict) return jsonError("The selected route has no home district configured.", 500);
-      journeyDirection = verifiedDirection;
-      homeDistrict = verifiedHomeDistrict;
-      destination = buildJourneyName(verifiedHomeDistrict, universityName, journeyDirection);
-      const endpoints = getJourneyEndpoints(verifiedHomeDistrict, universityName, journeyDirection);
-      journeyOrigin = endpoints.origin;
-      journeyDestination = endpoints.destination;
-      pickup = getJourneyPickupLabel(
-        journeyDirection,
-        relation.districtPickupPoint?.label,
-        relation.pickupPoint?.label,
-        verifiedHomeDistrict,
-        universityName
-      );
-      location = journeyDirection === "from_university" ? "University" : "Home district";
-      resolvedUniversityId = routeRow.university_id ?? undefined;
-      resolvedDistrictPickupPointId = routeRow.district_pickup_point_id ?? undefined;
-      resolvedUniversityPickupPointId = routeRow.pickup_point_id ?? undefined;
 
+      if (isGeneralRoute) {
+        const destinationDistrict = typeof routeRow.destination_district === "string" ? routeRow.destination_district.trim() : "";
+        if (!destinationDistrict) return jsonError("The selected route has no destination configured.", 500);
+        if (
+          routeRow.status !== "active"
+          || relation.operator?.status !== "active"
+          || (relation.districtPickupPoint && relation.districtPickupPoint.status !== "active")
+        ) {
+          return jsonError("The selected route is not currently available.", 400);
+        }
+
+        // bookings.journey_direction only allows to/from_university, so a
+        // general journey stores none.
+        journeyDirection = undefined;
+        homeDistrict = verifiedHomeDistrict;
+        destination = `${verifiedHomeDistrict} - ${destinationDistrict}`;
+        journeyOrigin = verifiedHomeDistrict;
+        journeyDestination = destinationDistrict;
+        pickup = relation.districtPickupPoint?.label || verifiedHomeDistrict;
+        location = "Home district";
+        resolvedUniversityId = undefined;
+        resolvedDistrictPickupPointId = routeRow.district_pickup_point_id ?? undefined;
+        resolvedUniversityPickupPointId = undefined;
+      } else {
+        const verifiedDirection = isJourneyDirection(routeRow.direction) ? routeRow.direction : "to_university";
+        if (verifiedDirection !== submittedJourneyDirection) {
+          return jsonError("The selected route does not match this journey. Please search again.", 400);
+        }
+        if (
+          routeRow.status !== "active"
+          || relation.operator?.status !== "active"
+          || relation.university?.status !== "active"
+          || relation.districtPickupPoint?.status !== "active"
+          || (relation.pickupPoint && relation.pickupPoint.status !== "active")
+        ) {
+          return jsonError("The selected route is not currently available.", 400);
+        }
+
+        const universityName = relation.university?.name || "University";
+        journeyDirection = verifiedDirection;
+        homeDistrict = verifiedHomeDistrict;
+        destination = buildJourneyName(verifiedHomeDistrict, universityName, journeyDirection);
+        const endpoints = getJourneyEndpoints(verifiedHomeDistrict, universityName, journeyDirection);
+        journeyOrigin = endpoints.origin;
+        journeyDestination = endpoints.destination;
+        pickup = getJourneyPickupLabel(
+          journeyDirection,
+          relation.districtPickupPoint?.label,
+          relation.pickupPoint?.label,
+          verifiedHomeDistrict,
+          universityName
+        );
+        location = journeyDirection === "from_university" ? "University" : "Home district";
+        resolvedUniversityId = routeRow.university_id ?? undefined;
+        resolvedDistrictPickupPointId = routeRow.district_pickup_point_id ?? undefined;
+        resolvedUniversityPickupPointId = routeRow.pickup_point_id ?? undefined;
+      }
+
+      resolvedRouteId = routeRow.id;
+      resolvedOperatorId = routeRow.operator_id ?? undefined;
       const structuredFare = Number(routeRow.fare);
       fare = Number.isFinite(structuredFare) && structuredFare > 0 ? structuredFare : undefined;
       const rawCommissionAmount = Number(routeRow.commission_amount);
@@ -337,6 +430,7 @@ export async function POST(req: Request) {
         type: routeRow.commission_type === "percentage" ? "percentage" : "fixed",
       };
     } else if (requestedUniversityId) {
+      if (!(await isFeatureEnabled("student_booking_enabled"))) return jsonError(SERVICE_UNAVAILABLE_MESSAGE, 503);
       try {
         const university = await resolveActiveUniversity({ universityId: requestedUniversityId });
         resolvedUniversityId = university.id;
@@ -355,6 +449,21 @@ export async function POST(req: Request) {
       } catch (error) {
         return jsonError(error instanceof Error ? error.message : "The selected university is not available", 400);
       }
+    } else {
+      // Pure free-text/custom-destination path — no routeId/taxiFareId/
+      // carHireListingId/universityId matched anything. Same student/custom
+      // booking flow as the requestedUniversityId branch above, just without
+      // a catalogue match, so it's gated by the same flag.
+      if (!(await isFeatureEnabled("student_booking_enabled"))) return jsonError(SERVICE_UNAVAILABLE_MESSAGE, 503);
+    }
+
+    // Every booking carries an operator (Master Plan §3.3's universal
+    // booking model), even ones made through the legacy free-text route
+    // matcher that has no operator concept of its own — those attribute to
+    // the internal operator every pre-existing route/booking was backfilled
+    // onto in Stage 1.
+    if (!resolvedOperatorId) {
+      resolvedOperatorId = (await resolveDefaultOperatorId()) ?? undefined;
     }
 
     // Guards against two concurrent submissions of the same booking (a
@@ -365,7 +474,19 @@ export async function POST(req: Request) {
     // transaction, so only one caller at a time can ever observe an unclaimed
     // key (see db/migrations/2026_08_03_booking_dedupe_claim.sql).
     const dedupeWindowSeconds = 120;
-    const dedupeKey = `booking:${phone}|${studentId}|${requestedRouteId || destination}|${journeyDirection}|${travelDate}|${seats}`;
+    const dedupeKey = `booking:${phone}|${studentId}|${requestedRouteId || requestedTaxiFareId || requestedCarHireListingId || destination}|${journeyDirection}|${travelDate}|${seats}`;
+    // Otherwise the dedupe claim taken below would hold this key for the
+    // rest of the window with no booking_id — a legitimate retry (or anyone
+    // else with the same natural key) would get a false "already received"
+    // response instead of being allowed to actually book. Used both by the
+    // existing plain-insert failure path and the new capacity-checked path.
+    const releaseDedupeClaim = async () => {
+      try {
+        await supabase.rpc("release_booking_dedupe_claim", { p_key: dedupeKey });
+      } catch (releaseError) {
+        logWarn("Failed to release booking dedupe claim after failure", { error: releaseError instanceof Error ? releaseError.message : String(releaseError) });
+      }
+    };
     const { data: dedupeRows, error: dedupeError } = await supabase.rpc("claim_booking_dedupe", {
       p_key: dedupeKey,
       p_window_seconds: dedupeWindowSeconds,
@@ -499,7 +620,7 @@ export async function POST(req: Request) {
               ? Math.round(((fare ?? 0) * resolvedRouteCommission.amount) / 100)
               : resolvedRouteCommission.amount;
         } else {
-          commissionAmount = await resolveCommissionAmount(destination, fare, routesText);
+          commissionAmount = await resolveCommissionAmount(destination, fare);
         }
       }
     }
@@ -519,11 +640,13 @@ export async function POST(req: Request) {
       location,
       bookingType,
       fare,
-      // Only ever stamped once the route/university pair has been verified
-      // active above — an unresolved or rejected routeId is dropped rather
-      // than recorded, so a booking never references a route that wasn't
-      // actually live when it was made.
-      routeId: resolvedUniversityId ? requestedRouteId : undefined,
+      operatorId: resolvedOperatorId,
+      serviceType: resolvedServiceType,
+      // Only ever stamped once the route has been verified active above —
+      // an unresolved or rejected routeId is dropped rather than recorded,
+      // so a booking never references a route that wasn't actually live
+      // when it was made.
+      routeId: resolvedRouteId,
       universityId: resolvedUniversityId,
       districtPickupPointId: resolvedDistrictPickupPointId,
       universityPickupPointId: resolvedUniversityPickupPointId,
@@ -531,6 +654,7 @@ export async function POST(req: Request) {
       homeDistrict,
       journeyOrigin,
       journeyDestination,
+      rentalEndDate: resolvedRentalEndDate,
       referralCode,
       ambassadorId,
       referralSource,
@@ -542,30 +666,153 @@ export async function POST(req: Request) {
 
     const bookingPayload = toSupabaseBookingPayload(normalizedPayload, bookingId, tripId, "Booked");
 
-    const insertResult = await supabase.from("bookings").insert([bookingPayload]).select().single();
-    let data = insertResult.data as Record<string, unknown> | null;
-    let error = insertResult.error;
+    let data: Record<string, unknown> | null = null;
+    let error: { message?: string; code?: string; details?: string } | null = null;
 
-    if (error) {
-      const reason = String(error?.message || error?.details || error).toLowerCase();
-      const missingFareColumn = reason.includes("fare") && (reason.includes("column") || reason.includes("unknown") || reason.includes("undefined"));
-      // route_id/university_id are new (2026_08_04_universities_and_structured_routes.sql) —
-      // fail open the same way the fare column already does if that migration
-      // hasn't been applied to this environment yet, rather than blocking every booking.
-      const missingRouteColumns =
-        (reason.includes("route_id") || reason.includes("university_id")) &&
-        (reason.includes("column") || reason.includes("unknown") || reason.includes("undefined"));
+    if (resolvedRouteId) {
+      // Capacity-checked path for intercity structured-route bookings (both
+      // university-anchored and public destination_label routes) — reuses
+      // the WhatsApp booking flow's capacity infrastructure (see
+      // db/migrations/2026_08_10_whatsapp_customer_service.sql, extended by
+      // db/migrations/2026_08_19_web_capacity_and_booking_expiry.sql). Taxi,
+      // car-hire, and any unresolved/legacy path fall through to the plain
+      // insert below, unchanged — no capacity concept for them yet.
+      //
+      // Deliberately fails closed (unlike claim_booking_dedupe's fail-open
+      // design above): an outage here blocks the booking rather than
+      // silently skipping the capacity check, since the entire point of
+      // this path is "never oversell."
+      const defaultCapacity = getPositiveNumber((settingsData as Record<string, unknown> | null)?.max_seats);
 
-      if (missingFareColumn) delete (bookingPayload as Record<string, unknown>).fare;
-      if (missingRouteColumns) {
-        delete (bookingPayload as Record<string, unknown>).route_id;
-        delete (bookingPayload as Record<string, unknown>).university_id;
+      const { data: depRows, error: depError } = await supabase.rpc("get_or_create_route_departure", {
+        p_route_id: resolvedRouteId,
+        p_travel_date: travelDate,
+        p_default_capacity: defaultCapacity ?? null,
+      });
+      const departure = Array.isArray(depRows) ? depRows[0] : depRows;
+
+      if (depError) {
+        await releaseDedupeClaim();
+        logError("get_or_create_route_departure failed", { error: depError.message });
+        return jsonError("Booking could not be processed right now. Please try again.", 500);
+      }
+      if (!departure || departure.outcome !== "ready") {
+        await releaseDedupeClaim();
+        return jsonError("The selected travel date is not currently available. Please choose another date.", 400);
       }
 
-      if (missingFareColumn || missingRouteColumns) {
-        const retry = await supabase.from("bookings").insert([bookingPayload]).select().single();
-        data = retry.data as Record<string, unknown> | null;
-        error = retry.error;
+      const { data: rpcRows, error: rpcError } = await supabase.rpc("create_capacity_checked_booking", {
+        p_operation_key: `web:${bookingId}`,
+        p_booking_id: bookingId,
+        p_trip_id: tripId,
+        p_departure_id: departure.departure_id,
+        p_name: name,
+        p_phone: phone,
+        p_email: email ?? "",
+        p_student_id: studentId ?? "",
+        p_seats: seats,
+        p_destination: destination,
+        p_pickup: pickup,
+        p_location: location,
+        p_booking_type: bookingType,
+        p_booking_source: "web",
+      });
+      const rpc = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows;
+
+      if (rpcError) {
+        await releaseDedupeClaim();
+        logError("create_capacity_checked_booking failed", { error: rpcError.message });
+        return jsonError("Booking could not be saved right now. Please try again.", 500);
+      }
+      if (!rpc || rpc.outcome === "rejected") {
+        await releaseDedupeClaim();
+        const reason = rpc?.reason;
+        const message =
+          reason === "insufficient_seats"
+            ? "Sorry, there aren't enough seats left for this date. Please try another date or fewer seats."
+            : "The selected route is not currently available. Please try again.";
+        return jsonError(message, 400);
+      }
+
+      // The RPC's own insert only sets the columns it needs to be
+      // transactionally correct (capacity + idempotency) — everything else
+      // (operator/journey/referral display fields) gets a best-effort,
+      // non-transactional follow-up write here, same as the referrals
+      // insert further below already is. Logged-but-non-fatal on failure.
+      const { data: readback, error: readbackError } = await supabase.from("bookings").select("*").eq("booking_id", rpc.booking_id).maybeSingle();
+      data = readback as Record<string, unknown> | null;
+      error = readbackError;
+
+      if (data) {
+        const { data: patched, error: patchError } = await supabase
+          .from("bookings")
+          .update({
+            operator_id: resolvedOperatorId,
+            service_type: resolvedServiceType,
+            district_pickup_point_id: resolvedDistrictPickupPointId,
+            university_pickup_point_id: resolvedUniversityPickupPointId,
+            journey_direction: journeyDirection,
+            home_district: homeDistrict,
+            journey_origin: journeyOrigin,
+            journey_destination: journeyDestination,
+            referral_code: referralCode,
+            ambassador_id: ambassadorId,
+            referral_source: referralSource,
+            commission_amount: commissionAmount,
+            referral_status: selfReferralBlocked ? "self_referral_blocked" : referralCode ? "pending" : undefined,
+          })
+          .eq("booking_id", rpc.booking_id)
+          .select()
+          .single();
+
+        if (patchError) {
+          logWarn("Non-capacity booking field parity update failed", { error: patchError.message });
+        } else if (patched) {
+          data = patched as Record<string, unknown>;
+        }
+      }
+    } else {
+      const insertResult = await supabase.from("bookings").insert([bookingPayload]).select().single();
+      data = insertResult.data as Record<string, unknown> | null;
+      error = insertResult.error;
+
+      if (error) {
+        const reason = String(error?.message || error?.details || error).toLowerCase();
+        const missingFareColumn = reason.includes("fare") && (reason.includes("column") || reason.includes("unknown") || reason.includes("undefined"));
+        // route_id/university_id are new (2026_08_04_universities_and_structured_routes.sql) —
+        // fail open the same way the fare column already does if that migration
+        // hasn't been applied to this environment yet, rather than blocking every booking.
+        const missingRouteColumns =
+          (reason.includes("route_id") || reason.includes("university_id")) &&
+          (reason.includes("column") || reason.includes("unknown") || reason.includes("undefined"));
+        // operator_id/service_type are new (2026_08_10_bookings_operator_service_type.sql) —
+        // same fail-open treatment as route_id/university_id above.
+        const missingOperatorColumns =
+          (reason.includes("operator_id") || reason.includes("service_type")) &&
+          (reason.includes("column") || reason.includes("unknown") || reason.includes("undefined"));
+        // rental_end_date is new (2026_08_11_car_hire_listings.sql) — same
+        // fail-open treatment; a missing column here would otherwise block
+        // every booking, not just car-hire ones, since it's always present
+        // (if undefined) on the insert payload.
+        const missingRentalEndDateColumn =
+          reason.includes("rental_end_date") && (reason.includes("column") || reason.includes("unknown") || reason.includes("undefined"));
+
+        if (missingFareColumn) delete (bookingPayload as Record<string, unknown>).fare;
+        if (missingRouteColumns) {
+          delete (bookingPayload as Record<string, unknown>).route_id;
+          delete (bookingPayload as Record<string, unknown>).university_id;
+        }
+        if (missingOperatorColumns) {
+          delete (bookingPayload as Record<string, unknown>).operator_id;
+          delete (bookingPayload as Record<string, unknown>).service_type;
+        }
+        if (missingRentalEndDateColumn) delete (bookingPayload as Record<string, unknown>).rental_end_date;
+
+        if (missingFareColumn || missingRouteColumns || missingOperatorColumns || missingRentalEndDateColumn) {
+          const retry = await supabase.from("bookings").insert([bookingPayload]).select().single();
+          data = retry.data as Record<string, unknown> | null;
+          error = retry.error;
+        }
       }
     }
 
@@ -574,16 +821,7 @@ export async function POST(req: Request) {
         code: typeof error.code === "string" ? error.code : "unknown",
       });
 
-      // Otherwise the dedupe claim taken above would hold this key for the
-      // rest of the window with no booking_id — a legitimate retry (or
-      // anyone else with the same natural key) would get a false
-      // "already received" response instead of being allowed to actually
-      // book.
-      try {
-        await supabase.rpc("release_booking_dedupe_claim", { p_key: dedupeKey });
-      } catch (releaseError) {
-        logWarn("Failed to release booking dedupe claim after insert failure", { error: releaseError instanceof Error ? releaseError.message : String(releaseError) });
-      }
+      await releaseDedupeClaim();
 
       return NextResponse.json(
         { success: false, error: "Booking could not be saved right now. Please try again." },
@@ -614,7 +852,7 @@ export async function POST(req: Request) {
             customer_name: name,
             customer_phone: phone,
             route: destination,
-            route_id: resolvedUniversityId ? requestedRouteId : undefined,
+            route_id: resolvedRouteId,
             university_id: resolvedUniversityId ?? ambassadorUniversityId,
             travel_date: travelDate,
             commission_amount: commissionAmount,
@@ -682,6 +920,18 @@ export async function POST(req: Request) {
     const responseBooking = { ...record, fare: fare ?? record.fare };
     delete (responseBooking as Record<string, unknown>).tripId;
 
+    // Ownership transparency (Master Plan §11.2): every booking confirmation
+    // names the operator that actually runs the trip, not just Hawkins as
+    // the platform. Not stored on the booking row — the response is enough
+    // for a one-time confirmation screen, and looking it up here (rather
+    // than joining it into the insert) keeps the operator's display_name
+    // free to change later without stale copies on old bookings.
+    let operatorDisplayName: string | undefined;
+    if (resolvedOperatorId) {
+      const { data: operatorRow } = await supabase.from("operators").select("display_name").eq("id", resolvedOperatorId).maybeSingle();
+      operatorDisplayName = operatorRow?.display_name ?? undefined;
+    }
+
     let adminEmailStatus: NotificationStatus = "failed";
     let customerEmailStatus: NotificationStatus = "failed";
 
@@ -722,6 +972,7 @@ export async function POST(req: Request) {
       success: true,
       booking: responseBooking,
       bookingId,
+      operatorDisplayName,
       message: "Booking created",
       notifications: {
         adminEmail: adminEmailStatus,
