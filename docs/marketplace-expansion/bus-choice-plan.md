@@ -50,3 +50,45 @@ Requested 5 Dec 2026: operators upload their vehicles, travellers choose and boo
 Every upload and decision is written to `audit_logs`.
 
 **Tests:** 17 new, 393 passing.
+
+## Part 2 record — operators schedule buses (D9 + D10)
+
+**Database:** `db/migrations/2026_12_06_departure_vehicles.sql`, **applied to production 5 Dec 2026**.
+- New table `departure_vehicles` (departure → vehicle → operator), deny-by-default RLS.
+- `route_departures` is unchanged (it stays WhatsApp-owned).
+
+**Rules:** `lib/departureSchedule.ts`
+- A departure time (HH:MM) is required.
+- Dates run from today to 180 days ahead.
+- Allowed changes:
+  - **stop sales:** open → closed;
+  - **reopen:** closed → open;
+  - **cancel:** only when nobody holds a seat. Passengers are cancelled first, with refunds, from the manifest's "Cancel departure" (D17).
+
+**API:** `GET/POST /api/operators/departures` and `PATCH /api/operators/departures/[id]`, permission `manageTrips` (owner, manager, dispatcher).
+- `GET` returns:
+  - the operator's active routes;
+  - their active intercity buses that have a seat count;
+  - their upcoming trips, with seats held, counted the same way as the booking function.
+- `POST` scheduling:
+  - The route and the bus must be the caller's own (otherwise 404).
+  - The bus must be active and intercity, with a seat count.
+  - The same bus can't be at two trips at the same date and time (409).
+  - The same route, date and time can't be used twice (409, from the existing unique index).
+  - The trip is created **published**, with **capacity = the bus's seats**, and is linked to the bus. If linking fails, the trip is removed again.
+  - Audited.
+- `PATCH` (stop, reopen, cancel):
+  - Ownership is checked via `checkDepartureOwnership` (404 if not the caller's).
+  - The update is guarded on the status that was read.
+  - Audited.
+
+**Because the trip is a normal published departure,** the WhatsApp bot offers it automatically, under its own pilot rules (for example, no booking within 24 hours of departure).
+
+**Screen:** `SchedulePanel` on the operator dashboard.
+- A form with route, bus, date and time.
+- A list of upcoming trips showing seats booked out of capacity, with Stop sales / Reopen sales / Cancel trip.
+- Trips that web bookings created automatically show as "No bus assigned".
+
+**Tests:** 17 new, 425 passing.
+
+**Next, part 3:** travellers see the scheduled buses for their route and date (bus photo, operator logo, time, fare, seats left) and book that exact trip.
