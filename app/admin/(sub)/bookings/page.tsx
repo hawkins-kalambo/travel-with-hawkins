@@ -1,7 +1,23 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Download, Trash2 } from "lucide-react";
+import {
+  DATE_PRESETS,
+  GROUP_BY_OPTIONS,
+  bookingRoute,
+  bookingsToCsv,
+  dateRangeFor,
+  groupBookings,
+  inDateRange,
+  malawiToday,
+  operatorName,
+  totalsFor,
+  type BookingContext,
+  type BookingTotals,
+  type DatePreset,
+  type GroupBy,
+} from "@/lib/adminBookingGroups";
 import { authFetch } from "@/lib/auth";
 import type { BookingRecord } from "@/lib/bookingTypes";
 import type { JourneyStatus } from "@/lib/bookingUtils";
@@ -16,6 +32,51 @@ import MoneyStatusBadge, { BOOKING_FEE_STATUS_COLORS, FARE_STATUS_COLORS } from 
 
 const API_BASE = "/api/admin/bookings";
 const BOOKINGS_PAGE_SIZE = 25;
+const GROUPS_PAGE_SIZE = 15;
+const EMPTY_CONTEXT: BookingContext = { operatorNames: {}, departures: {} };
+
+// Filters live in the web address (?operator=…&dates=week) so a view can be
+// shared with a teammate or bookmarked.
+const URL_KEYS = ["q", "operator", "group", "dates", "from", "to", "start", "end", "campus", "journey", "payment"] as const;
+type UrlState = Partial<Record<(typeof URL_KEYS)[number], string>>;
+
+function readUrlState(): UrlState {
+  if (typeof window === "undefined") return {};
+  const params = new URLSearchParams(window.location.search);
+  const state: UrlState = {};
+  for (const key of URL_KEYS) {
+    const value = params.get(key);
+    if (value) state[key] = value;
+  }
+  return state;
+}
+
+const isGroupBy = (value: string | undefined): value is GroupBy => GROUP_BY_OPTIONS.some((option) => option.value === value);
+const isDatePreset = (value: string | undefined): value is DatePreset => DATE_PRESETS.some((option) => option.value === value);
+
+const formatMoney = (amount: number) => `MWK ${Math.round(amount).toLocaleString()}`;
+
+function TotalsLine({ totals }: { totals: BookingTotals }) {
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+      <span>
+        <strong className="text-slate-900">{totals.bookings}</strong> booking{totals.bookings === 1 ? "" : "s"}
+      </span>
+      <span>
+        <strong className="text-slate-900">{totals.seats}</strong> seat{totals.seats === 1 ? "" : "s"}
+      </span>
+      <span>
+        Collected <strong className="text-emerald-700">{formatMoney(totals.collected)}</strong>
+      </span>
+      {totals.fareUnpaid > 0 && (
+        <span>
+          Fare unpaid <strong className="text-amber-700">{formatMoney(totals.fareUnpaid)}</strong>
+        </span>
+      )}
+      {totals.cancelled > 0 && <span className="text-red-600">{totals.cancelled} cancelled</span>}
+    </div>
+  );
+}
 
 type EnrichedBooking = BookingRecord & { status: JourneyStatus };
 
@@ -26,12 +87,23 @@ export default function AdminBookingsPage() {
   const [bookings, setBookings] = useState<EnrichedBooking[]>([]);
   const [universities, setUniversities] = useState<ActiveUniversity[]>([]);
 
+  const [context, setContext] = useState<BookingContext>(EMPTY_CONTEXT);
+
   const [search, setSearch] = useState("");
   const [universityFilter, setUniversityFilter] = useState("all");
   const [journeyFilter, setJourneyFilter] = useState("all");
   const [paymentFilter, setPaymentFilter] = useState("all");
-  const [travelDateFilter, setTravelDateFilter] = useState("");
+  const [operatorFilter, setOperatorFilter] = useState("all");
+  const [groupBy, setGroupBy] = useState<GroupBy>("trip");
+  const [datePreset, setDatePreset] = useState<DatePreset>("all");
+  const [customStart, setCustomStart] = useState("");
+  const [customEnd, setCustomEnd] = useState("");
+  const [fromFilter, setFromFilter] = useState("all");
+  const [toFilter, setToFilter] = useState("all");
   const [bookingPage, setBookingPage] = useState(1);
+  const [groupPage, setGroupPage] = useState(1);
+  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
+  const [urlReady, setUrlReady] = useState(false);
 
   const [selectedBooking, setSelectedBooking] = useState<EnrichedBooking | null>(null);
   const [bookingHistory, setBookingHistory] = useState<BookingAuditEntry[]>([]);
@@ -49,6 +121,8 @@ export default function AdminBookingsPage() {
       const data: unknown = await res.json();
       const list = (data as { bookings?: unknown } | null | undefined)?.bookings;
       const source: BookingRecord[] = Array.isArray(list) ? (list as BookingRecord[]) : [];
+      const payload = data as Partial<BookingContext> | null;
+      setContext({ operatorNames: payload?.operatorNames ?? {}, departures: payload?.departures ?? {} });
       setBookings(
         source.map((b) => ({
           ...b,
@@ -98,18 +172,88 @@ export default function AdminBookingsPage() {
     return () => window.clearInterval(intervalId);
   }, []);
 
+  // Restore filters from the web address once, then keep it in sync.
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      const state = readUrlState();
+      if (state.q) setSearch(state.q);
+      if (state.operator) setOperatorFilter(state.operator);
+      if (isGroupBy(state.group)) setGroupBy(state.group);
+      if (isDatePreset(state.dates)) setDatePreset(state.dates);
+      if (state.start) setCustomStart(state.start);
+      if (state.end) setCustomEnd(state.end);
+      if (state.from) setFromFilter(state.from);
+      if (state.to) setToFilter(state.to);
+      if (state.campus) setUniversityFilter(state.campus);
+      if (state.journey) setJourneyFilter(state.journey);
+      if (state.payment) setPaymentFilter(state.payment);
+      setUrlReady(true);
+    }, 0);
+    return () => window.clearTimeout(timeoutId);
+  }, []);
+
+  useEffect(() => {
+    if (!urlReady) return;
+    const state: UrlState = {
+      q: search.trim() || undefined,
+      operator: operatorFilter !== "all" ? operatorFilter : undefined,
+      group: groupBy !== "trip" ? groupBy : undefined,
+      dates: datePreset !== "all" ? datePreset : undefined,
+      start: datePreset === "custom" ? customStart || undefined : undefined,
+      end: datePreset === "custom" ? customEnd || undefined : undefined,
+      from: fromFilter !== "all" ? fromFilter : undefined,
+      to: toFilter !== "all" ? toFilter : undefined,
+      campus: universityFilter !== "all" ? universityFilter : undefined,
+      journey: journeyFilter !== "all" ? journeyFilter : undefined,
+      payment: paymentFilter !== "all" ? paymentFilter : undefined,
+    };
+    const params = new URLSearchParams();
+    for (const key of URL_KEYS) if (state[key]) params.set(key, state[key] as string);
+    const query = params.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+  }, [urlReady, search, operatorFilter, groupBy, datePreset, customStart, customEnd, fromFilter, toFilter, universityFilter, journeyFilter, paymentFilter]);
+
+  const resetPages = () => {
+    setBookingPage(1);
+    setGroupPage(1);
+  };
+
   const universityById = useMemo(() => {
     const map = new Map<string, ActiveUniversity>();
     for (const u of universities) map.set(u.id, u);
     return map;
   }, [universities]);
 
-  const filtered = useMemo(() => {
+  const dateRange = useMemo(
+    () => dateRangeFor(datePreset, malawiToday(), { from: customStart, to: customEnd }),
+    [datePreset, customStart, customEnd]
+  );
+
+  const routePlaces = useMemo(() => {
+    const from = new Set<string>();
+    const to = new Set<string>();
+    for (const b of bookings) {
+      const route = bookingRoute(b);
+      if (route.from) from.add(route.from);
+      if (route.to) to.add(route.to);
+    }
+    const sort = (values: Set<string>) => [...values].sort((a, b) => a.localeCompare(b));
+    return { from: sort(from), to: sort(to) };
+  }, [bookings]);
+
+  // Everything except the operator filter — the operator cards use this so
+  // they keep showing every company while one is selected.
+  const filteredExceptOperator = useMemo(() => {
     const q = search.trim().toLowerCase();
     return bookings.filter((b) => {
       if (universityFilter !== "all" && b.universityId !== universityFilter) return false;
       if (journeyFilter !== "all" && b.status !== journeyFilter) return false;
-      if (travelDateFilter && b.travelDate !== travelDateFilter) return false;
+      if (!inDateRange(b.travelDate, dateRange)) return false;
+      if (fromFilter !== "all" || toFilter !== "all") {
+        const route = bookingRoute(b);
+        if (fromFilter !== "all" && route.from !== fromFilter) return false;
+        if (toFilter !== "all" && route.to !== toFilter) return false;
+      }
       if (paymentFilter === "booking_fee_paid" && b.bookingFeeStatus !== "paid") return false;
       if (paymentFilter === "booking_fee_pending" && (b.bookingFeeStatus === "paid" || b.bookingFeeStatus === "refunded")) return false;
       if (paymentFilter === "fare_paid" && b.fareStatus !== "paid" && b.fareStatus !== "cash_collected") return false;
@@ -118,7 +262,66 @@ export default function AdminBookingsPage() {
       const fields = [b.name, b.studentId, b.destination, b.tripId, b.bookingId, b.phone].map((f) => String(f ?? "").toLowerCase());
       return fields.some((f) => f.includes(q));
     });
-  }, [bookings, journeyFilter, paymentFilter, search, travelDateFilter, universityFilter]);
+  }, [bookings, dateRange, fromFilter, journeyFilter, paymentFilter, search, toFilter, universityFilter]);
+
+  const filtered = useMemo(
+    () =>
+      operatorFilter === "all"
+        ? filteredExceptOperator
+        : filteredExceptOperator.filter((b) => (b.operatorId ?? "none") === operatorFilter),
+    [filteredExceptOperator, operatorFilter]
+  );
+
+  const operatorCards = useMemo(
+    () => groupBookings(filteredExceptOperator, "operator", context).map((group) => ({ ...group, operatorId: group.key.slice(3) })),
+    [filteredExceptOperator, context]
+  );
+
+  const operatorOptions = useMemo(() => {
+    const ids = new Set(Object.keys(context.operatorNames));
+    for (const b of bookings) ids.add(b.operatorId ?? "none");
+    return [...ids].map((id) => ({ id, name: operatorName(id === "none" ? undefined : id, context) })).sort((a, b) => a.name.localeCompare(b.name));
+  }, [bookings, context]);
+
+  const overallTotals = useMemo(() => totalsFor(filtered), [filtered]);
+  const groups = useMemo(() => groupBookings(filtered, groupBy, context), [filtered, groupBy, context]);
+  const groupPageCount = Math.max(1, Math.ceil(groups.length / GROUPS_PAGE_SIZE));
+  const safeGroupPage = Math.min(groupPage, groupPageCount);
+  const pagedGroups = groups.slice((safeGroupPage - 1) * GROUPS_PAGE_SIZE, safeGroupPage * GROUPS_PAGE_SIZE);
+
+  const toggleGroup = (key: string) =>
+    setOpenGroups((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  const downloadCsv = () => {
+    const csv = bookingsToCsv(filtered, context);
+    const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    const operatorPart = operatorFilter !== "all" ? `-${operatorName(operatorFilter === "none" ? undefined : operatorFilter, context).replace(/[^A-Za-z0-9]+/g, "-")}` : "";
+    anchor.href = url;
+    anchor.download = `bookings${operatorPart}-${malawiToday()}.csv`;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const clearFilters = () => {
+    setSearch("");
+    setOperatorFilter("all");
+    setDatePreset("all");
+    setCustomStart("");
+    setCustomEnd("");
+    setFromFilter("all");
+    setToFilter("all");
+    setUniversityFilter("all");
+    setJourneyFilter("all");
+    setPaymentFilter("all");
+    resetPages();
+  };
 
   const bookingPageCount = Math.max(1, Math.ceil(filtered.length / BOOKINGS_PAGE_SIZE));
   const safeBookingPage = Math.min(bookingPage, bookingPageCount);
@@ -256,6 +459,223 @@ export default function AdminBookingsPage() {
     }
   };
 
+  const tableHead = (
+    <thead className="bg-[#f4f8fd] border-b border-slate-200">
+      <tr>
+        <th className="text-left p-3 font-semibold text-slate-600 text-xs">Booking ID</th>
+        <th className="text-left p-3 font-semibold text-slate-600 text-xs">Name</th>
+        <th className="text-left p-3 font-semibold text-slate-600 text-xs hidden md:table-cell">Student ID</th>
+        <th className="text-left p-3 font-semibold text-slate-600 text-xs hidden md:table-cell">Route</th>
+        <th className="text-left p-3 font-semibold text-slate-600 text-xs hidden lg:table-cell">Operator</th>
+        <th className="text-left p-3 font-semibold text-slate-600 text-xs hidden sm:table-cell">Date</th>
+        <th className="text-center p-3 font-semibold text-slate-600 text-xs">Seats</th>
+        <th className="text-center p-3 font-semibold text-slate-600 text-xs">Journey</th>
+        <th className="text-center p-3 font-semibold text-slate-600 text-xs">Payments</th>
+        <th className="text-right p-3 font-semibold text-slate-600 text-xs">Actions</th>
+      </tr>
+    </thead>
+  );
+
+  const renderRow = (b: EnrichedBooking, i: number) => (
+    <tr key={`${b.bookingId || i}`} className="hover:bg-[#f4f8fd] transition">
+      <td className="p-3 font-mono text-xs text-slate-600 break-words-force max-w-25">{b.bookingId || "—"}</td>
+      <td className="p-3 font-medium text-slate-900 break-words-force">{b.name || "—"}</td>
+      <td className="p-3 text-slate-600 hidden md:table-cell break-words-force">{b.studentId || "—"}</td>
+      <td className="p-3 text-slate-600 hidden md:table-cell break-words-force">{bookingRoute(b).label || "—"}</td>
+      <td className="p-3 text-slate-600 hidden lg:table-cell">{operatorName(b.operatorId, context)}</td>
+      <td className="p-3 text-slate-600 hidden sm:table-cell">{b.travelDate || "—"}</td>
+      <td className="p-3 text-center font-semibold">{b.seats || 1}</td>
+      <td className="p-3 text-center">
+        <JourneyStatusBadge status={b.status} />
+      </td>
+      <td className="p-3 text-center">
+        <div className="flex min-w-32 flex-col items-start gap-1.5">
+          <div className="flex items-center gap-1">
+            <span className="w-16 text-left text-[10px] text-slate-500">Booking fee</span>
+            <MoneyStatusBadge status={b.bookingFeeStatus || "unpaid"} colors={BOOKING_FEE_STATUS_COLORS} />
+          </div>
+          <div className="flex items-center gap-1">
+            <span className="w-16 text-left text-[10px] text-slate-500">Fare</span>
+            <MoneyStatusBadge status={b.fareStatus || "unpaid"} colors={FARE_STATUS_COLORS} />
+          </div>
+          {b.receiptSent ? <span className="text-[10px] text-emerald-700">Receipt sent</span> : null}
+        </div>
+      </td>
+      <td className="p-3 text-right">
+        <div className="flex flex-wrap gap-1 justify-end">
+          <button
+            onClick={() => void openBookingDetails(b)}
+            className="rounded-lg border border-[#b8dcff] bg-white px-2 py-1 text-[10px] font-semibold text-primary-700 hover:bg-[#eef6ff]"
+          >
+            View
+          </button>
+          {getAllowedJourneyTransitions(b.status).map((s) =>
+            !isViewer ? (
+              <button
+                key={s}
+                onClick={() => void updateStatus(b.bookingId || "", s)}
+                disabled={statusUpdating === b.bookingId}
+                className={`${(JOURNEY_STATUS_COLORS[s] || JOURNEY_STATUS_COLORS.Confirmed).button} text-white text-[10px] px-2 py-1 rounded-lg font-semibold disabled:opacity-50 transition`}
+              >
+                {statusUpdating === b.bookingId ? "..." : s === "Cancelled" ? "Cancel" : s}
+              </button>
+            ) : null
+          )}
+
+          {isSuperAdmin && b.status === "Cancelled" ? (
+            <button
+              type="button"
+              onClick={() => setPendingBookingDelete(b)}
+              className="inline-flex size-7 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-700 transition hover:bg-red-100"
+              aria-label={`Permanently delete booking ${b.bookingId || ""}`}
+              title="Permanently delete cancelled booking"
+            >
+              <Trash2 className="size-3.5" aria-hidden="true" />
+            </button>
+          ) : null}
+
+          {!isViewer && canRecordManualFarePayment(b.bookingFeeStatus, b.fareStatus) ? (
+            <button
+              onClick={async () => {
+                const id = b.bookingId || "";
+                if (!id) return;
+                const selectedMethod = prompt("Payment method: cash, bank_transfer, or manual_adjustment", b.fareStatus === "cash_selected" ? "cash" : "bank_transfer")
+                  ?.trim()
+                  .toLowerCase();
+                if (!selectedMethod || !["cash", "bank_transfer", "manual_adjustment"].includes(selectedMethod)) {
+                  if (selectedMethod) alert("Use cash, bank_transfer, or manual_adjustment.");
+                  return;
+                }
+                const reference = selectedMethod === "bank_transfer" ? prompt("Enter the bank transfer reference:")?.trim() || "" : prompt("Optional payment reference:")?.trim() || "";
+                if (selectedMethod === "bank_transfer" && !reference) {
+                  alert("A bank transfer reference is required.");
+                  return;
+                }
+                const notes = prompt("Optional admin notes:")?.trim() || "";
+                if (!confirm(`Record this fare as paid by ${selectedMethod.replaceAll("_", " ")}?`)) return;
+                setFareCashUpdating(id);
+                try {
+                  const res = await authFetch("/api/payments/fare/record-manual", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ bookingId: id, paymentMethod: selectedMethod, reference, notes }),
+                  });
+                  const result = await res.json();
+                  if (!result?.success) {
+                    alert(result?.error || "Failed to record fare payment");
+                  }
+                } catch (e) {
+                  console.error(e);
+                  alert("Network error recording fare payment");
+                } finally {
+                  await refreshBookings();
+                  setFareCashUpdating(null);
+                }
+              }}
+              disabled={fareCashUpdating === b.bookingId}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] px-2 py-1 rounded-lg font-semibold disabled:opacity-50 transition"
+            >
+              {fareCashUpdating === b.bookingId ? "..." : b.fareStatus === "cash_selected" ? "Confirm Cash Fare" : "Record Fare Payment"}
+            </button>
+          ) : null}
+
+          {!isViewer && canConfirmCashFare(b.bookingFeeStatus, b.fareStatus) ? (
+            <button
+              onClick={async () => {
+                const id = b.bookingId || "";
+                if (!id) return;
+                if (!confirm("Confirm that the cash fare was collected from the customer?")) return;
+                setFareCashUpdating(id);
+                try {
+                  const res = await authFetch("/api/payments/fare/confirm-cash", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ bookingId: id }),
+                  });
+                  const result = await res.json();
+                  if (!result?.success) {
+                    alert(result?.error || "Failed to confirm cash fare");
+                  }
+                } catch (e) {
+                  console.error(e);
+                  alert("Network error confirming cash fare");
+                } finally {
+                  await refreshBookings();
+                  setFareCashUpdating(null);
+                }
+              }}
+              disabled={fareCashUpdating === b.bookingId}
+              className="bg-amber-600 hover:bg-amber-700 text-white text-[10px] px-2 py-1 rounded-lg font-semibold disabled:opacity-50 transition"
+            >
+              {fareCashUpdating === b.bookingId ? "..." : "Confirm Cash Fare"}
+            </button>
+          ) : null}
+
+          {!isViewer && (b.bookingFeeStatus === "paid" || b.fareStatus === "paid" || b.fareStatus === "cash_collected") ? (
+            <>
+              {b.bookingFeeStatus === "paid" ? (
+                <button
+                  onClick={() => void downloadPaymentReceipt(b.bookingId || "", "booking_fee")}
+                  className="bg-slate-800 hover:bg-slate-900 text-white text-[10px] px-2 py-1 rounded-lg font-semibold transition"
+                >
+                  Booking Fee PDF
+                </button>
+              ) : null}
+              {b.fareStatus === "paid" || b.fareStatus === "cash_collected" ? (
+                <button
+                  onClick={() => void downloadPaymentReceipt(b.bookingId || "", "transport_fare")}
+                  className="bg-slate-800 hover:bg-slate-900 text-white text-[10px] px-2 py-1 rounded-lg font-semibold transition"
+                >
+                  Fare PDF
+                </button>
+              ) : null}
+              <button
+                onClick={async () => {
+                  const id = b.bookingId || "";
+                  if (!id) return;
+                  if (!b.email) return;
+                  const hasFareReceipt = b.fareStatus === "paid" || b.fareStatus === "cash_collected";
+                  const paymentType =
+                    hasFareReceipt && b.bookingFeeStatus === "paid"
+                      ? confirm("Send the transport fare receipt? Select Cancel to send the booking fee receipt.")
+                        ? "transport_fare"
+                        : "booking_fee"
+                      : hasFareReceipt
+                        ? "transport_fare"
+                        : "booking_fee";
+                  setSendingReceipt(id);
+                  try {
+                    const res = await authFetch("/api/payments/send-receipt", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ bookingId: id, paymentType }),
+                    });
+                    const result = await res.json();
+                    if (!result?.success) {
+                      alert(result?.error || "Failed to send receipt");
+                    } else {
+                      await refreshBookings();
+                    }
+                  } catch (error) {
+                    console.error(error);
+                    alert("Network error sending receipt");
+                  } finally {
+                    setSendingReceipt(null);
+                  }
+                }}
+                disabled={!b.email || sendingReceipt === b.bookingId}
+                className="rounded-lg bg-primary-600 px-2 py-1 text-[10px] font-semibold text-white transition hover:bg-primary-700 disabled:bg-primary-200 disabled:text-slate-500"
+              >
+                {sendingReceipt === b.bookingId ? "Sending..." : "Send Receipt"}
+              </button>
+              {!b.email ? <span className="block text-[10px] text-slate-500 mt-1">No customer email available.</span> : null}
+            </>
+          ) : null}
+        </div>
+      </td>
+    </tr>
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -263,55 +683,215 @@ export default function AdminBookingsPage() {
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-primary-700">Bookings</p>
           <h1 className="mt-1 text-2xl font-black text-gray-800">All Bookings</h1>
         </div>
-        <div className="flex flex-wrap gap-2 items-center">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="relative w-full sm:w-64">
             <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">🔎</span>
             <input
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
-                setBookingPage(1);
+                resetPages();
               }}
-              placeholder="Search bookings..."
-              className="w-full pl-9 pr-3 py-2 border border-[#d7ebff] rounded-xl text-sm bg-[#eef6ff] text-[#101815] placeholder:text-[#64748b] focus:outline-none focus:ring-4 focus:ring-[#0f3f78]/20 focus:border-[#0f3f78]"
+              placeholder="Search name, phone, booking ID..."
+              className="w-full rounded-xl border border-[#d7ebff] bg-[#eef6ff] py-2 pl-9 pr-3 text-sm text-[#101815] placeholder:text-[#64748b] focus:border-[#0f3f78] focus:outline-none focus:ring-4 focus:ring-[#0f3f78]/20"
             />
             {search && (
               <button
                 onClick={() => {
                   setSearch("");
-                  setBookingPage(1);
+                  resetPages();
                 }}
                 className="absolute inset-y-0 right-2 flex items-center text-slate-400 hover:text-slate-600"
+                aria-label="Clear search"
               >
                 ✕
               </button>
             )}
           </div>
-          {universities.length > 0 && (
+          <button
+            onClick={downloadCsv}
+            disabled={filtered.length === 0}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#b8dcff] bg-white px-4 py-2 text-sm font-semibold text-primary-700 shadow-sm transition hover:bg-[#eef6ff] disabled:opacity-40"
+            title="Download the bookings you're looking at as a spreadsheet (CSV)"
+          >
+            <Download className="size-4" aria-hidden="true" />
+            Download
+          </button>
+          <button
+            onClick={() => {
+              setLoading(true);
+              void refreshBookings().finally(() => setLoading(false));
+            }}
+            className="shrink-0 rounded-lg bg-[#0f3f78] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0a2d56]"
+          >
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <div className="grid gap-3 rounded-xl border border-[#d7ebff] bg-white p-4 sm:grid-cols-2 xl:grid-cols-4">
+        <label className="text-xs font-semibold text-slate-600">
+          Operator
+          <select
+            value={operatorFilter}
+            onChange={(e) => {
+              setOperatorFilter(e.target.value);
+              resetPages();
+            }}
+            className="input-field mt-1"
+          >
+            <option value="all">All operators</option>
+            {operatorOptions.map((operator) => (
+              <option key={operator.id} value={operator.id}>
+                {operator.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-xs font-semibold text-slate-600">
+          Travel dates
+          <select
+            value={datePreset}
+            onChange={(e) => {
+              setDatePreset(e.target.value as DatePreset);
+              resetPages();
+            }}
+            className="input-field mt-1"
+          >
+            {DATE_PRESETS.map((preset) => (
+              <option key={preset.value} value={preset.value}>
+                {preset.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-xs font-semibold text-slate-600">
+          From
+          <select
+            value={fromFilter}
+            onChange={(e) => {
+              setFromFilter(e.target.value);
+              resetPages();
+            }}
+            className="input-field mt-1"
+          >
+            <option value="all">Anywhere</option>
+            {routePlaces.from.map((place) => (
+              <option key={place} value={place}>
+                {place}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-xs font-semibold text-slate-600">
+          To
+          <select
+            value={toFilter}
+            onChange={(e) => {
+              setToFilter(e.target.value);
+              resetPages();
+            }}
+            className="input-field mt-1"
+          >
+            <option value="all">Anywhere</option>
+            {routePlaces.to.map((place) => (
+              <option key={place} value={place}>
+                {place}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        {datePreset === "custom" && (
+          <div className="flex gap-2 sm:col-span-2">
+            <label className="flex-1 text-xs font-semibold text-slate-600">
+              First date
+              <input
+                type="date"
+                value={customStart}
+                onChange={(e) => {
+                  setCustomStart(e.target.value);
+                  resetPages();
+                }}
+                className="input-field mt-1"
+              />
+            </label>
+            <label className="flex-1 text-xs font-semibold text-slate-600">
+              Last date
+              <input
+                type="date"
+                value={customEnd}
+                onChange={(e) => {
+                  setCustomEnd(e.target.value);
+                  resetPages();
+                }}
+                className="input-field mt-1"
+              />
+            </label>
+          </div>
+        )}
+
+        <label className="text-xs font-semibold text-slate-600">
+          Journey status
+          <select
+            value={journeyFilter}
+            onChange={(event) => {
+              setJourneyFilter(event.target.value);
+              resetPages();
+            }}
+            className="input-field mt-1"
+          >
+            <option value="all">All journey statuses</option>
+            {Object.keys(JOURNEY_STATUS_COLORS).map((status) => (
+              <option key={status} value={status}>
+                {status}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-xs font-semibold text-slate-600">
+          Payment
+          <select
+            value={paymentFilter}
+            onChange={(event) => {
+              setPaymentFilter(event.target.value);
+              resetPages();
+            }}
+            className="input-field mt-1"
+          >
+            <option value="all">All payment states</option>
+            <option value="booking_fee_paid">Booking fee paid</option>
+            <option value="booking_fee_pending">Booking fee pending</option>
+            <option value="fare_paid">Fare paid / collected</option>
+            <option value="fare_pending">Fare pending</option>
+          </select>
+        </label>
+        {universities.length > 0 && (
+          <label className="text-xs font-semibold text-slate-600">
+            Campus trips
             <select
               value={universityFilter}
               onChange={(e) => {
                 setUniversityFilter(e.target.value);
-                setBookingPage(1);
+                resetPages();
               }}
-              className="rounded-xl border border-[#d7ebff] bg-[#eef6ff] px-3 py-2 text-sm text-[#101815] focus:outline-none focus:ring-4 focus:ring-[#0f3f78]/20 focus:border-[#0f3f78]"
+              className="input-field mt-1"
             >
-              <option value="all">All campuses</option>
+              <option value="all">All trips</option>
               {universities.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.name}
                 </option>
               ))}
             </select>
-          )}
+          </label>
+        )}
+        <div className="flex items-end">
           <button
-            onClick={() => {
-              setLoading(true);
-              void refreshBookings().finally(() => setLoading(false));
-            }}
-            className="bg-[#0f3f78] hover:bg-[#0a2d56] text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm transition shrink-0"
+            onClick={clearFilters}
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
           >
-            Refresh
+            Clear filters
           </button>
         </div>
       </div>
@@ -319,309 +899,160 @@ export default function AdminBookingsPage() {
       {loading ? (
         <LoadingState label="Loading bookings…" />
       ) : (
-        <div className="bg-[#eef6ff] border border-[#d7ebff] rounded-xl shadow-sm overflow-hidden">
-          <div className="grid gap-3 border-b border-[#d7ebff] bg-white p-4 sm:grid-cols-2 xl:grid-cols-4">
-            <select
-              value={journeyFilter}
-              onChange={(event) => {
-                setJourneyFilter(event.target.value);
-                setBookingPage(1);
-              }}
-              className="input-field"
-            >
-              <option value="all">All journey statuses</option>
-              {Object.keys(JOURNEY_STATUS_COLORS).map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
-            <select
-              value={paymentFilter}
-              onChange={(event) => {
-                setPaymentFilter(event.target.value);
-                setBookingPage(1);
-              }}
-              className="input-field"
-            >
-              <option value="all">All payment states</option>
-              <option value="booking_fee_paid">Booking fee paid</option>
-              <option value="booking_fee_pending">Booking fee pending</option>
-              <option value="fare_paid">Fare paid / collected</option>
-              <option value="fare_pending">Fare pending</option>
-            </select>
-            <input
-              type="date"
-              value={travelDateFilter}
-              onChange={(event) => {
-                setTravelDateFilter(event.target.value);
-                setBookingPage(1);
-              }}
-              className="input-field"
-              aria-label="Filter by travel date"
-            />
-            <button
-              onClick={() => {
-                setJourneyFilter("all");
-                setPaymentFilter("all");
-                setTravelDateFilter("");
-                setBookingPage(1);
-              }}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
-            >
-              Clear booking filters
-            </button>
-          </div>
-          {filtered.length === 0 ? (
-            <div className="p-8 text-center">
-              <p className="text-slate-700 font-semibold">No bookings found</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-[#f4f8fd] border-b border-slate-200">
-                  <tr>
-                    <th className="text-left p-3 font-semibold text-slate-600 text-xs">Booking ID</th>
-                    <th className="text-left p-3 font-semibold text-slate-600 text-xs">Name</th>
-                    <th className="text-left p-3 font-semibold text-slate-600 text-xs hidden md:table-cell">Student</th>
-                    <th className="text-left p-3 font-semibold text-slate-600 text-xs hidden md:table-cell">Destination</th>
-                    <th className="text-left p-3 font-semibold text-slate-600 text-xs hidden lg:table-cell">Campus</th>
-                    <th className="text-left p-3 font-semibold text-slate-600 text-xs hidden sm:table-cell">Date</th>
-                    <th className="text-center p-3 font-semibold text-slate-600 text-xs">Seats</th>
-                    <th className="text-center p-3 font-semibold text-slate-600 text-xs">Journey</th>
-                    <th className="text-center p-3 font-semibold text-slate-600 text-xs">Payments</th>
-                    <th className="text-right p-3 font-semibold text-slate-600 text-xs">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {paginatedBookings.map((b, i) => (
-                    <tr key={`${b.bookingId || i}`} className="hover:bg-[#f4f8fd] transition">
-                      <td className="p-3 font-mono text-xs text-slate-600 break-words-force max-w-25">{b.bookingId || "—"}</td>
-                      <td className="p-3 font-medium text-slate-900 break-words-force">{b.name || "—"}</td>
-                      <td className="p-3 text-slate-600 hidden md:table-cell break-words-force">{b.studentId || "—"}</td>
-                      <td className="p-3 text-slate-600 hidden md:table-cell break-words-force">{b.destination || "—"}</td>
-                      <td className="p-3 text-slate-600 hidden lg:table-cell">{b.universityId ? (universityById.get(b.universityId)?.name ?? "—") : "—"}</td>
-                      <td className="p-3 text-slate-600 hidden sm:table-cell">{b.travelDate || "—"}</td>
-                      <td className="p-3 text-center font-semibold">{b.seats || 1}</td>
-                      <td className="p-3 text-center">
-                        <JourneyStatusBadge status={b.status} />
-                      </td>
-                      <td className="p-3 text-center">
-                        <div className="flex min-w-32 flex-col items-start gap-1.5">
-                          <div className="flex items-center gap-1">
-                            <span className="w-16 text-left text-[10px] text-slate-500">Booking fee</span>
-                            <MoneyStatusBadge status={b.bookingFeeStatus || "unpaid"} colors={BOOKING_FEE_STATUS_COLORS} />
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <span className="w-16 text-left text-[10px] text-slate-500">Fare</span>
-                            <MoneyStatusBadge status={b.fareStatus || "unpaid"} colors={FARE_STATUS_COLORS} />
-                          </div>
-                          {b.receiptSent ? <span className="text-[10px] text-emerald-700">Receipt sent</span> : null}
-                        </div>
-                      </td>
-                      <td className="p-3 text-right">
-                        <div className="flex flex-wrap gap-1 justify-end">
-                          <button
-                            onClick={() => void openBookingDetails(b)}
-                            className="rounded-lg border border-[#b8dcff] bg-white px-2 py-1 text-[10px] font-semibold text-primary-700 hover:bg-[#eef6ff]"
-                          >
-                            View
-                          </button>
-                          {getAllowedJourneyTransitions(b.status).map((s) =>
-                            !isViewer ? (
-                              <button
-                                key={s}
-                                onClick={() => void updateStatus(b.bookingId || "", s)}
-                                disabled={statusUpdating === b.bookingId}
-                                className={`${(JOURNEY_STATUS_COLORS[s] || JOURNEY_STATUS_COLORS.Confirmed).button} text-white text-[10px] px-2 py-1 rounded-lg font-semibold disabled:opacity-50 transition`}
-                              >
-                                {statusUpdating === b.bookingId ? "..." : s === "Cancelled" ? "Cancel" : s}
-                              </button>
-                            ) : null
-                          )}
-
-                          {isSuperAdmin && b.status === "Cancelled" ? (
-                            <button
-                              type="button"
-                              onClick={() => setPendingBookingDelete(b)}
-                              className="inline-flex size-7 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-700 transition hover:bg-red-100"
-                              aria-label={`Permanently delete booking ${b.bookingId || ""}`}
-                              title="Permanently delete cancelled booking"
-                            >
-                              <Trash2 className="size-3.5" aria-hidden="true" />
-                            </button>
-                          ) : null}
-
-                          {!isViewer && canRecordManualFarePayment(b.bookingFeeStatus, b.fareStatus) ? (
-                            <button
-                              onClick={async () => {
-                                const id = b.bookingId || "";
-                                if (!id) return;
-                                const selectedMethod = prompt("Payment method: cash, bank_transfer, or manual_adjustment", b.fareStatus === "cash_selected" ? "cash" : "bank_transfer")
-                                  ?.trim()
-                                  .toLowerCase();
-                                if (!selectedMethod || !["cash", "bank_transfer", "manual_adjustment"].includes(selectedMethod)) {
-                                  if (selectedMethod) alert("Use cash, bank_transfer, or manual_adjustment.");
-                                  return;
-                                }
-                                const reference = selectedMethod === "bank_transfer" ? prompt("Enter the bank transfer reference:")?.trim() || "" : prompt("Optional payment reference:")?.trim() || "";
-                                if (selectedMethod === "bank_transfer" && !reference) {
-                                  alert("A bank transfer reference is required.");
-                                  return;
-                                }
-                                const notes = prompt("Optional admin notes:")?.trim() || "";
-                                if (!confirm(`Record this fare as paid by ${selectedMethod.replaceAll("_", " ")}?`)) return;
-                                setFareCashUpdating(id);
-                                try {
-                                  const res = await authFetch("/api/payments/fare/record-manual", {
-                                    method: "POST",
-                                    headers: { "Content-Type": "application/json" },
-                                    body: JSON.stringify({ bookingId: id, paymentMethod: selectedMethod, reference, notes }),
-                                  });
-                                  const result = await res.json();
-                                  if (!result?.success) {
-                                    alert(result?.error || "Failed to record fare payment");
-                                  }
-                                } catch (e) {
-                                  console.error(e);
-                                  alert("Network error recording fare payment");
-                                } finally {
-                                  await refreshBookings();
-                                  setFareCashUpdating(null);
-                                }
-                              }}
-                              disabled={fareCashUpdating === b.bookingId}
-                              className="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] px-2 py-1 rounded-lg font-semibold disabled:opacity-50 transition"
-                            >
-                              {fareCashUpdating === b.bookingId ? "..." : b.fareStatus === "cash_selected" ? "Confirm Cash Fare" : "Record Fare Payment"}
-                            </button>
-                          ) : null}
-
-                          {!isViewer && canConfirmCashFare(b.bookingFeeStatus, b.fareStatus) ? (
-                            <button
-                              onClick={async () => {
-                                const id = b.bookingId || "";
-                                if (!id) return;
-                                if (!confirm("Confirm that the cash fare was collected from the customer?")) return;
-                                setFareCashUpdating(id);
-                                try {
-                                  const res = await authFetch("/api/payments/fare/confirm-cash", {
-                                    method: "POST",
-                                    headers: { "Content-Type": "application/json" },
-                                    body: JSON.stringify({ bookingId: id }),
-                                  });
-                                  const result = await res.json();
-                                  if (!result?.success) {
-                                    alert(result?.error || "Failed to confirm cash fare");
-                                  }
-                                } catch (e) {
-                                  console.error(e);
-                                  alert("Network error confirming cash fare");
-                                } finally {
-                                  await refreshBookings();
-                                  setFareCashUpdating(null);
-                                }
-                              }}
-                              disabled={fareCashUpdating === b.bookingId}
-                              className="bg-amber-600 hover:bg-amber-700 text-white text-[10px] px-2 py-1 rounded-lg font-semibold disabled:opacity-50 transition"
-                            >
-                              {fareCashUpdating === b.bookingId ? "..." : "Confirm Cash Fare"}
-                            </button>
-                          ) : null}
-
-                          {!isViewer && (b.bookingFeeStatus === "paid" || b.fareStatus === "paid" || b.fareStatus === "cash_collected") ? (
-                            <>
-                              {b.bookingFeeStatus === "paid" ? (
-                                <button
-                                  onClick={() => void downloadPaymentReceipt(b.bookingId || "", "booking_fee")}
-                                  className="bg-slate-800 hover:bg-slate-900 text-white text-[10px] px-2 py-1 rounded-lg font-semibold transition"
-                                >
-                                  Booking Fee PDF
-                                </button>
-                              ) : null}
-                              {b.fareStatus === "paid" || b.fareStatus === "cash_collected" ? (
-                                <button
-                                  onClick={() => void downloadPaymentReceipt(b.bookingId || "", "transport_fare")}
-                                  className="bg-slate-800 hover:bg-slate-900 text-white text-[10px] px-2 py-1 rounded-lg font-semibold transition"
-                                >
-                                  Fare PDF
-                                </button>
-                              ) : null}
-                              <button
-                                onClick={async () => {
-                                  const id = b.bookingId || "";
-                                  if (!id) return;
-                                  if (!b.email) return;
-                                  const hasFareReceipt = b.fareStatus === "paid" || b.fareStatus === "cash_collected";
-                                  const paymentType =
-                                    hasFareReceipt && b.bookingFeeStatus === "paid"
-                                      ? confirm("Send the transport fare receipt? Select Cancel to send the booking fee receipt.")
-                                        ? "transport_fare"
-                                        : "booking_fee"
-                                      : hasFareReceipt
-                                        ? "transport_fare"
-                                        : "booking_fee";
-                                  setSendingReceipt(id);
-                                  try {
-                                    const res = await authFetch("/api/payments/send-receipt", {
-                                      method: "POST",
-                                      headers: { "Content-Type": "application/json" },
-                                      body: JSON.stringify({ bookingId: id, paymentType }),
-                                    });
-                                    const result = await res.json();
-                                    if (!result?.success) {
-                                      alert(result?.error || "Failed to send receipt");
-                                    } else {
-                                      await refreshBookings();
-                                    }
-                                  } catch (error) {
-                                    console.error(error);
-                                    alert("Network error sending receipt");
-                                  } finally {
-                                    setSendingReceipt(null);
-                                  }
-                                }}
-                                disabled={!b.email || sendingReceipt === b.bookingId}
-                                className="rounded-lg bg-primary-600 px-2 py-1 text-[10px] font-semibold text-white transition hover:bg-primary-700 disabled:bg-primary-200 disabled:text-slate-500"
-                              >
-                                {sendingReceipt === b.bookingId ? "Sending..." : "Send Receipt"}
-                              </button>
-                              {!b.email ? <span className="block text-[10px] text-slate-500 mt-1">No customer email available.</span> : null}
-                            </>
-                          ) : null}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <div className="sticky left-0 flex min-w-full items-center justify-between gap-3 border-t border-[#d7ebff] bg-white px-4 py-3">
-                <p className="text-xs text-slate-500">
-                  Showing {(safeBookingPage - 1) * BOOKINGS_PAGE_SIZE + 1}–{Math.min(safeBookingPage * BOOKINGS_PAGE_SIZE, filtered.length)} of {filtered.length}
-                </p>
-                <div className="flex items-center gap-2">
+        <>
+          {operatorCards.length > 0 && (
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {operatorCards.map((card) => {
+                const selected = operatorFilter === card.operatorId;
+                return (
                   <button
-                    onClick={() => setBookingPage((page) => Math.max(1, page - 1))}
-                    disabled={safeBookingPage === 1}
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40"
+                    key={card.key}
+                    type="button"
+                    onClick={() => {
+                      setOperatorFilter(selected ? "all" : card.operatorId);
+                      resetPages();
+                    }}
+                    className={`rounded-xl border p-4 text-left shadow-sm transition ${
+                      selected ? "border-primary-600 bg-[#eef6ff] ring-2 ring-primary-600/20" : "border-[#d7ebff] bg-white hover:bg-[#f4f8fd]"
+                    }`}
+                    aria-pressed={selected}
                   >
-                    Previous
+                    <p className="font-bold text-slate-900">{card.title}</p>
+                    <div className="mt-2">
+                      <TotalsLine totals={card.totals} />
+                    </div>
+                    <p className="mt-2 text-[11px] font-semibold text-primary-700">{selected ? "Showing only this operator · click to show all" : "Click to show only this operator"}</p>
                   </button>
-                  <span className="text-xs font-semibold text-slate-600">
-                    Page {safeBookingPage} of {bookingPageCount}
-                  </span>
-                  <button
-                    onClick={() => setBookingPage((page) => Math.min(bookingPageCount, page + 1))}
-                    disabled={safeBookingPage === bookingPageCount}
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40"
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
+                );
+              })}
             </div>
           )}
-        </div>
+
+          <div className="overflow-hidden rounded-xl border border-[#d7ebff] bg-[#eef6ff] shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#d7ebff] bg-white p-4">
+              <TotalsLine totals={overallTotals} />
+              <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label="Group bookings by">
+                {GROUP_BY_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => {
+                      setGroupBy(option.value);
+                      resetPages();
+                    }}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                      groupBy === option.value ? "bg-white text-primary-700 shadow-sm" : "text-slate-600 hover:text-slate-900"
+                    }`}
+                    aria-pressed={groupBy === option.value}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {filtered.length === 0 ? (
+              <div className="p-8 text-center">
+                <p className="font-semibold text-slate-700">No bookings found</p>
+                <p className="mt-1 text-sm text-slate-500">Try another date range or clear the filters.</p>
+              </div>
+            ) : groupBy !== "none" ? (
+              <div className="divide-y divide-[#d7ebff]">
+                {pagedGroups.map((group) => {
+                  const open = openGroups.has(group.key);
+                  return (
+                    <div key={group.key} className="bg-white">
+                      <button
+                        type="button"
+                        onClick={() => toggleGroup(group.key)}
+                        className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-[#f4f8fd]"
+                        aria-expanded={open}
+                      >
+                        {open ? (
+                          <ChevronDown className="mt-0.5 size-4 shrink-0 text-slate-500" aria-hidden="true" />
+                        ) : (
+                          <ChevronRight className="mt-0.5 size-4 shrink-0 text-slate-500" aria-hidden="true" />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="font-bold text-slate-900">{group.title}</p>
+                          {group.subtitle && <p className="text-xs text-slate-500">{group.subtitle}</p>}
+                          <div className="mt-1">
+                            <TotalsLine totals={group.totals} />
+                          </div>
+                        </div>
+                      </button>
+                      {open && (
+                        <div className="overflow-x-auto border-t border-slate-100">
+                          <table className="w-full text-sm">
+                            {tableHead}
+                            <tbody className="divide-y divide-slate-100">{group.bookings.map((b, i) => renderRow(b, i))}</tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                <div className="flex items-center justify-between gap-3 bg-white px-4 py-3">
+                  <p className="text-xs text-slate-500">
+                    {groups.length} group{groups.length === 1 ? "" : "s"} · {filtered.length} booking{filtered.length === 1 ? "" : "s"}
+                  </p>
+                  {groupPageCount > 1 && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setGroupPage((page) => Math.max(1, page - 1))}
+                        disabled={safeGroupPage === 1}
+                        className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40"
+                      >
+                        Previous
+                      </button>
+                      <span className="text-xs font-semibold text-slate-600">
+                        Page {safeGroupPage} of {groupPageCount}
+                      </span>
+                      <button
+                        onClick={() => setGroupPage((page) => Math.min(groupPageCount, page + 1))}
+                        disabled={safeGroupPage === groupPageCount}
+                        className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  {tableHead}
+                  <tbody className="divide-y divide-slate-100">{paginatedBookings.map((b, i) => renderRow(b, i))}</tbody>
+                </table>
+                <div className="sticky left-0 flex min-w-full items-center justify-between gap-3 border-t border-[#d7ebff] bg-white px-4 py-3">
+                  <p className="text-xs text-slate-500">
+                    Showing {(safeBookingPage - 1) * BOOKINGS_PAGE_SIZE + 1}–{Math.min(safeBookingPage * BOOKINGS_PAGE_SIZE, filtered.length)} of {filtered.length}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setBookingPage((page) => Math.max(1, page - 1))}
+                      disabled={safeBookingPage === 1}
+                      className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40"
+                    >
+                      Previous
+                    </button>
+                    <span className="text-xs font-semibold text-slate-600">
+                      Page {safeBookingPage} of {bookingPageCount}
+                    </span>
+                    <button
+                      onClick={() => setBookingPage((page) => Math.min(bookingPageCount, page + 1))}
+                      disabled={safeBookingPage === bookingPageCount}
+                      className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </>
       )}
 
       {selectedBooking ? (

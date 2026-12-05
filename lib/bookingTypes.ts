@@ -35,6 +35,7 @@ export type BookingRecord = {
   bookingType?: string;
   fare?: number;
   routeId?: string;
+  operatorId?: string;
   universityId?: string;
   districtPickupPointId?: string;
   universityPickupPointId?: string;
