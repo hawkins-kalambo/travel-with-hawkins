@@ -4,6 +4,7 @@ import { jsonError } from "@/lib/apiResponse";
 import { requireAdminUser } from "@/lib/supabaseServer";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { notifyOperatorOfStatusChange } from "@/lib/operatorNotifications";
+import { generateTemporaryPassword, registerOperator } from "@/lib/operatorRegistration";
 
 const APPLICATION_STATUSES = ["draft", "submitted", "under_review", "changes_required", "approved", "rejected"] as const;
 const OPERATOR_STATUSES = ["draft", "approved", "active", "paused", "suspended", "closed"] as const;
@@ -55,6 +56,60 @@ export async function GET(request: NextRequest) {
   if (error) return jsonError("Unable to load operators", 500);
 
   return NextResponse.json({ success: true, operators: data ?? [] });
+}
+
+// Admin adds an operator (bus company or individual) together with its owner
+// login. If no password is given, a temporary one is generated and returned
+// once so the admin can pass it to the operator.
+export async function POST(request: NextRequest) {
+  const auth = await requireAdminUser(request, NextResponse.next());
+  if (!auth.authorized || !auth.user) return jsonError(auth.error ?? "Admin access required", 403);
+
+  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const text = (key: string) => (typeof body[key] === "string" ? (body[key] as string).trim() : "");
+
+  const legalName = text("legalName");
+  const displayName = text("displayName") || legalName;
+  const ownerFullName = text("ownerFullName");
+  const ownerEmail = text("ownerEmail").toLowerCase();
+  const ownerPhone = text("ownerPhone");
+  const chosenPassword = typeof body.ownerPassword === "string" ? body.ownerPassword : "";
+
+  if (!legalName || !ownerFullName || !ownerEmail || !ownerPhone) {
+    return jsonError("Company name, owner name, email and phone are required", 400);
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail)) {
+    return jsonError("Enter a valid email address", 400);
+  }
+  if (chosenPassword && chosenPassword.length < 8) {
+    return jsonError("Password must be at least 8 characters long", 400);
+  }
+
+  const password = chosenPassword || generateTemporaryPassword();
+
+  const result = await registerOperator(
+    {
+      legalName,
+      displayName,
+      isIndividual: body.isIndividual === true,
+      ownerFullName,
+      ownerEmail,
+      ownerPhone,
+      ownerPassword: password,
+      ownerConfirmPassword: password,
+    },
+    { createdByAdmin: { userId: auth.user.id, role: auth.role ?? "admin", approveNow: body.approveNow !== false } },
+  );
+
+  if (!result.success) return jsonError(result.error, 400);
+
+  return NextResponse.json({
+    success: true,
+    operatorId: result.operatorId,
+    ownerEmail,
+    // Only returned when we generated it; an admin-typed password is never echoed back.
+    temporaryPassword: chosenPassword ? null : password,
+  });
 }
 
 export async function PATCH(request: NextRequest) {
