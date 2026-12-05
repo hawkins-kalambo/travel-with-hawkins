@@ -131,6 +131,8 @@ export default function AdminOperatorsPage() {
   const [documentsLoading, setDocumentsLoading] = useState(false);
   const [actionError, setActionError] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
+  // Inline "set / change expiry date" editor for one document at a time.
+  const [expiryEdit, setExpiryEdit] = useState<{ documentId: string; value: string } | null>(null);
 
   const loadOperators = async () => {
     setLoading(true);
@@ -255,6 +257,23 @@ export default function AdminOperatorsPage() {
       setActionError(result.error || "Action failed");
       return;
     }
+    if (expandedId) await loadDocumentsFor(expandedId);
+  };
+
+  const saveExpiry = async () => {
+    if (!expiryEdit) return;
+    setActionError("");
+    const response = await authFetch("/api/admin/operators/documents", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ documentId: expiryEdit.documentId, expiresAt: expiryEdit.value }),
+    });
+    const result = await response.json();
+    if (!result.success) {
+      setActionError(result.error || "Could not save the expiry date");
+      return;
+    }
+    setExpiryEdit(null);
     if (expandedId) await loadDocumentsFor(expandedId);
   };
 
@@ -456,10 +475,36 @@ export default function AdminOperatorsPage() {
                               : ""}
                           </p>
                         )}
+                        {!doc.expiresAt && doc.status !== "replaced" && <p className="text-xs text-amber-700">No expiry date set</p>}
                         {doc.rejectionReason && <p className="text-xs text-red-600">{doc.rejectionReason}</p>}
+                        {expiryEdit?.documentId === doc.id && (
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            <input
+                              type="date"
+                              value={expiryEdit.value}
+                              onChange={(e) => setExpiryEdit({ documentId: doc.id, value: e.target.value })}
+                              className="rounded-lg border border-gray-200 px-2 py-1 text-xs"
+                              aria-label="Expiry date"
+                            />
+                            <button onClick={() => void saveExpiry()} disabled={!expiryEdit.value} className="btn-primary px-3 py-1 text-xs disabled:opacity-50">
+                              Save
+                            </button>
+                            <button onClick={() => setExpiryEdit(null)} className="btn-secondary px-3 py-1 text-xs">
+                              Cancel
+                            </button>
+                          </div>
+                        )}
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge tone={operatorDocumentStatusTone(doc.status)}>{doc.status}</Badge>
+                        {doc.status !== "replaced" && expiryEdit?.documentId !== doc.id && (
+                          <button
+                            onClick={() => setExpiryEdit({ documentId: doc.id, value: doc.expiresAt ? doc.expiresAt.slice(0, 10) : "" })}
+                            className="btn-secondary px-3 py-1 text-xs"
+                          >
+                            {doc.expiresAt ? "Change expiry" : "Set expiry"}
+                          </button>
+                        )}
                         {doc.status === "pending" && (
                           <>
                             <button onClick={() => reviewDocument(doc.id, "verified")} className="btn-secondary px-3 py-1 text-xs">

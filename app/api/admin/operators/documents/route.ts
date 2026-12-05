@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { jsonError } from "@/lib/apiResponse";
 import { requireAdminUser } from "@/lib/supabaseServer";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { parseExpiryDateInput } from "@/lib/documentExpiry";
 import { getSignedDocumentUrl } from "@/lib/operatorDocuments";
 
 const REVIEW_STATUSES = ["pending", "verified", "rejected", "expiring", "expired", "replaced"] as const;
@@ -60,8 +61,15 @@ export async function PATCH(request: NextRequest) {
   const status = typeof body.status === "string" ? (body.status as ReviewStatus) : undefined;
   const rejectionReason = typeof body.rejectionReason === "string" ? body.rejectionReason.trim() : undefined;
 
+  // An admin can set or correct the expiry date (YYYY-MM-DD, or "" to clear),
+  // with or without a review decision in the same request.
+  const expiryProvided = "expiresAt" in body;
+  const expiry = expiryProvided ? parseExpiryDateInput(body.expiresAt) : null;
+
   if (!documentId) return jsonError("documentId is required", 400);
-  if (!status || !(REVIEW_STATUSES as readonly string[]).includes(status)) return jsonError("Unsupported status", 400);
+  if (expiry && !expiry.ok) return jsonError(expiry.error, 400);
+  if (!status && !expiryProvided) return jsonError("Provide status and/or expiresAt", 400);
+  if (status && !(REVIEW_STATUSES as readonly string[]).includes(status)) return jsonError("Unsupported status", 400);
   if (status === "rejected" && (!rejectionReason || rejectionReason.length < 5)) {
     return jsonError("A rejection reason of at least 5 characters is required", 400);
   }
@@ -75,14 +83,25 @@ export async function PATCH(request: NextRequest) {
   if (lookupError) return jsonError("Unable to load document", 500);
   if (!existing) return jsonError("Document not found", 404);
 
+  if (existing.status === "replaced") return jsonError("This document has been replaced by a newer upload", 409);
+
+  const changes: Record<string, unknown> = {};
+  if (status) {
+    changes.status = status;
+    changes.reviewed_by = auth.user.id;
+    changes.reviewed_at = new Date().toISOString();
+    changes.rejection_reason = status === "rejected" ? rejectionReason : null;
+  }
+  if (expiry?.ok) {
+    changes.expires_at = expiry.expiresAt;
+    // A document the expiry job marked "expired" whose date was wrong goes
+    // back to pending, so an admin re-checks it before it counts again.
+    if (!status && existing.status === "expired" && expiry.expiresAt) changes.status = "pending";
+  }
+
   const { data: updated, error: updateError } = await supabaseAdmin
     .from("operator_documents")
-    .update({
-      status,
-      reviewed_by: auth.user.id,
-      reviewed_at: new Date().toISOString(),
-      rejection_reason: status === "rejected" ? rejectionReason : null,
-    })
+    .update(changes)
     .eq("id", documentId)
     .select()
     .maybeSingle();
@@ -92,7 +111,10 @@ export async function PATCH(request: NextRequest) {
   await supabaseAdmin.from("audit_logs").insert({
     actor_user_id: auth.user.id,
     actor_role: auth.role ?? "admin",
-    action: status === "verified" ? "verify_operator_document" : status === "rejected" ? "reject_operator_document" : "update_operator_document",
+    action: status === "verified" ? "verify_operator_document"
+      : status === "rejected" ? "reject_operator_document"
+      : !status && expiryProvided ? "set_operator_document_expiry"
+      : "update_operator_document",
     entity_type: "operator_document",
     entity_id: documentId,
     operator_id: existing.operator_id,
