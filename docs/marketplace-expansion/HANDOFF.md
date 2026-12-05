@@ -42,11 +42,25 @@ its completion records at the bottom describe every finished slice. This file on
 
 After D17: **249 tests passing**. After D16: typecheck and lint clean (2 old lint errors in the admin feature-flags and incidents pages were fixed in their own commit), build clean, **236 tests passing**. The cloud session only had Node 22, so tests were counted on a throwaway copy using Node 22's mock option name; re-run `npm test` on Node 24 to confirm.
 
-## ⚠️ Blocker: production database is missing the Phase 3 schema
+## Production database: Phase 3 schema applied 5 Dec 2026 (partly)
 
-A read-only check on 5 Dec 2026 found that the live Supabase project lacks most staging-only tables, columns and functions (`operators`, `operator_memberships`, `feature_flags`, `incidents`, `bookings.operator_id`, `routes.operator_id`, …). The full list and the migrations that look un-applied are in the plan doc's "Step 3 slice 3 completion record". **All operator features will fail in production until these are applied.** Do it as its own task, alongside the staging ↔ main merge, and get the user's explicit "yes" for every SQL statement.
+Applied to the live Supabase project (`travel-with-hawkins`), with the user's approval, as one migration named `phase3_operator_schema_production`. The exact SQL is saved in [production-apply-2026-12-05.sql](production-apply-2026-12-05.sql). It contains:
+`2026_08_10_operators_fleet_foundation`, `2026_08_10_bookings_operator_service_type`, `2026_08_10_operator_documents_storage_bucket`, `2026_08_11_car_hire_listings`, `2026_08_11_taxi_fares` and `2026_08_20_launch_safety_controls`.
 
-**Known gap:** the operator screens have never been tried end to end in a browser as a logged-in operator, because no operator test accounts exist. Only the unauthenticated 401 response was checked against a live server.
+Verified afterwards:
+- one operator, "Travel With Hawkins" (approved, active), with an approved intercity service;
+- all 15 routes and all 107 bookings backfilled to that operator;
+- the 7 feature flags seeded;
+- row-level security on for all 10 new tables;
+- the `operator-documents` bucket is private.
+
+**Deliberately NOT applied (do these during the staging ↔ main merge):**
+- `2026_08_19_web_capacity_and_booking_expiry.sql`. Production's `create_capacity_checked_booking` is `main`'s newer **15-parameter** WhatsApp version (it adds `p_whatsapp_contact_id` and `p_policy_version`). Staging's **14-parameter** `CREATE OR REPLACE` would create a second overload beside it instead of replacing it, which can break the WhatsApp bot's RPC call. The two versions must be reconciled into one function first. `get_or_create_route_departure` and `expire_overdue_bookings` from the same file are also still missing.
+- The `routes_destination_required` constraint (part of the fleet-foundation file). `main`'s live `2026_09_05_route_types_and_requests` creates `general` routes with `university_id` NULL and `destination_district` set, so this constraint would block them. Reconcile `destination_label` with `destination_district` during the merge.
+- `2026_08_11_mzuni_routes_real_fares.sql`, because production fares already match.
+- `2026_08_17_settings_business_configuration_columns.sql`, because operator features don't need it.
+
+**Still true:** production runs `main`'s code, so the operator screens (D14–D17) only go live after the merge and a deploy. Bookings created on `main` after 5 Dec won't have `operator_id` set; re-run the idempotent backfill `UPDATE` from `2026_08_10_bookings_operator_service_type.sql` at merge time.
 
 ## 4. What's next
 

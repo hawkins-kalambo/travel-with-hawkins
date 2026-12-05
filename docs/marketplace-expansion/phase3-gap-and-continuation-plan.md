@@ -395,3 +395,12 @@ The user asked for rules to be suggested and then built (5 Dec 2026). **Rules ad
 **Checks:** typecheck, lint, build clean (build with placeholder env). Tests **249/249**, counted the same way as slice 3 (Node 22 cloud session, `exports:` → `namedExports:` on a throwaway copy) — re-run `npm test` on Node 24 to confirm.
 
 **Still applies:** the production database blocker from the slice 3 record — none of this works in production until the staging migrations are applied. Not tried end to end in a browser.
+
+## Production schema apply record (5 Dec 2026)
+
+The "production database blocker" from the slice 3 record is **partly resolved**. Six staging migrations were applied to production; the exact SQL is in `production-apply-2026-12-05.sql`. Three things were deliberately held back for the staging ↔ main merge:
+- `2026_08_19` (14- vs 15-parameter `create_capacity_checked_booking` conflict);
+- the `routes_destination_required` constraint (conflicts with `main`'s `general` routes);
+- the settings-columns migration.
+
+`HANDOFF.md` has the details and the verification results.
