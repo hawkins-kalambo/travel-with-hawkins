@@ -33,6 +33,18 @@ const POPULAR_ROUTES = [
   "Karonga - Mzuzu",
 ];
 
+type BusOption = {
+  departureId: string;
+  routeId: string;
+  departureTime: string;
+  fare: number | null;
+  capacity: number;
+  seatsLeft: number;
+  available: boolean;
+  operator: { name: string; logoUrl: string | null };
+  vehicle: { name: string; features: string[]; photos: string[] } | null;
+};
+
 type BookingModalProps = {
   bookingType: "route" | "custom";
   selectedRoute: string;
@@ -43,6 +55,9 @@ type BookingModalProps = {
   onRouteOptionsChange?: (options: { routeId: string; label: string }[]) => void;
   selectedRouteId?: string;
   onSelectRouteId?: (routeId: string) => void;
+  // Bus choice part 3: the specific scheduled bus the traveller picked.
+  selectedDepartureId?: string;
+  onSelectDepartureId?: (departureId: string) => void;
   activeUniversities?: ActiveUniversity[];
   journeyDirection: JourneyDirection;
   onJourneyDirectionChange: (direction: JourneyDirection) => void;
@@ -73,6 +88,8 @@ export default function BookingModal({
   onRouteOptionsChange,
   selectedRouteId = "",
   onSelectRouteId,
+  selectedDepartureId = "",
+  onSelectDepartureId,
   activeUniversities = [],
   journeyDirection,
   onJourneyDirectionChange,
@@ -104,6 +121,83 @@ export default function BookingModal({
   const [universityId, setUniversityId] = useState("");
   const [routeChoices, setRouteChoices] = useState<ActiveRoute[]>([]);
   const [routeLookupState, setRouteLookupState] = useState<"idle" | "loading" | "resolved" | "none">("idle");
+
+  // B6: seats left on the chosen route and date, shown before submitting.
+  // Display only — the server's booking check is still the real guard.
+  const effectiveRouteId = selectedRouteId || (routeChoices.length === 1 ? routeChoices[0].id : "");
+  const [seatInfo, setSeatInfo] = useState<{ key: string; seatsLeft: number; available: boolean } | null>(null);
+  const seatKey = effectiveRouteId && form.travelDate ? `${effectiveRouteId}:${form.travelDate}` : "";
+  const currentSeatInfo = seatInfo && seatInfo.key === seatKey ? seatInfo : null;
+
+  useEffect(() => {
+    if (!seatKey) return;
+    let cancelled = false;
+    const params = new URLSearchParams({ routeId: effectiveRouteId, travelDate: form.travelDate });
+    const timer = window.setTimeout(() => {
+      void fetch(`/api/routes/availability?${params.toString()}`, { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { seatsLeft?: number; available?: boolean } | null) => {
+          if (cancelled || !data || typeof data.seatsLeft !== "number") return;
+          setSeatInfo({ key: seatKey, seatsLeft: data.seatsLeft, available: Boolean(data.available) });
+        })
+        .catch(() => {
+          // Unknown availability just means no hint; booking still works.
+        });
+    }, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [seatKey, effectiveRouteId, form.travelDate]);
+
+  // Bus choice part 3: scheduled buses on the traveller's route options for
+  // the chosen date. When any exist, the traveller picks one; when none do,
+  // the form books exactly as before.
+  const [busList, setBusList] = useState<{ key: string; buses: BusOption[] } | null>(null);
+  const busKey =
+    bookingType === "route" && routeChoices.length > 0 && form.travelDate
+      ? `${routeChoices.map((route) => route.id).sort().join(",")}:${form.travelDate}`
+      : "";
+  const buses = busList && busList.key === busKey ? busList.buses : [];
+
+  useEffect(() => {
+    if (!busKey) return;
+    let cancelled = false;
+    const params = new URLSearchParams({ routeIds: routeChoices.map((route) => route.id).join(","), travelDate: form.travelDate });
+    const timer = window.setTimeout(() => {
+      void fetch(`/api/routes/buses?${params.toString()}`, { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { buses?: BusOption[] } | null) => {
+          if (cancelled || !data) return;
+          const list = Array.isArray(data.buses) ? data.buses : [];
+          setBusList({ key: busKey, buses: list });
+          // Drop a pick that's no longer on offer for this route/date.
+          if (selectedDepartureId && !list.some((bus) => bus.departureId === selectedDepartureId)) onSelectDepartureId?.("");
+        })
+        .catch(() => {
+          // No bus list just means the classic form; booking still works.
+        });
+    }, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+    // routeChoices/travelDate are captured by busKey.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busKey]);
+
+  const chosenBus = buses.find((bus) => bus.departureId === selectedDepartureId) ?? null;
+  const needsBusChoice = buses.length > 0 && !chosenBus;
+  // With a bus chosen, its own seats are what count; with scheduled buses
+  // but none chosen yet, there's no single number to show.
+  const seatHint = chosenBus
+    ? { seatsLeft: chosenBus.seatsLeft, available: chosenBus.available }
+    : buses.length > 0
+      ? null
+      : currentSeatInfo;
+
+  const maxSelectableSeats = seatHint ? Math.max(1, Math.min(10, seatHint.seatsLeft)) : 10;
+  const notEnoughSeats = Boolean(seatHint && (!seatHint.available || form.seats > seatHint.seatsLeft));
 
   useEffect(() => {
     if (!useStructuredPicker) return;
@@ -439,12 +533,86 @@ export default function BookingModal({
                 <label className="block text-sm font-bold text-slate-700">
                   <span className="mb-1.5 block text-xs">Seats</span>
                   <select className="input-field" value={form.seats} onChange={(e) => onFormChange({ ...form, seats: Number(e.target.value) })}>
-                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                    {Array.from({ length: maxSelectableSeats }, (_, i) => i + 1).map((n) => (
                       <option key={n} value={n}>{n} seat{n > 1 ? "s" : ""}</option>
                     ))}
                   </select>
                 </label>
               </div>
+
+              {buses.length > 0 && (
+                <div>
+                  <p className="mb-2 text-xs font-bold text-slate-700">
+                    Choose your bus <span className="text-red-500">*</span>
+                  </p>
+                  <div className="space-y-2">
+                    {buses.map((bus) => {
+                      const selected = bus.departureId === selectedDepartureId;
+                      return (
+                        <button
+                          key={bus.departureId}
+                          type="button"
+                          disabled={!bus.available}
+                          onClick={() => {
+                            onSelectDepartureId?.(bus.departureId);
+                            onSelectRouteId?.(bus.routeId);
+                          }}
+                          className={`flex w-full gap-3 rounded-xl border p-3 text-left transition ${
+                            selected ? "border-orange bg-orange/5 ring-2 ring-orange" : "border-slate-200 hover:border-slate-300"
+                          } disabled:cursor-not-allowed disabled:opacity-50`}
+                        >
+                          {bus.vehicle?.photos[0] ? (
+                            // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from a private bucket
+                            <img src={bus.vehicle.photos[0]} alt={bus.vehicle.name} className="h-16 w-20 flex-none rounded-lg object-cover" />
+                          ) : (
+                            <div className="flex h-16 w-20 flex-none items-center justify-center rounded-lg bg-slate-100 text-2xl">🚌</div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              {bus.operator.logoUrl && (
+                                // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from a private bucket
+                                <img src={bus.operator.logoUrl} alt="" className="h-5 w-5 rounded object-contain" />
+                              )}
+                              <p className="truncate text-sm font-black text-slate-900">{bus.operator.name}</p>
+                              <span className="ml-auto text-sm font-black text-slate-900">{bus.departureTime}</span>
+                            </div>
+                            <p className="truncate text-xs text-slate-600">
+                              {bus.vehicle?.name ?? "Scheduled bus"}
+                              {bus.fare ? ` · MWK ${Number(bus.fare).toLocaleString()}` : ""}
+                            </p>
+                            {bus.vehicle && bus.vehicle.features.length > 0 && (
+                              <p className="truncate text-[11px] text-slate-500">{bus.vehicle.features.join(" · ")}</p>
+                            )}
+                            <p className={`text-[11px] font-bold ${!bus.available ? "text-red-600" : bus.seatsLeft <= 5 ? "text-orange-700" : "text-green-700"}`}>
+                              {!bus.available ? "Full" : `${bus.seatsLeft} seat${bus.seatsLeft === 1 ? "" : "s"} left`}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {seatHint && (
+                <p
+                  className={`rounded-lg px-3 py-2 text-sm font-semibold ${
+                    !seatHint.available || seatHint.seatsLeft === 0
+                      ? "bg-red-50 text-red-700"
+                      : notEnoughSeats || seatHint.seatsLeft <= 5
+                        ? "bg-orange-50 text-orange-800"
+                        : "bg-green-50 text-green-800"
+                  }`}
+                >
+                  {!seatHint.available || seatHint.seatsLeft === 0
+                    ? "This date is fully booked. Please choose another date."
+                    : notEnoughSeats
+                      ? `Only ${seatHint.seatsLeft} seat${seatHint.seatsLeft === 1 ? "" : "s"} left on this date — please choose fewer seats.`
+                      : seatHint.seatsLeft <= 5
+                        ? `Only ${seatHint.seatsLeft} seat${seatHint.seatsLeft === 1 ? "" : "s"} left on this date`
+                        : `${seatHint.seatsLeft} seats left on this date`}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -454,7 +622,7 @@ export default function BookingModal({
             <p className="font-semibold text-navy">Booking is available now</p>
             <p className="mt-1">You can continue as a guest and receive your booking confirmation right away.</p>
           </div>
-          <button onClick={onSubmit} disabled={loading || !isFormValid} className="w-full rounded-md bg-orange py-3.5 font-black text-white transition hover:bg-orange-hover disabled:bg-slate-300 disabled:hover:bg-slate-300">
+          <button onClick={onSubmit} disabled={loading || !isFormValid || notEnoughSeats || needsBusChoice} className="w-full rounded-md bg-orange py-3.5 font-black text-white transition hover:bg-orange-hover disabled:bg-slate-300 disabled:hover:bg-slate-300">
             {loading ? "Processing..." : "Confirm Booking"}
           </button>
         </div>

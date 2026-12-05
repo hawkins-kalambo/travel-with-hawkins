@@ -77,8 +77,8 @@ Category D (operator platform) has **8 of 24 requirements not implemented**. In 
 
 Other open items:
 - ~~E4/E5 and D6~~ — done (Step 3 slice 5). Follow-ups: an admin way to set expiry dates on documents uploaded before 5 Dec, and possibly requiring an expiry date for certain document types (insurance, licences).
-- **E8:** admins see the real seats left on each departure. Today the admin trips page uses the global `settings.max_seats`.
-- **B6:** customers see seats left before they book.
+- ~~**E8**~~ — done (seats-left slice).
+- ~~**B6**~~ — done (seats-left slice).
 - **H4:** departure reminders. The `notify_trip_reminder` preference exists, but nothing sends reminders.
 - **D24:** database-level row security (RLS) as a backstop for operator isolation.
 - **S3 slice 3:** the third slice of the public intercity booking rework.
@@ -118,3 +118,9 @@ Branch `merge/staging-into-main`: `main` with `staging` merged in. 22 files clas
 **Review before deploying:**
 - Web bookings auto-create published departures (departure time empty, shown as 12:00). Check the WhatsApp bot's departure list is happy offering those to WhatsApp customers too.
 - Set `CRON_SECRET` in Vercel if it isn't set already; the two new crons need it.
+
+## After the merge (from 6 Dec 2026)
+
+- `main` is now the working branch; `staging` is retired (don't build on it).
+- Still to do: a logged-in end-to-end test of the operator portal on the live site. It needs a browser (Claude in Chrome or the desktop app), since the cloud session can't reach the site.
+- Seats left (B6 + E8): PR from `feature/seats-left`.

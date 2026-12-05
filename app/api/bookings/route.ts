@@ -10,6 +10,7 @@ import { isSelfReferral } from "@/lib/selfReferral";
 import { buildJourneyName, getJourneyEndpoints, getJourneyPickupLabel, isJourneyDirection } from "@/lib/journeyDirection";
 import { resolveActiveUniversity } from "@/lib/universityResolver";
 import { resolveDefaultOperatorId } from "@/lib/defaultOperator";
+import { isChosenDepartureBookable } from "@/lib/departureSchedule";
 import { jsonError } from "@/lib/apiResponse";
 import { isFeatureEnabled } from "@/lib/featureFlags";
 import {
@@ -229,6 +230,12 @@ export async function POST(req: Request) {
     let resolvedServiceType: "intercity" | "taxi" | "car_hire" = "intercity";
     let resolvedRentalEndDate: string | undefined;
     const requestedRouteId = getNonEmptyString(payload.routeId ?? payload.route_id);
+    // Bus choice part 3: the specific scheduled bus (route_departures row)
+    // the traveller picked. Only honoured together with a verified routeId.
+    const requestedDepartureIdRaw = getNonEmptyString(payload.departureId);
+    const requestedDepartureId =
+      requestedDepartureIdRaw && /^[0-9a-f-]{36}$/i.test(requestedDepartureIdRaw) ? requestedDepartureIdRaw : undefined;
+    if (requestedDepartureIdRaw && !requestedDepartureId) return jsonError("Invalid trip selected.", 400);
     const requestedUniversityId = getNonEmptyString(payload.universityId ?? payload.university_id);
     const requestedTaxiFareId = getNonEmptyString(payload.taxiFareId ?? payload.taxi_fare_id);
     const requestedCarHireListingId = getNonEmptyString(payload.carHireListingId ?? payload.car_hire_listing_id);
@@ -682,19 +689,42 @@ export async function POST(req: Request) {
       // design above): an outage here blocks the booking rather than
       // silently skipping the capacity check, since the entire point of
       // this path is "never oversell."
-      const defaultCapacity = getPositiveNumber((settingsData as Record<string, unknown> | null)?.max_seats);
+      let departure: { outcome?: string; departure_id?: string } | null = null;
 
-      const { data: depRows, error: depError } = await supabase.rpc("get_or_create_route_departure", {
-        p_route_id: resolvedRouteId,
-        p_travel_date: travelDate,
-        p_default_capacity: defaultCapacity ?? null,
-      });
-      const departure = Array.isArray(depRows) ? depRows[0] : depRows;
+      if (requestedDepartureId) {
+        // The traveller picked a specific scheduled bus. It must be a
+        // published trip on the verified route and date, with a set time
+        // that hasn't passed. Seats are still checked by the booking RPC.
+        const { data: chosen, error: chosenError } = await supabase
+          .from("route_departures")
+          .select("id, route_id, travel_date, departure_time, status")
+          .eq("id", requestedDepartureId)
+          .maybeSingle();
+        if (chosenError) {
+          await releaseDedupeClaim();
+          logError("Failed to load chosen departure", { error: chosenError.message });
+          return jsonError("Booking could not be processed right now. Please try again.", 500);
+        }
+        if (!chosen || !isChosenDepartureBookable(chosen, { routeId: resolvedRouteId, travelDate })) {
+          await releaseDedupeClaim();
+          return jsonError("That bus is no longer available. Please choose another bus or date.", 400);
+        }
+        departure = { outcome: "ready", departure_id: String(chosen.id) };
+      } else {
+        const defaultCapacity = getPositiveNumber((settingsData as Record<string, unknown> | null)?.max_seats);
 
-      if (depError) {
-        await releaseDedupeClaim();
-        logError("get_or_create_route_departure failed", { error: depError.message });
-        return jsonError("Booking could not be processed right now. Please try again.", 500);
+        const { data: depRows, error: depError } = await supabase.rpc("get_or_create_route_departure", {
+          p_route_id: resolvedRouteId,
+          p_travel_date: travelDate,
+          p_default_capacity: defaultCapacity ?? null,
+        });
+        departure = Array.isArray(depRows) ? depRows[0] : depRows;
+
+        if (depError) {
+          await releaseDedupeClaim();
+          logError("get_or_create_route_departure failed", { error: depError.message });
+          return jsonError("Booking could not be processed right now. Please try again.", 500);
+        }
       }
       if (!departure || departure.outcome !== "ready") {
         await releaseDedupeClaim();

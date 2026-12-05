@@ -1,5 +1,7 @@
 "use client";
 
+import SchedulePanel from "./_components/SchedulePanel";
+import LogoPanel, { type OperatorLogo } from "./_components/LogoPanel";
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { authFetch } from "@/lib/auth";
@@ -17,6 +19,7 @@ type OperatorMe = {
     id: string;
     legalName: string;
     displayName: string;
+    logo?: OperatorLogo;
     isIndividual: boolean;
     applicationStatus: string;
     status: string;
@@ -148,10 +151,12 @@ export default function OperatorDashboardPage() {
           </dl>
         </div>
 
+        {data.operator.logo && <LogoPanel initialLogo={data.operator.logo} isOwner={data.staffRole === "owner"} />}
         {(data.permissions.includes("manageVehicles") || data.permissions.includes("manageDrivers")) && <FleetPanel />}
         {data.permissions.includes("manageRoutes") && <TaxiPanel />}
         {data.permissions.includes("manageRoutes") && <CarHirePanel />}
         {data.permissions.includes("viewBookings") && <BookingsPanel />}
+        {data.permissions.includes("manageTrips") && <SchedulePanel />}
         {data.permissions.includes("viewBookings") && (
           <ManifestPanel
             canManageBoarding={data.permissions.includes("manageBoarding")}

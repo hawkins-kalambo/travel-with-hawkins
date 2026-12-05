@@ -1,5 +1,6 @@
 "use client";
 
+import OperatorMediaReview from "./OperatorMediaReview";
 import { useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth";
 import { daysUntilExpiry } from "@/lib/documentExpiry";
@@ -38,6 +39,7 @@ type Vehicle = {
   make: string | null;
   model: string | null;
   status: string;
+  display_name?: string | null;
 };
 
 type Driver = {
@@ -401,6 +403,8 @@ export default function AdminOperatorsPage() {
                     ))}
                   </div>
                 )}
+
+                <OperatorMediaReview key={operator.id} operatorId={operator.id} vehicles={vehicles} />
 
                 <h3 className="text-sm font-bold uppercase tracking-wide text-gray-500">Documents</h3>
                 {!documentsLoading && documents.length === 0 && <p className="text-sm text-gray-500">No documents uploaded yet.</p>}

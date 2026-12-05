@@ -215,3 +215,10 @@ test("POST rejects a car-hire booking when the listed vehicle is on hold for exp
   const body = await res.json();
   assert.equal(body.error, "The selected car hire listing is not currently available.");
 });
+
+test("POST rejects a malformed chosen-bus id before touching the database", async () => {
+  const res = await POST(makeRequest({ ...baseBody, departureId: "not-a-uuid" }));
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.equal(body.error, "Invalid trip selected.");
+});

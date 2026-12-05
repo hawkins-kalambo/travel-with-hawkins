@@ -4,6 +4,7 @@ import { jsonError } from "@/lib/apiResponse";
 import { requireOperatorUser } from "@/lib/operatorAuth";
 import { getOperatorRolePermissions } from "@/lib/operatorPermissions";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { signOperatorImages } from "@/lib/operatorMedia";
 
 export async function GET(request: NextRequest) {
   const response = NextResponse.next();
@@ -12,7 +13,7 @@ export async function GET(request: NextRequest) {
 
   const { data: operator, error: operatorError } = await supabaseAdmin
     .from("operators")
-    .select("id, legal_name, display_name, is_individual, application_status, status, paychangu_connect_status, created_at")
+    .select("id, legal_name, display_name, is_individual, application_status, status, paychangu_connect_status, created_at, logo_path, logo_pending_path, logo_status, logo_rejection_reason")
     .eq("id", auth.operatorId)
     .maybeSingle();
 
@@ -25,6 +26,10 @@ export async function GET(request: NextRequest) {
     .select("service_type, status")
     .eq("operator_id", auth.operatorId);
 
+  const logoUrls = await signOperatorImages(
+    [operator.logo_path, operator.logo_pending_path].filter((path): path is string => typeof path === "string")
+  );
+
   return NextResponse.json({
     success: true,
     operator: {
@@ -36,6 +41,12 @@ export async function GET(request: NextRequest) {
       status: operator.status,
       paychanguConnectStatus: operator.paychangu_connect_status,
       createdAt: operator.created_at,
+      logo: {
+        status: operator.logo_status,
+        url: operator.logo_path ? logoUrls.get(operator.logo_path) ?? null : null,
+        pendingUrl: operator.logo_pending_path ? logoUrls.get(operator.logo_pending_path) ?? null : null,
+        rejectionReason: operator.logo_rejection_reason,
+      },
     },
     serviceApprovals: serviceApprovals ?? [],
     staffRole: auth.staffRole,

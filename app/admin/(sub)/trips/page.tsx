@@ -6,6 +6,7 @@ import type { BookingRecord } from "@/lib/bookingTypes";
 import type { JourneyStatus } from "@/lib/bookingUtils";
 import { getAllowedJourneyTransitions } from "@/lib/bookingLifecycle";
 import { fetchAllUniversities, type ActiveUniversity } from "@/lib/universitiesClient";
+import { countReservedSeats } from "@/lib/seatAvailability";
 import PageHeader from "@/app/components/ui/PageHeader";
 import { LoadingState } from "@/app/components/ui/Spinner";
 import JourneyStatusBadge, { JOURNEY_STATUS_COLORS } from "@/app/components/ui/JourneyStatusBadge";
@@ -23,6 +24,8 @@ export default function AdminTripsPage() {
   const [search, setSearch] = useState("");
   const [universityFilter, setUniversityFilter] = useState("all");
   const [statusUpdating, setStatusUpdating] = useState<string | null>(null);
+  // E8: real per-departure capacity, keyed by departure id.
+  const [departureCapacity, setDepartureCapacity] = useState<Record<string, number>>({});
 
   const refreshBookings = async () => {
     try {
@@ -77,6 +80,40 @@ export default function AdminTripsPage() {
     }, 15000);
     return () => window.clearInterval(intervalId);
   }, []);
+
+  // E8: load the real capacity of every departure the visible bookings
+  // belong to. Trips without a departure (free-text/legacy bookings) keep
+  // using the global max-seats setting.
+  const departureIdsKey = useMemo(
+    () =>
+      Array.from(new Set(bookings.map((b) => b.departureId).filter((id): id is string => Boolean(id))))
+        .sort()
+        .join(","),
+    [bookings]
+  );
+
+  useEffect(() => {
+    if (!departureIdsKey) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await authFetch(`/api/admin/departures?ids=${encodeURIComponent(departureIdsKey)}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { departures?: { id: string; capacity: number }[] };
+        if (cancelled) return;
+        const next: Record<string, number> = {};
+        for (const dep of data.departures ?? []) {
+          if (Number(dep.capacity) > 0) next[dep.id] = Number(dep.capacity);
+        }
+        setDepartureCapacity(next);
+      } catch (error) {
+        console.error("Failed to load departure capacity:", error);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [departureIdsKey]);
 
   const universityById = useMemo(() => {
     const map = new Map<string, ActiveUniversity>();
@@ -188,8 +225,12 @@ export default function AdminTripsPage() {
             const status = passengers[0]?.status || "Pending";
             const universityId = passengers[0]?.universityId;
             const campusName = universityId ? universityById.get(universityId)?.name : undefined;
-            const totalSeats = passengers.reduce((s, p) => s + (p.seats || 1), 0);
-            const capacity = parseInt(maxSeats) || 15;
+            // Seats actually held: cancelled, expired and lapsed unpaid holds
+            // don't count (same rule as the booking RPC).
+            const totalSeats = countReservedSeats(passengers);
+            const tripDepartureId = passengers.find((p) => p.departureId)?.departureId;
+            const realCapacity = tripDepartureId ? departureCapacity[tripDepartureId] : undefined;
+            const capacity = realCapacity ?? (parseInt(maxSeats) || 15);
             const fillPercent = Math.min(100, Math.round((totalSeats / capacity) * 100));
             const isUpdating = statusUpdating === tripId;
 
@@ -213,6 +254,7 @@ export default function AdminTripsPage() {
                     <span>Seats</span>
                     <span className="font-semibold">
                       {totalSeats} / {capacity}
+                      {realCapacity === undefined ? " (default)" : ""}
                     </span>
                   </div>
                   <div className="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
@@ -223,7 +265,9 @@ export default function AdminTripsPage() {
                       style={{ width: `${fillPercent}%` }}
                     />
                   </div>
-                  <p className="text-[10px] text-slate-400 mt-1">{fillPercent}% filled</p>
+                  <p className="text-[10px] text-slate-400 mt-1">
+                    {fillPercent}% filled · {Math.max(0, capacity - totalSeats)} seat{capacity - totalSeats === 1 ? "" : "s"} left
+                  </p>
                 </div>
 
                 <p className="text-xs text-slate-500 mb-3">
