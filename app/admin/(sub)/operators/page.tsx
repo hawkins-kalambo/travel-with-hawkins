@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth";
+import { daysUntilExpiry } from "@/lib/documentExpiry";
 import Badge from "@/app/components/ui/Badge";
 import { operatorApplicationStatusTone, operatorDocumentStatusTone } from "@/lib/statusTones";
 
@@ -24,6 +25,7 @@ type OperatorDocument = {
   subjectType: string;
   documentType: string;
   status: string;
+  expiresAt: string | null;
   rejectionReason: string | null;
   signedUrl: string | null;
   createdAt: string;
@@ -70,7 +72,11 @@ const VEHICLE_ADMIN_ACTIONS: Record<string, { label: string; next: string }[]> =
   ],
   active: [{ label: "Suspend", next: "suspended" }],
   maintenance: [{ label: "Suspend", next: "suspended" }],
-  expired_documents: [{ label: "Suspend", next: "suspended" }],
+  // E5: reactivate once a valid replacement document has been verified.
+  expired_documents: [
+    { label: "Reactivate", next: "active" },
+    { label: "Suspend", next: "suspended" },
+  ],
   suspended: [{ label: "Reinstate", next: "active" }],
 };
 
@@ -99,6 +105,11 @@ const DRIVER_ADMIN_ACTIONS: Record<string, { label: string; next: string }[]> = 
   ],
   verified: [{ label: "Suspend", next: "suspended" }],
   inactive: [{ label: "Suspend", next: "suspended" }],
+  // E5: reactivate once a valid replacement licence has been verified.
+  expired_licence: [
+    { label: "Reactivate", next: "verified" },
+    { label: "Suspend", next: "suspended" },
+  ],
   suspended: [{ label: "Reinstate", next: "verified" }],
 };
 
@@ -402,6 +413,22 @@ export default function AdminOperatorsPage() {
                           <a href={doc.signedUrl} target="_blank" rel="noreferrer" className="text-xs text-primary-600 underline">
                             View document
                           </a>
+                        )}
+                        {doc.expiresAt && doc.status !== "replaced" && (
+                          <p
+                            className={`text-xs ${
+                              (daysUntilExpiry(doc.expiresAt) ?? 99) < 0
+                                ? "text-red-600"
+                                : (daysUntilExpiry(doc.expiresAt) ?? 99) <= 30
+                                  ? "text-orange-600"
+                                  : "text-gray-500"
+                            }`}
+                          >
+                            {(daysUntilExpiry(doc.expiresAt) ?? 0) < 0 ? "Expired" : "Expires"} {doc.expiresAt.slice(0, 10)}
+                            {(daysUntilExpiry(doc.expiresAt) ?? 99) >= 0 && (daysUntilExpiry(doc.expiresAt) ?? 99) <= 30
+                              ? ` · in ${daysUntilExpiry(doc.expiresAt)} day(s)`
+                              : ""}
+                          </p>
                         )}
                         {doc.rejectionReason && <p className="text-xs text-red-600">{doc.rejectionReason}</p>}
                       </div>

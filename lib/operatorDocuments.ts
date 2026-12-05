@@ -24,6 +24,9 @@ export type UploadDocumentInput = {
   subjectId: string;
   documentType: string;
   base64: string;
+  // E4/D6: end-of-day timestamp from parseExpiryDateInput(), or null when
+  // the document never expires.
+  expiresAt?: string | null;
 };
 
 export type UploadDocumentResult =
@@ -84,6 +87,7 @@ export async function uploadOperatorDocument(input: UploadDocumentInput): Promis
       document_type: documentType,
       file_path: path,
       status: "pending",
+      expires_at: input.expiresAt ?? null,
     })
     .select("id")
     .single();

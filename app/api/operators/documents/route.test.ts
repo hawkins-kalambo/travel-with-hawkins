@@ -7,6 +7,7 @@ import test, { mock } from "node:test";
 
 let authResult: unknown;
 let fromImpl: (table: string) => unknown = () => ({});
+let uploadInputs: Record<string, unknown>[] = [];
 
 mock.module("@/lib/operatorAuth", {
   exports: {
@@ -16,7 +17,10 @@ mock.module("@/lib/operatorAuth", {
 
 mock.module("@/lib/operatorDocuments", {
   exports: {
-    uploadOperatorDocument: async () => ({ success: true, documentId: "doc-1" }),
+    uploadOperatorDocument: async (input: Record<string, unknown>) => {
+      uploadInputs.push(input);
+      return { success: true, documentId: "doc-1" };
+    },
   },
 });
 
@@ -96,4 +100,37 @@ test("POST returns 403 when subjectId (operator) is a different operator's own i
     makePostRequest({ subjectType: "operator", subjectId: "operator-B", documentType: "insurance", file: "data:application/pdf;base64,AAAA" })
   );
   assert.equal(res.status, 403);
+});
+
+// E4/D6: expiry date capture on upload.
+const ownerOfA = { authorized: true, operatorId: "operator-A", staffRole: "owner", user: { id: "u-1" } };
+const validFile = "data:application/pdf;base64,JVBERi0=";
+
+test("POST rejects an expiry date in the past without uploading", async () => {
+  authResult = ownerOfA;
+  uploadInputs = [];
+  const res = await POST(
+    makePostRequest({ subjectType: "operator", subjectId: "operator-A", documentType: "insurance", file: validFile, expiresAt: "2020-01-01" })
+  );
+  assert.equal(res.status, 400);
+  assert.equal(uploadInputs.length, 0);
+});
+
+test("POST stores a valid expiry date as the end of that day, Malawi time", async () => {
+  authResult = ownerOfA;
+  uploadInputs = [];
+  const res = await POST(
+    makePostRequest({ subjectType: "operator", subjectId: "operator-A", documentType: "insurance", file: validFile, expiresAt: "2099-01-01".replace("2099", String(new Date().getFullYear() + 1)) })
+  );
+  assert.equal(res.status, 200);
+  assert.equal(uploadInputs.length, 1);
+  assert.match(String(uploadInputs[0].expiresAt), /T23:59:59\+02:00$/);
+});
+
+test("POST without an expiry date stores none (document never expires)", async () => {
+  authResult = ownerOfA;
+  uploadInputs = [];
+  const res = await POST(makePostRequest({ subjectType: "operator", subjectId: "operator-A", documentType: "business_registration", file: validFile }));
+  assert.equal(res.status, 200);
+  assert.equal(uploadInputs[0].expiresAt, null);
 });

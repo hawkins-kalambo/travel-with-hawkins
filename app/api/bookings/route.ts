@@ -258,7 +258,7 @@ export async function POST(req: Request) {
 
       const { data: listingRow, error: listingError } = await supabase
         .from("car_hire_listings")
-        .select("id, daily_rate, status, operator_id, operator:operators(status), vehicle:vehicles(registration_number, make, model)")
+        .select("id, daily_rate, status, operator_id, operator:operators(status), vehicle:vehicles(registration_number, make, model, status)")
         .eq("id", requestedCarHireListingId)
         .maybeSingle();
 
@@ -269,7 +269,10 @@ export async function POST(req: Request) {
       if (!listingRow) return jsonError("The selected car hire listing no longer exists.", 400);
 
       const listingOperator = listingRow.operator as unknown as { status?: string } | null;
-      if (listingRow.status !== "active" || listingOperator?.status !== "active") {
+      // E5: the vehicle itself must also be active — a car put on hold for
+      // expired documents (or suspended/in maintenance) can't be hired.
+      const listingVehicle = listingRow.vehicle as unknown as { status?: string } | null;
+      if (listingRow.status !== "active" || listingOperator?.status !== "active" || listingVehicle?.status !== "active") {
         return jsonError("The selected car hire listing is not currently available.", 400);
       }
 

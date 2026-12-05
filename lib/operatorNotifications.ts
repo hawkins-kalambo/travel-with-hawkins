@@ -62,3 +62,82 @@ export async function notifyOperatorOfIncident(operatorId: string, incident: { c
     logError("Failed to send operator incident notification", { operatorId, caseNumber: incident.case_number, error: error instanceof Error ? error.message : String(error) });
   }
 }
+
+export type DocumentExpiryNotice = {
+  documentType: string;
+  subjectType: string;
+  subjectLabel: string;
+  expiresAt: string;
+  state: "expiring" | "expired";
+};
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[character] ?? character);
+}
+
+function describeNotice(notice: DocumentExpiryNotice): string {
+  const date = notice.expiresAt.slice(0, 10);
+  const what = `${notice.documentType.replace(/_/g, " ")} (${notice.subjectLabel})`;
+  return notice.state === "expired"
+    ? `<li><b>EXPIRED</b> on ${escapeHtml(date)}: ${escapeHtml(what)}</li>`
+    : `<li>Expires on <b>${escapeHtml(date)}</b>: ${escapeHtml(what)}</li>`;
+}
+
+// E4: tells an operator which of their documents are about to expire or
+// have expired (sent once per state change by the daily document-expiry
+// cron, never repeated daily). Best-effort, like the other notifications.
+export async function notifyOperatorOfDocumentExpiry(operatorId: string, notices: DocumentExpiryNotice[]): Promise<void> {
+  if (!notices.length) return;
+  const operator = await loadOperatorContact(operatorId);
+  if (!operator?.contact_email) return;
+
+  const anyExpired = notices.some((notice) => notice.state === "expired");
+  try {
+    await sendEmail({
+      to: operator.contact_email,
+      subject: anyExpired
+        ? "Action needed: some of your documents have expired"
+        : "Reminder: some of your documents expire soon",
+      html: `
+        <div style="font-family: Arial; padding: 20px; line-height: 1.6;">
+          <h2 style="color:#1a0f00;">Document expiry ${anyExpired ? "notice" : "reminder"}</h2>
+          <p>Hello <b>${escapeHtml(operator.display_name)}</b>,</p>
+          <ul>${notices.map(describeNotice).join("")}</ul>
+          ${anyExpired ? "<p>A vehicle or driver with an expired document is put on hold until a valid replacement is uploaded and checked by Travel With Hawkins.</p>" : ""}
+          <p>Please upload the renewed document from your operator dashboard.</p>
+        </div>
+      `,
+    });
+  } catch (error) {
+    logError("Failed to send document-expiry notification", { operatorId, error: error instanceof Error ? error.message : String(error) });
+  }
+}
+
+// E4: daily summary for the Hawkins team of every document that changed
+// state, including business-level documents (which never auto-pause the
+// operator — an admin decides).
+export async function notifyAdminOfDocumentExpiry(
+  summary: { operatorName: string; notices: DocumentExpiryNotice[] }[],
+  holds: { vehicles: number; drivers: number }
+): Promise<void> {
+  const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL;
+  if (!adminEmail || !summary.length) return;
+  try {
+    await sendEmail({
+      to: adminEmail,
+      subject: `Operator documents: ${summary.reduce((n, s) => n + s.notices.length, 0)} expiring or expired`,
+      html: `
+        <div style="font-family: Arial; padding: 20px; line-height: 1.6;">
+          <h2 style="color:#0f3f78;">Operator document expiry summary</h2>
+          <p>Put on hold today: <b>${holds.vehicles}</b> vehicle(s), <b>${holds.drivers}</b> driver(s).</p>
+          ${summary
+            .map((entry) => `<h3>${escapeHtml(entry.operatorName)}</h3><ul>${entry.notices.map(describeNotice).join("")}</ul>`)
+            .join("")}
+          <p>Expired business-level documents do not pause the operator automatically — review them in the admin Operators page.</p>
+        </div>
+      `,
+    });
+  } catch (error) {
+    logError("Failed to send admin document-expiry summary", { error: error instanceof Error ? error.message : String(error) });
+  }
+}

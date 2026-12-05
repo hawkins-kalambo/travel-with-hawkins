@@ -17,6 +17,7 @@ mock.module("@/lib/featureFlags", {
 
 type RouteRow = Record<string, unknown> | null;
 let routesRow: RouteRow = null;
+let carHireListingRow: RouteRow = null;
 
 // settings is the only table read before the branch dispatch (see
 // app/api/bookings/route.ts's unconditional `.from("settings")...` call
@@ -44,6 +45,14 @@ function makeRoutesBuilder() {
 function fromImpl(table: string): unknown {
   if (table === "settings") return makeSettingsBuilder();
   if (table === "routes" && routesRow) return makeRoutesBuilder();
+  if (table === "car_hire_listings" && carHireListingRow) {
+    const builder = {
+      select: () => builder,
+      eq: () => builder,
+      maybeSingle: async () => ({ data: carHireListingRow, error: null }),
+    };
+    return builder;
+  }
   throw new Error(`unexpected table access in this test: ${table}`);
 }
 
@@ -81,6 +90,7 @@ const baseBody = {
 test.beforeEach(() => {
   flagState = {};
   routesRow = null;
+  carHireListingRow = null;
 });
 
 test("POST rejects a car-hire booking with the customer-safe message when car_hire_enabled is off, before touching the database", async () => {
@@ -177,4 +187,31 @@ test("POST rejects a university-anchored route booking when the owning operator 
   const body = await res.json();
   assert.equal(res.status, 400);
   assert.equal(body.error, "The selected route is not currently available.");
+});
+
+// E5: a car whose own status isn't active (e.g. put on hold for expired
+// documents by the document-expiry cron) can't be hired, even when the
+// listing and operator are both active.
+test("POST rejects a car-hire booking when the listed vehicle is on hold for expired documents", async () => {
+  flagState = { car_hire_enabled: true };
+  carHireListingRow = {
+    id: "listing-1",
+    daily_rate: 50000,
+    status: "active",
+    operator_id: "op-A",
+    operator: { status: "active" },
+    vehicle: { registration_number: "MZ 1234", make: "Toyota", model: "Hiace", status: "expired_documents" },
+  };
+  const nextYear = new Date().getUTCFullYear() + 1;
+  const res = await POST(
+    makeRequest({
+      ...baseBody,
+      travelDate: `${nextYear}-03-01`,
+      rentalEndDate: `${nextYear}-03-03`,
+      carHireListingId: "listing-1",
+    })
+  );
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.equal(body.error, "The selected car hire listing is not currently available.");
 });

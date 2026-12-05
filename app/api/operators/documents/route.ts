@@ -4,6 +4,7 @@ import { jsonError } from "@/lib/apiResponse";
 import { requireOperatorUser } from "@/lib/operatorAuth";
 import { uploadOperatorDocument, type DocumentSubjectType } from "@/lib/operatorDocuments";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { parseExpiryDateInput } from "@/lib/documentExpiry";
 
 const SUBJECT_TYPES: DocumentSubjectType[] = ["operator", "vehicle", "driver"];
 
@@ -35,6 +36,9 @@ export async function POST(request: NextRequest) {
   if (!documentType) return jsonError("documentType is required", 400);
   if (!base64) return jsonError("file is required", 400);
 
+  const expiry = parseExpiryDateInput(body.expiresAt);
+  if (!expiry.ok) return jsonError(expiry.error, 400);
+
   const belongs = await subjectBelongsToOperator(auth.operatorId, subjectType, subjectId);
   if (!belongs) return jsonError("subjectId does not belong to your operator", 403);
 
@@ -44,6 +48,7 @@ export async function POST(request: NextRequest) {
     subjectId,
     documentType,
     base64,
+    expiresAt: expiry.expiresAt,
   });
 
   if (!result.success) return jsonError(result.error, 400);

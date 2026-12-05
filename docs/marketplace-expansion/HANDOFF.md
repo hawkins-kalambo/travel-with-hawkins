@@ -1,4 +1,4 @@
-# Phase 3 handoff — where we are (5 Dec 2026, after D17 cancellations)
+# Phase 3 handoff — where we are (5 Dec 2026, after document-expiry slice)
 
 Read this first when continuing Phase 3 in a new session (e.g. Claude in the cloud).
 The detailed source of truth is [phase3-gap-and-continuation-plan.md](phase3-gap-and-continuation-plan.md);
@@ -39,8 +39,9 @@ its completion records at the bottom describe every finished slice. This file on
 | Step 3, slice 2 (D15) | Passenger manifest: `GET /api/operators/manifest?departureId=`, `ManifestPanel.tsx` with Print and Export CSV, 404 when the departure belongs to another operator, `seatsFilled` excludes Cancelled and Expired bookings | Pushed 5 Dec 2026 (commit `7c5c463`) |
 | Step 3, slice 3 (D16) | Operator boarding actions: `PATCH /api/operators/manifest` sets Boarding / Departed / Arrived for a whole departure, new `manageBoarding` permission (owner, manager, dispatcher), reuses `canTransitionJourneyStatus`, all-or-nothing (409 with blockers), one `audit_logs` row per booking, "Mark …" buttons in `ManifestPanel` | **Pushed 5 Dec 2026** |
 | Step 3, slice 4 (D17, partial) | Operator cancellations: `POST /api/operators/bookings/cancel` (one booking or a whole departure), new `cancelBookings` permission (owner, manager), reason sent to customer, no customer fee, paid bookings flagged for a **manual full refund by Hawkins** (audit + admin email, no money moved), commissions reversed via shared `lib/bookingCancellation.ts`. Operator rescheduling/changes deliberately **not** built | **Pushed 5 Dec 2026** |
+| Step 3, slice 5 (E4/E5/D6) | Document-expiry: optional expiry date on upload, daily cron `/api/cron/document-expiry` (`expiring` at 30 days → `expired` → vehicle/driver put on hold; newer valid copy → `replaced`), emails to operator and admin, countdowns in both UIs, admin "Reactivate" buttons, car-hire bookings now require an `active` vehicle | **Pushed 5 Dec 2026** |
 
-After D17: **249 tests passing**. After D16: typecheck and lint clean (2 old lint errors in the admin feature-flags and incidents pages were fixed in their own commit), build clean, **236 tests passing**. The cloud session only had Node 22, so tests were counted on a throwaway copy using Node 22's mock option name; re-run `npm test` on Node 24 to confirm.
+After E4/E5/D6: **269 tests passing**. After D17: 249. After D16: typecheck and lint clean (2 old lint errors in the admin feature-flags and incidents pages were fixed in their own commit), build clean, **236 tests passing**. The cloud session only had Node 22, so tests were counted on a throwaway copy using Node 22's mock option name; re-run `npm test` on Node 24 to confirm.
 
 ## Production database: Phase 3 schema applied 5 Dec 2026 (partly)
 
@@ -66,6 +67,7 @@ Verified afterwards:
 
 Category D (operator platform) has **8 of 24 requirements not implemented**. In suggested order:
 
+0. **Next agreed step: the staging ↔ main merge** (user chose "document expiry, then merge" on 5 Dec 2026). Reconcile the two `create_capacity_checked_booking` versions and the route destination fields, apply the rest of `2026_08_19`, re-run the `bookings.operator_id` backfill, and open a PR into `main` for the user to review.
 1. ~~D16 Boarding and journey-status actions~~ — done (Step 3 slice 3). Open follow-ups: should drivers get `manageBoarding` plus manifest access, and is per-passenger boarding needed?
 2. ~~D17 cancellations~~ — done (Step 3 slice 4) with the rules recorded in the plan doc. Still open: operator **changes/rescheduling** and operator penalties — ask the user before building either.
 3. **D9 Departures and schedules, and D10 seat inventory and stop-sell.** D10 needs a per-date pause on `route_departures`.
@@ -73,7 +75,7 @@ Category D (operator platform) has **8 of 24 requirements not implemented**. In 
 5. **D18 Messaging with customers and support, and D22 analytics.**
 
 Other open items:
-- **E4/E5 and D6:** warnings before documents expire (rated medium-high risk). `operator_documents.expires_at` exists, but nothing sets it on upload and nothing checks it.
+- ~~E4/E5 and D6~~ — done (Step 3 slice 5). Follow-ups: an admin way to set expiry dates on documents uploaded before 5 Dec, and possibly requiring an expiry date for certain document types (insurance, licences).
 - **E8:** admins see the real seats left on each departure. Today the admin trips page uses the global `settings.max_seats`.
 - **B6:** customers see seats left before they book.
 - **H4:** departure reminders. The `notify_trip_reminder` preference exists, but nothing sends reminders.
