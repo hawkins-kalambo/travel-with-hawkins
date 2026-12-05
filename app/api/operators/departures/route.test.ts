@@ -10,7 +10,6 @@ let sameTimeTrips: Record<string, unknown>[] = [];
 let clash: Record<string, unknown>[] = [];
 let insertError: { code?: string } | null = null;
 let inserted: { table: string; row: Record<string, unknown> }[] = [];
-let deletedDepartures = 0;
 
 mock.module("@/lib/operatorAuth", { exports: { requireOperatorUser: async () => authResult } });
 
@@ -35,7 +34,6 @@ function builder(table: string) {
     },
     delete: () => {
       mode = "delete";
-      deletedDepartures += 1;
       return b;
     },
     single: async () =>
@@ -70,7 +68,6 @@ test.beforeEach(() => {
   clash = [];
   insertError = null;
   inserted = [];
-  deletedDepartures = 0;
 });
 
 test("401/403 from auth", async () => {
