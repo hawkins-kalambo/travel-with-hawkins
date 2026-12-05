@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
   const [{ data: vehicles, error: vehiclesError }, { data: drivers, error: driversError }] = await Promise.all([
     supabaseAdmin
       .from("vehicles")
-      .select("id, service_type, registration_number, make, model, capacity, status, created_at")
+      .select("id, service_type, registration_number, make, model, capacity, status, display_name, features, created_at")
       .eq("operator_id", operatorId)
       .order("created_at", { ascending: false }),
     supabaseAdmin

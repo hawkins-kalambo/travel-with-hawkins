@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth";
+import VehicleMediaEditor, { type VehiclePhoto } from "./VehicleMediaEditor";
 
 type Vehicle = {
   id: string;
@@ -11,6 +12,9 @@ type Vehicle = {
   model: string | null;
   capacity: number | null;
   status: string;
+  display_name: string | null;
+  features: string[] | null;
+  photos?: VehiclePhoto[];
 };
 
 type Driver = {
@@ -55,6 +59,7 @@ export default function FleetPanel() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [openVehicleId, setOpenVehicleId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const [vehicleForm, setVehicleForm] = useState({ serviceType: "intercity", registrationNumber: "", make: "", model: "", capacity: "" });
@@ -207,16 +212,28 @@ export default function FleetPanel() {
                 <p className="text-sm font-semibold text-slate-900">
                   {vehicle.registration_number} {vehicle.make && `· ${vehicle.make} ${vehicle.model ?? ""}`}
                 </p>
-                <p className="text-xs capitalize text-slate-500">{vehicle.service_type.replace("_", " ")}{vehicle.capacity ? ` · ${vehicle.capacity} seats` : ""}</p>
+                <p className="text-xs capitalize text-slate-500">
+                  {vehicle.display_name ? `${vehicle.display_name} · ` : ""}
+                  {vehicle.service_type.replace("_", " ")}
+                  {vehicle.capacity ? ` · ${vehicle.capacity} seats` : ""}
+                  {vehicle.photos?.length ? ` · ${vehicle.photos.length} photo${vehicle.photos.length === 1 ? "" : "s"}` : ""}
+                </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <StatusPill status={vehicle.status} />
+                <button
+                  onClick={() => setOpenVehicleId(openVehicleId === vehicle.id ? null : vehicle.id)}
+                  className="btn-secondary px-3 py-1 text-xs"
+                >
+                  {openVehicleId === vehicle.id ? "Close" : "Details & photos"}
+                </button>
                 {(VEHICLE_OPERATOR_ACTIONS[vehicle.status] ?? []).map((action) => (
                   <button key={action.label} onClick={() => changeVehicleStatus(vehicle.id, action.next)} className="btn-secondary px-3 py-1 text-xs">
                     {action.label}
                   </button>
                 ))}
               </div>
+              {openVehicleId === vehicle.id && <VehicleMediaEditor key={vehicle.id} vehicle={vehicle} onChanged={load} />}
             </div>
           ))}
         </div>

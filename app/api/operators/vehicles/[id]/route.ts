@@ -4,6 +4,7 @@ import { jsonError } from "@/lib/apiResponse";
 import { requireOperatorUser } from "@/lib/operatorAuth";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { canOperatorTransitionVehicle, parseVehicleStatus } from "@/lib/fleetLifecycle";
+import { parseVehicleFeatures } from "@/lib/vehicleFeatures";
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const response = NextResponse.next();
@@ -27,6 +28,12 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (typeof body.make === "string") updatePayload.make = body.make.trim();
   if (typeof body.model === "string") updatePayload.model = body.model.trim();
   if (typeof body.capacity === "number" && Number.isInteger(body.capacity) && body.capacity > 0) updatePayload.capacity = body.capacity;
+  if (typeof body.displayName === "string") updatePayload.display_name = body.displayName.trim().slice(0, 60) || null;
+  if (body.features !== undefined) {
+    const features = parseVehicleFeatures(body.features);
+    if (features === null) return jsonError("features must be a list", 400);
+    updatePayload.features = features;
+  }
 
   if (body.status !== undefined) {
     const currentStatus = parseVehicleStatus(existing.status);
