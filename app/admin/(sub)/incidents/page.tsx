@@ -97,8 +97,11 @@ export default function IncidentsPage() {
   };
 
   useEffect(() => {
-    void loadIncidents();
-    void loadOperators();
+    const timeoutId = window.setTimeout(() => {
+      void loadIncidents();
+      void loadOperators();
+    }, 0);
+    return () => window.clearTimeout(timeoutId);
   }, []);
 
   const createIncident = async () => {

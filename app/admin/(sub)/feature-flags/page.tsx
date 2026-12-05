@@ -55,7 +55,10 @@ export default function FeatureFlagsPage() {
   };
 
   useEffect(() => {
-    void loadFlags();
+    const timeoutId = window.setTimeout(() => {
+      void loadFlags();
+    }, 0);
+    return () => window.clearTimeout(timeoutId);
   }, []);
 
   const toggleFlag = async (flag: FeatureFlag) => {
