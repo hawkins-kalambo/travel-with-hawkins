@@ -94,6 +94,9 @@ export type StructuredRoute = {
   university?: { id: string; name: string; short_code: string; status: string } | null;
   pickupPoint?: { id: string; label: string; status: string } | null;
   districtPickupPoint?: { id: string; district: string; label: string; status: string } | null;
+  // Who runs the route (2026_12_07_routes_per_operator.sql: every route has one).
+  operator_id?: string | null;
+  operator?: { id: string; display_name: string; status: string } | null;
 };
 
 export async function loadDistrictPickupPoints(): Promise<DistrictPickupPoint[]> {

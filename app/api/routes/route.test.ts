@@ -16,6 +16,8 @@ let campusPointRows: Record<string, unknown>[];
 let campusPointRow: Record<string, unknown> | null;
 let currentRouteRow: Record<string, unknown> | null;
 let insertError: { code?: string; message?: string } | null;
+let operatorRow: Record<string, unknown> | null;
+let insertedRows: Record<string, unknown>[];
 
 mock.module("@/lib/universityAdminAuth", {
   exports: {
@@ -30,6 +32,7 @@ function selectResult(table: string) {
   if (table === "district_pickup_points") return { data: districtPointRow, error: null };
   if (table === "university_pickup_points") return { data: campusPointRow, error: null };
   if (table === "routes") return { data: currentRouteRow, error: null };
+  if (table === "operators") return { data: operatorRow, error: null };
   return { data: null, error: null };
 }
 
@@ -43,6 +46,7 @@ function builder(table: string) {
     maybeSingle() { return Promise.resolve(selectResult(table)); },
     insert(rows: Record<string, unknown>[]) {
       inserted = rows[0];
+      insertedRows.push(rows[0]);
       return {
         select() { return this; },
         single() {
@@ -92,6 +96,8 @@ beforeEach(() => {
   inserted = null;
   updatePayload = null;
   insertError = null;
+  operatorRow = { id: "op-twh", status: "active" };
+  insertedRows = [];
   districtPointRow = { id: "dp-1", university_id: "uni-1", district: "Lilongwe", status: "active" };
   campusPointRows = [{ id: "cp-1" }];
   campusPointRow = { university_id: "uni-1" };
@@ -145,6 +151,56 @@ test("POST general route: a duplicate corridor is a 409", async () => {
   assert.equal(res.status, 409);
 });
 
+test("POST general route: stamps the operator (in-house operator by default)", async () => {
+  const res = await POST(postReq({ routeType: "general", originDistrict: "Lilongwe", destinationDistrict: "Blantyre", fare: 18000 }));
+  assert.equal(res.status, 200);
+  assert.equal(inserted?.operator_id, "op-twh");
+});
+
+test("POST general route: uses the chosen operator and rejects a closed one", async () => {
+  operatorRow = { id: "op-sososo", status: "active" };
+  await POST(postReq({ routeType: "general", originDistrict: "Lilongwe", destinationDistrict: "Blantyre", fare: 18000, operatorId: "op-sososo" }));
+  assert.equal(inserted?.operator_id, "op-sososo");
+
+  operatorRow = { id: "op-gone", status: "closed" };
+  inserted = null;
+  const res = await POST(postReq({ routeType: "general", originDistrict: "Lilongwe", destinationDistrict: "Blantyre", fare: 1, operatorId: "op-gone" }));
+  assert.equal(res.status, 400);
+  assert.equal(inserted, null);
+
+  operatorRow = null;
+  const missing = await POST(postReq({ routeType: "general", originDistrict: "Lilongwe", destinationDistrict: "Blantyre", fare: 1, operatorId: "nope" }));
+  assert.equal(missing.status, 400);
+});
+
+test("POST general route: addReturn also creates the reverse trip, not marked popular", async () => {
+  const res = await POST(postReq({
+    routeType: "general", originDistrict: "Lilongwe", destinationDistrict: "Blantyre", fare: 18000,
+    isPopular: true, popularOrder: 2, addReturn: true,
+  }));
+  const body = await res.json();
+  assert.equal(res.status, 200);
+  assert.equal(insertedRows.length, 2);
+  assert.equal(insertedRows[1].origin_district, "Blantyre");
+  assert.equal(insertedRows[1].destination_district, "Lilongwe");
+  assert.equal(insertedRows[1].fare, 18000);
+  assert.equal(insertedRows[1].operator_id, "op-twh");
+  assert.equal(insertedRows[1].is_popular, false);
+  assert.ok(body.returnRoute);
+});
+
+test("PATCH: only a global admin can change a route's operator", async () => {
+  operatorRow = { id: "op-sososo", status: "active" };
+  await PATCH(patchReq({ id: "route-1", operatorId: "op-sososo" }));
+  assert.equal(updatePayload?.operator_id, "op-sososo");
+
+  authResult = SCOPED;
+  updatePayload = null;
+  const res = await PATCH(patchReq({ id: "route-1", operatorId: "op-sososo" }));
+  assert.equal(res.status, 403);
+  assert.equal(updatePayload, null);
+});
+
 // --- student routes still work ---
 
 test("POST student route: still validates and inserts, now stamping route_type student + popular flags", async () => {
@@ -158,6 +214,7 @@ test("POST student route: still validates and inserts, now stamping route_type s
   assert.equal(inserted?.direction, "to_university");
   assert.equal(inserted?.is_popular, true);
   assert.equal(inserted?.popular_order, 2);
+  assert.equal(inserted?.operator_id, "op-twh", "student routes get the in-house operator");
 });
 
 test("POST student route: a mismatched district pickup point is a 400", async () => {

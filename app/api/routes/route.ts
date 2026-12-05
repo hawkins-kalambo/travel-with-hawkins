@@ -7,7 +7,23 @@ import { isJourneyDirection } from "@/lib/journeyDirection";
 import { canAccessUniversity, requireUniversityOperationsUser } from "@/lib/universityAdminAuth";
 import { jsonError } from "@/lib/apiResponse";
 
-const ROUTE_SELECT = "*, university:universities(id, name, short_code, status), pickupPoint:university_pickup_points(id, label, status), districtPickupPoint:district_pickup_points(id, district, label, status)";
+const ROUTE_SELECT = "*, university:universities(id, name, short_code, status), pickupPoint:university_pickup_points(id, label, status), districtPickupPoint:district_pickup_points(id, district, label, status), operator:operators(id, display_name, status)";
+
+// Who runs a route. An explicit operatorId must be a real operator that isn't
+// closed; with none given, the route belongs to the in-house operator (same
+// fallback as lib/defaultOperator.ts). Every route has an operator — without
+// one, operators can't schedule buses on it and the website hides its buses.
+async function resolveRouteOperator(rawOperatorId: unknown): Promise<{ id: string } | { error: string; status: number }> {
+  const operatorId = typeof rawOperatorId === "string" ? rawOperatorId.trim() : "";
+  const query = supabaseAdmin.from("operators").select("id, status");
+  const { data, error } = operatorId
+    ? await query.eq("id", operatorId).maybeSingle()
+    : await query.eq("display_name", "Travel With Hawkins").maybeSingle();
+  if (error) throw error;
+  if (!data) return operatorId ? { error: "Choose a valid operator", status: 400 } : { error: "Choose the operator that runs this route", status: 400 };
+  if (data.status === "closed") return { error: "That operator is closed and can't run routes", status: 400 };
+  return { id: String(data.id) };
+}
 
 function isRouteType(value: unknown): value is "student" | "general" | "both" {
   return value === "student" || value === "general" || value === "both";
@@ -21,6 +37,7 @@ function toBoolean(value: unknown): boolean | undefined {
 }
 
 function isGeneralLegConflict(error: { code?: string; message?: string } | null | undefined) {
+  // Matches both the old idx_routes_general_leg and idx_routes_general_leg_operator.
   return error?.code === "23505" && Boolean(error.message?.includes("idx_routes_general_leg"));
 }
 
@@ -109,10 +126,13 @@ export async function GET(req: NextRequest) {
           const relations = route as unknown as {
             route_type?: string;
             direction?: string;
+            operator?: { status?: string } | null;
             university?: { status?: string } | null;
             pickupPoint?: { status?: string } | null;
             districtPickupPoint?: { status?: string } | null;
           };
+          // A paused, suspended or closed operator's routes aren't offered.
+          if (relations.operator && relations.operator.status !== "active") return false;
           // General routes have no university and may have no pickup points —
           // only an attached point that is inactive should hide them.
           if (relations.route_type === "general" || relations.direction === "general") {
@@ -169,41 +189,62 @@ export async function POST(req: NextRequest) {
       if (destinationDistrict === originDistrict) {
         return jsonError("origin and destination districts must be different", 400);
       }
+      const operator = await resolveRouteOperator(body.operatorId ?? body.operator_id);
+      if ("error" in operator) return jsonError(operator.error, operator.status);
+
+      const generalRow = (from: string, to: string) => ({
+        origin_district: from,
+        destination_district: to,
+        university_id: null,
+        pickup_point_id: null,
+        district_pickup_point_id: null,
+        route_type: "general",
+        direction: "general",
+        operator_id: operator.id,
+        fare,
+        status,
+        estimated_travel_time: estimatedTravelTime,
+        capacity,
+        commission_amount: commissionAmount,
+        commission_type: commissionType,
+        is_popular: isPopular,
+        popular_order: popularOrder,
+      });
 
       const { data: inserted, error: insertError } = await supabaseAdmin
         .from("routes")
-        .insert([
-          {
-            origin_district: originDistrict,
-            destination_district: destinationDistrict,
-            university_id: null,
-            pickup_point_id: null,
-            district_pickup_point_id: null,
-            route_type: "general",
-            direction: "general",
-            fare,
-            status,
-            estimated_travel_time: estimatedTravelTime,
-            capacity,
-            commission_amount: commissionAmount,
-            commission_type: commissionType,
-            is_popular: isPopular,
-            popular_order: popularOrder,
-          },
-        ])
+        .insert([generalRow(originDistrict, destinationDistrict)])
         .select(ROUTE_SELECT)
         .single();
 
       if (insertError) {
         if (isGeneralLegConflict(insertError)) {
-          return jsonError("A general route already exists for this district pair.", 409);
+          return jsonError("This operator already has a route for this district pair.", 409);
         }
         if (isRouteShapeError(insertError)) {
           return jsonError("That route shape is not allowed for a general route.", 400);
         }
         throw insertError;
       }
-      return NextResponse.json({ success: true, route: inserted });
+
+      // Optional return trip (B -> A) with the same operator, fare and status.
+      // Not popular by default, so the homepage doesn't show both directions.
+      let returnRoute: unknown = null;
+      let returnNote: string | null = null;
+      if (toBoolean(body.addReturn ?? body.add_return)) {
+        const { data: back, error: backError } = await supabaseAdmin
+          .from("routes")
+          .insert([{ ...generalRow(destinationDistrict, originDistrict), is_popular: false, popular_order: null }])
+          .select(ROUTE_SELECT)
+          .single();
+        if (backError) {
+          if (!isGeneralLegConflict(backError)) throw backError;
+          returnNote = "The return trip already exists for this operator, so it was left as it is.";
+        } else {
+          returnRoute = back;
+        }
+      }
+      return NextResponse.json({ success: true, route: inserted, returnRoute, returnNote });
     }
 
     const direction = isJourneyDirection(body.direction) ? body.direction : "to_university";
@@ -211,6 +252,9 @@ export async function POST(req: NextRequest) {
     if (!universityId) return jsonError("universityId is required", 400);
     if (!districtPickupPointId) return jsonError("districtPickupPointId is required", 400);
     if (!canAccessUniversity(access, universityId)) return jsonError("This university is outside your assignment", 403);
+    // Only a global admin picks another operator; otherwise the in-house one.
+    const studentOperator = await resolveRouteOperator(access.isGlobal ? (body.operatorId ?? body.operator_id) : undefined);
+    if ("error" in studentOperator) return jsonError(studentOperator.error, studentOperator.status);
 
     const { data: districtPoint, error: districtPointError } = await supabaseAdmin
       .from("district_pickup_points")
@@ -270,6 +314,7 @@ export async function POST(req: NextRequest) {
           commission_type: commissionType,
           direction,
           route_type: routeType === "both" ? "both" : "student",
+          operator_id: studentOperator.id,
           is_popular: isPopular,
           popular_order: popularOrder,
         },
@@ -331,6 +376,14 @@ export async function PATCH(req: NextRequest) {
       ? null
       : toNonNegativeInteger(popularOrderRaw) ?? null;
     const destinationDistrict = toStringValue(body.destinationDistrict ?? body.destination_district);
+    const operatorIdInput = toStringValue(body.operatorId ?? body.operator_id);
+    let operatorId: string | undefined;
+    if (operatorIdInput) {
+      if (!access.isGlobal) return jsonError("Only a global operations admin can change a route's operator", 403);
+      const operator = await resolveRouteOperator(operatorIdInput);
+      if ("error" in operator) return jsonError(operator.error, operator.status);
+      operatorId = operator.id;
+    }
 
     if (originDistrict !== undefined && !isValidDistrict(originDistrict)) {
       return jsonError("originDistrict must be a valid Malawi district", 400);
@@ -378,6 +431,7 @@ export async function PATCH(req: NextRequest) {
     if (isPopular !== undefined) payload.is_popular = isPopular;
     if (popularOrderProvided) payload.popular_order = popularOrder;
     if (destinationDistrict !== undefined) payload.destination_district = destinationDistrict;
+    if (operatorId) payload.operator_id = operatorId;
 
     if (Object.keys(payload).length === 1) {
       return jsonError("No valid fields provided to update", 400);
@@ -395,7 +449,7 @@ export async function PATCH(req: NextRequest) {
         return jsonError("A route already exists for this district, university, pickup point and direction.", 409);
       }
       if (isGeneralLegConflict(updateError)) {
-        return jsonError("A general route already exists for this district pair.", 409);
+        return jsonError("This operator already has a route for this district pair.", 409);
       }
       if (isRouteShapeError(updateError)) {
         return jsonError("That change conflicts with the route's type, university or direction.", 400);

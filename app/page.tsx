@@ -26,10 +26,10 @@ import WebsiteChatWidget from "./components/WebsiteChatWidget";
 import { normalizeBookingRecord } from "@/lib/bookingClientUtils";
 import { REFERRAL_STORAGE_KEY, resolveInitialReferral, type ReferralSource } from "@/lib/referralStorage";
 import { fetchActiveUniversities, type ActiveUniversity } from "@/lib/universitiesClient";
-import { fetchActiveRoutes } from "@/lib/routesClient";
 import { normalizeMalawiPhone } from "@/lib/phoneNumbers";
 import { planTrip } from "@/lib/places";
 import { buildJourneyName, type JourneyDirection } from "@/lib/journeyDirection";
+import { routeCardsFromRows, type RouteCard, type RouteRowLike } from "@/lib/routeCards";
 
 type BookingStatus = "Booked" | "Confirmed" | "Boarding" | "Departed" | "Arrived" | "Completed" | "Cancelled" | string;
 type BookingRecord = {
@@ -89,12 +89,9 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
   const [trackError, setTrackError] = useState("");
   const [trackResult, setTrackResult] = useState<BookingRecord | null>(null);
   const [urgencyDestination, setUrgencyDestination] = useState<string | null>(null);
-  // Keyed by the same "District - Mzuzu" label PopularRoutesSection's
-  // curated tiles use — sourced live from the structured `routes` table
-  // (see docs/route-model-decision.md), never from settings.routes/
-  // route_objects. The route id lets a pill click submit through the
-  // verified structured-route booking path instead of a free-text guess.
-  const [popularRoutes, setPopularRoutes] = useState<Record<string, { id: string; fare: number }>>({});
+  // Popular Routes cards — sourced live from the structured `routes` table
+  // (routes an admin marks "popular"), grouped by From -> To across operators.
+  const [popularRoutes, setPopularRoutes] = useState<RouteCard[]>([]);
   const [universities, setUniversities] = useState<string[]>([]);
   const [activeUniversities, setActiveUniversities] = useState<ActiveUniversity[]>([]);
   const [routeOptions, setRouteOptions] = useState<RouteOption[]>(initialTrip?.routeOptions ?? []);
@@ -155,29 +152,21 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
       const active = await fetchActiveUniversities();
       setUniversities(active.map((u) => u.name));
       setActiveUniversities(active);
+    };
 
-      if (active.length > 0) {
-        const mzuzu = active.find((university) => university.name.startsWith("Mzuzu University"));
-        if (mzuzu) {
-          const popularDistricts = ["Lilongwe", "Blantyre", "Zomba", "Kasungu", "Karonga"];
-          const routeResults = await Promise.all(
-            popularDistricts.map(async (district) => ({
-              district,
-              routes: await fetchActiveRoutes(district, { universityId: mzuzu.id }, "to_university"),
-            }))
-          );
-          const resolved: Record<string, { id: string; fare: number }> = {};
-          for (const result of routeResults) {
-            const route = result.routes[0];
-            if (route && route.fare > 0) resolved[`${result.district} - Mzuzu`] = { id: route.id, fare: route.fare };
-          }
-          setPopularRoutes(resolved);
-        }
+    const fetchPopularRoutes = async () => {
+      try {
+        const response = await fetch("/api/routes?status=active&popular=true");
+        const data = (await response.json()) as { success?: boolean; routes?: RouteRowLike[] };
+        if (data.success && Array.isArray(data.routes)) setPopularRoutes(routeCardsFromRows(data.routes, { popularOnly: true }));
+      } catch {
+        // The section falls back to its built-in routes.
       }
     };
 
     fetchUrgencySignal();
     void fetchUniversities();
+    void fetchPopularRoutes();
     const interval = setInterval(fetchUrgencySignal, 30000);
     return () => clearInterval(interval);
   }, []);
@@ -206,22 +195,31 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
     setShowBooking(true);
   };
 
-  const openPopularRoute = (route: string) => {
-    const homeDistrict = route.split(" - ")[0]?.trim() || "";
-    const universityName = "Mzuzu University (MZUNI)";
-    setDepartureDistrict(homeDistrict);
-    setDestinationUniversity(universityName);
-    setJourneyDirection("to_university");
-    setSearchFrom(homeDistrict);
-    setSearchTo(universityName);
+  // Popular route card -> the booking form, pre-filled with From and To. The
+  // form itself finds the live route(s) and buses for that trip.
+  const openPopularRoute = (route: RouteCard) => {
+    const plan = planTrip(route.from, route.to, universities);
+    if (plan.kind === "invalid") {
+      focusTripSearch();
+      return;
+    }
+    setSearchFrom(route.from);
+    setSearchTo(route.to);
+    if (plan.kind === "campus") {
+      setDepartureDistrict(plan.homeDistrict);
+      setDestinationUniversity(plan.university);
+      setJourneyDirection(plan.direction);
+      setCustomDestination(buildJourneyName(plan.homeDistrict, plan.university, plan.direction));
+      setTripIsGeneral(false);
+    } else {
+      setDepartureDistrict(plan.origin);
+      setCustomDestination(`${plan.origin} - ${plan.destination}`);
+      setTripIsGeneral(true);
+    }
     setSelectedRoute("");
     setBookingType("custom");
-    setCustomDestination(buildJourneyName(homeDistrict, universityName, "to_university"));
     setRouteOptions([]);
-    // Submits through the verified structured-route path (real stored fare,
-    // real commission) instead of the free-text path whenever this pill's
-    // route was actually resolved live — see the popularRoutes fetch above.
-    setSelectedRouteId(popularRoutes[route]?.id ?? "");
+    setSelectedRouteId("");
     setError("");
     setShowBooking(true);
   };
@@ -501,7 +499,7 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
       <StatsStrip />
 
       <PopularRoutesSection
-        routePrices={Object.fromEntries(Object.entries(popularRoutes).map(([route, data]) => [route, data.fare]))}
+        routes={popularRoutes}
         onBookRoute={openPopularRoute}
         onCustomize={focusTripSearch}
       />

@@ -12,6 +12,8 @@ export type ActiveRoute = {
   // Set on general (district-to-district) routes, see
   // 2026_09_05_route_types_and_requests.sql.
   destinationDistrict: string | null;
+  // Who runs it — several operators can run the same towns.
+  operatorName: string | null;
 };
 
 function parseRoutesResponse(data: unknown): ActiveRoute[] {
@@ -36,6 +38,9 @@ function parseRoutesResponse(data: unknown): ActiveRoute[] {
         universityId: row.university_id ? String(row.university_id) : null,
         universityName: university?.name ? String(university.name) : null,
         destinationDistrict: row.destination_district ? String(row.destination_district) : null,
+        operatorName: (row.operator as Record<string, unknown> | null | undefined)?.display_name
+          ? String((row.operator as Record<string, unknown>).display_name)
+          : null,
       };
     })
     .filter((r) => r.id);

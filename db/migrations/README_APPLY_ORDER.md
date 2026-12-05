@@ -197,3 +197,10 @@ Production already has these applied (5 Dec 2026):
 No-university routes use main's model (`route_type = 'general'`,
 `destination_district`); staging's `destination_label` column exists but is unused
 for routes (taxi fares have their own `destination_label`).
+
+## Routes per operator (5 Dec 2026)
+
+`2026_12_07_routes_per_operator.sql` — applied to production 5 Dec 2026. Every route
+has an operator (any missing one -> Travel With Hawkins), and the general-route
+uniqueness is now one route per district pair **per operator**
+(`idx_routes_general_leg_operator` replaces `idx_routes_general_leg`).
