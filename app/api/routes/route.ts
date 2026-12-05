@@ -68,6 +68,7 @@ export async function GET(req: NextRequest) {
     const status = url.searchParams.get("status");
     const direction = url.searchParams.get("direction");
     const routeType = url.searchParams.get("type");
+    const destinationDistrict = url.searchParams.get("destinationDistrict");
     const popularOnly = toBoolean(url.searchParams.get("popular"));
 
     if (direction && !isJourneyDirection(direction) && direction !== "general") {
@@ -95,6 +96,8 @@ export async function GET(req: NextRequest) {
     if (status) query = query.eq("status", status);
     if (direction) query = query.eq("direction", direction);
     if (routeType) query = query.eq("route_type", routeType);
+    // Nationwide search: town -> town general routes.
+    if (destinationDistrict) query = query.eq("destination_district", destinationDistrict);
     if (popularOnly) query = query.eq("is_popular", true);
     if (scopedUniversityIds) query = query.in("university_id", scopedUniversityIds);
 

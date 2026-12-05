@@ -87,7 +87,7 @@ export default function SiteFooter() {
               </span>
             </Link>
             <p className="mt-5 max-w-sm text-sm leading-6 text-muted-bluegray">
-              Connecting university students with trusted bus operators for safe, reliable journeys across Malawi.
+              Connecting travellers with trusted bus operators for safe, reliable journeys across Malawi.
             </p>
             <p className="mt-3 text-xs font-black uppercase tracking-[0.18em] text-orange">Safe Journeys. Trusted Service.</p>
           </div>

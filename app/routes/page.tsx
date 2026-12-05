@@ -3,15 +3,15 @@ import WhatsAppButton from "../components/WhatsAppButton";
 
 export const metadata: Metadata = {
   title: "Routes & Destinations",
-  description: "Browse student transport routes across Malawi, including Lilongwe to Mzuzu, Blantyre to Mzuzu, Zomba to Mzuzu, Kasungu to Mzuzu, and Karonga to Mzuzu.",
+  description: "Browse bus routes across Malawi, including Lilongwe to Mzuzu, Blantyre to Mzuzu, Zomba to Mzuzu, Kasungu to Mzuzu and Karonga to Mzuzu.",
   alternates: {
     canonical: "/routes",
   },
 };
 
 const routes = [
-  { name: "Lilongwe to Mzuzu", detail: "Reliable daily student transport between the two major cities." },
-  { name: "Blantyre to Mzuzu", detail: "Comfortable intercity travel for students and families." },
+  { name: "Lilongwe to Mzuzu", detail: "Reliable intercity travel between two of Malawi\u2019s major cities." },
+  { name: "Blantyre to Mzuzu", detail: "Comfortable long-distance travel for families, workers and students." },
   { name: "Zomba to Mzuzu", detail: "Flexible scheduling for academic and personal travel." },
   { name: "Kasungu to Mzuzu", detail: "Affordable transport for short and mid-distance travel." },
   { name: "Karonga to Mzuzu", detail: "Trusted long-distance trips across northern Malawi." },
@@ -22,9 +22,9 @@ export default function RoutesPage() {
     <main className="min-h-screen bg-slate-50 px-6 py-16">
       <div className="mx-auto max-w-5xl rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
         <p className="text-sm font-semibold uppercase tracking-[0.3em] text-[#0f3f78]">Routes</p>
-        <h1 className="mt-3 text-3xl font-black text-slate-900">Student transport routes across Malawi</h1>
+        <h1 className="mt-3 text-3xl font-black text-slate-900">Bus routes across Malawi</h1>
         <p className="mt-4 max-w-3xl text-lg text-slate-600">
-          Travel with Hawkins supports dependable student travel between key education and city hubs, with bookings that are easy to arrange and track.
+          Travel with Hawkins connects you with trusted bus operators between Malawi&apos;s towns and cities, with bookings that are easy to arrange and track. More routes are being added as new operators join.
         </p>
 
         <div className="mt-10 grid gap-4 md:grid-cols-2">

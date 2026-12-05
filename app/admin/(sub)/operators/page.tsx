@@ -1,6 +1,7 @@
 "use client";
 
 import OperatorMediaReview from "./OperatorMediaReview";
+import AddOperatorForm from "./AddOperatorForm";
 import { useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth";
 import { daysUntilExpiry } from "@/lib/documentExpiry";
@@ -129,6 +130,7 @@ export default function AdminOperatorsPage() {
   const [serviceApprovals, setServiceApprovals] = useState<ServiceApproval[]>([]);
   const [documentsLoading, setDocumentsLoading] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [showAddForm, setShowAddForm] = useState(false);
 
   const loadOperators = async () => {
     setLoading(true);
@@ -258,8 +260,28 @@ export default function AdminOperatorsPage() {
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-extrabold text-gray-800">Operator applications</h1>
-      <p className="mt-1 text-sm text-gray-600">Review new operator applications and their compliance documents.</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold text-gray-800">Operators</h1>
+          <p className="mt-1 text-sm text-gray-600">Add bus companies, and review new applications and their documents.</p>
+        </div>
+        {!showAddForm && (
+          <button onClick={() => setShowAddForm(true)} className="btn-primary">
+            + Add operator
+          </button>
+        )}
+      </div>
+
+      {showAddForm && (
+        <AddOperatorForm
+          onClose={() => setShowAddForm(false)}
+          onCreated={() => {
+            // Show the new operator in the list whichever way it was added.
+            if (filter === "all") void loadOperators();
+            else setFilter("all");
+          }}
+        />
+      )}
 
       <div className="mt-4 flex flex-wrap gap-2">
         {APPLICATION_FILTERS.map((value) => (

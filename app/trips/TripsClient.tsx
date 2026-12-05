@@ -6,56 +6,52 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import WhatsAppButton from "../components/WhatsAppButton";
 import { IconRoute, IconSearch } from "../components/Icon";
-import { MALAWI_DISTRICTS } from "@/lib/tripSearchData";
-import { getJourneyEndpoints, type JourneyDirection } from "@/lib/journeyDirection";
+import PlaceSelect from "../components/PlaceSelect";
+import { planTrip } from "@/lib/places";
 
 type TripsClientProps = {
-  initialDeparture: string;
-  initialUniversity: string;
+  initialFrom: string;
+  initialTo: string;
   initialDate: string;
   initialSeats: number;
   universities: string[];
-  initialDirection: JourneyDirection;
 };
 
 type SearchedTrip = {
-  departure: string;
-  university: string;
+  from: string;
+  to: string;
   date: string;
   seats: number;
-  direction: JourneyDirection;
 };
 
-export default function TripsClient({
-  initialDeparture,
-  initialUniversity,
-  initialDate,
-  initialSeats,
-  universities,
-  initialDirection,
-}: TripsClientProps) {
+export default function TripsClient({ initialFrom, initialTo, initialDate, initialSeats, universities }: TripsClientProps) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [departure, setDeparture] = useState(initialDeparture);
-  const [university, setUniversity] = useState(initialUniversity);
+  const [from, setFrom] = useState(initialFrom);
+  const [to, setTo] = useState(initialTo);
   const [travelDate, setTravelDate] = useState(initialDate);
   const [seats, setSeats] = useState(initialSeats);
-  const [direction, setDirection] = useState<JourneyDirection>(initialDirection);
+  const initialPlan = planTrip(initialFrom, initialTo, universities);
   const [searchedTrip, setSearchedTrip] = useState<SearchedTrip | null>(
-    initialDeparture && initialUniversity
-      ? { departure: initialDeparture, university: initialUniversity, date: initialDate, seats: initialSeats, direction: initialDirection }
-      : null
+    initialPlan.kind !== "invalid" ? { from: initialFrom, to: initialTo, date: initialDate, seats: initialSeats } : null
   );
-  const searchReady = Boolean(departure && university);
+  const plan = planTrip(from, to, universities);
+  const searchReady = plan.kind !== "invalid";
   const today = new Date().toISOString().split("T")[0];
 
-  const updateDeparture = (value: string) => {
-    setDeparture(value);
+  const updateFrom = (value: string) => {
+    setFrom(value);
     setSearchedTrip(null);
   };
 
-  const updateUniversity = (value: string) => {
-    setUniversity(value);
+  const updateTo = (value: string) => {
+    setTo(value);
+    setSearchedTrip(null);
+  };
+
+  const swap = () => {
+    setFrom(to);
+    setTo(from);
     setSearchedTrip(null);
   };
 
@@ -63,19 +59,17 @@ export default function TripsClient({
     event.preventDefault();
     if (!searchReady) return;
 
-    const result = { departure, university, date: travelDate, seats, direction };
-    setSearchedTrip(result);
+    setSearchedTrip({ from, to, date: travelDate, seats });
 
-    const params = new URLSearchParams({ departure, university, direction, seats: String(seats) });
+    const params = new URLSearchParams({ from, to, seats: String(seats) });
     if (travelDate) params.set("date", travelDate);
     router.replace(`/trips?${params.toString()}`, { scroll: false });
   };
 
   const bookingParams = searchedTrip
     ? new URLSearchParams({
-        departure: searchedTrip.departure,
-        university: searchedTrip.university,
-        direction: searchedTrip.direction,
+        from: searchedTrip.from,
+        to: searchedTrip.to,
         ...(searchedTrip.date ? { date: searchedTrip.date } : {}),
         seats: String(searchedTrip.seats),
       }).toString()
@@ -145,10 +139,10 @@ export default function TripsClient({
         <div className="mx-auto max-w-6xl">
           <p className="text-xs font-black uppercase tracking-[0.24em] text-sky-300">Trips</p>
           <h1 className="mt-3 max-w-3xl text-[clamp(2.4rem,6vw,4.5rem)] font-black leading-[1.04] tracking-[-0.035em]">
-            Find your student trip
+            Find your trip
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-blue-100 sm:text-lg">
-            Choose whether you are going home or going to university, then select your district and campus.
+            Choose where you&apos;re leaving from and where you&apos;re going — any town in Malawi, or a university campus.
           </p>
         </div>
       </section>
@@ -156,37 +150,21 @@ export default function TripsClient({
       <section className="px-4 py-10 sm:px-8">
         <div className="mx-auto max-w-6xl">
           <form onSubmit={handleSearch} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xl sm:p-7">
-            <fieldset className="mb-5">
-              <legend className="mb-2 text-sm font-bold text-slate-700">Where are you travelling?</legend>
-              <div className="grid max-w-md grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
-                {([["to_university", "Going to university"], ["from_university", "Going home"]] as const).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={direction === value}
-                    onClick={() => { setDirection(value); setSearchedTrip(null); }}
-                    className={`min-h-11 rounded-lg px-3 text-xs font-black transition ${direction === value ? "bg-white text-[#0f3f78] shadow-sm" : "text-slate-600"}`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
+
             <div className="grid gap-5 lg:grid-cols-[1fr_1.35fr_0.8fr_0.65fr_auto] lg:items-end">
               <label className="block text-sm font-bold text-slate-700">
-                <span className="mb-2 block">{direction === "from_university" ? "To home district" : "From home district"}</span>
-                <select required className="template-input" value={departure} onChange={(event) => updateDeparture(event.target.value)}>
-                  <option value="">Select home district</option>
-                  {MALAWI_DISTRICTS.map((district) => <option key={district} value={district}>{district}</option>)}
-                </select>
+                <span className="mb-2 block">From</span>
+                <PlaceSelect required value={from} onChange={updateFrom} universities={universities} placeholder="Leaving from" />
               </label>
 
               <label className="block text-sm font-bold text-slate-700">
-                <span className="mb-2 block">{direction === "from_university" ? "From university" : "To university"}</span>
-                <select required className="template-input" value={university} onChange={(event) => updateUniversity(event.target.value)}>
-                  <option value="">Select university</option>
-                  {universities.map((item) => <option key={item} value={item}>{item}</option>)}
-                </select>
+                <span className="mb-2 flex items-center justify-between">
+                  To
+                  <button type="button" onClick={swap} className="text-xs font-black text-[#0f3f78]">
+                    ⇄ Swap
+                  </button>
+                </span>
+                <PlaceSelect required value={to} onChange={updateTo} universities={universities} placeholder="Going to" exclude={from} />
               </label>
 
               <label className="block text-sm font-bold text-slate-700">
@@ -213,8 +191,8 @@ export default function TripsClient({
               </button>
             </div>
             {!searchReady && (
-              <p className="mt-4 text-sm text-slate-500" aria-live="polite">
-                Select both your home district and university to continue.
+              <p className={`mt-4 text-sm ${from && to ? "font-semibold text-red-600" : "text-slate-500"}`} aria-live="polite">
+                {from && to && plan.kind === "invalid" ? plan.reason : "Choose where you're leaving from and where you're going."}
               </p>
             )}
           </form>
@@ -223,19 +201,16 @@ export default function TripsClient({
             <article className="mt-8 overflow-hidden rounded-3xl border border-blue-100 bg-white shadow-sm">
               <div className="grid gap-6 p-6 md:grid-cols-[auto_1fr_auto] md:items-center md:p-8">
                 <div className="grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-[#0f3f78]">
-                  <IconRoute className="h-7 w-7" title="Customized route" />
+                  <IconRoute className="h-7 w-7" title="Your trip" />
                 </div>
                 <div>
-                  <p className="text-xs font-black uppercase tracking-[0.18em] text-[#0f3f78]">Customized route</p>
+                  <p className="text-xs font-black uppercase tracking-[0.18em] text-[#0f3f78]">Your trip</p>
                   <h2 className="mt-1 text-xl font-black text-slate-900">
-                    {(() => {
-                      const endpoints = getJourneyEndpoints(searchedTrip.departure, searchedTrip.university, searchedTrip.direction);
-                      return `${endpoints.origin} to ${endpoints.destination}`;
-                    })()}
+                    {searchedTrip.from} to {searchedTrip.to}
                   </h2>
                   <p className="mt-2 text-sm leading-6 text-slate-600">
                     {searchedTrip.date ? `Travel date: ${searchedTrip.date}. ` : ""}
-                    {searchedTrip.seats} passenger{searchedTrip.seats === 1 ? "" : "s"}. Submit a booking request and our team will confirm availability and fare.
+                    {searchedTrip.seats} passenger{searchedTrip.seats === 1 ? "" : "s"}. Continue to see the fare, pickup points and any scheduled buses for your date.
                   </p>
                 </div>
                 <Link
