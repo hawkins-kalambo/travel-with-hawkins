@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import StructuredData from "./components/StructuredData";
 import { buildWhatsAppLink, whatsAppBotNumberDisplay } from "@/lib/whatsappLink";
 import "./globals.css";
@@ -15,6 +15,7 @@ export const metadata: Metadata = {
     template: "%s | Travel With Hawkins",
   },
   description: siteDescription,
+  manifest: "/manifest.json",
   alternates: {
     canonical: siteUrl,
   },
@@ -45,6 +46,10 @@ export const metadata: Metadata = {
     shortcut: "/favicon.ico",
     apple: [{ url: "/icon.png", sizes: "512x512", type: "image/png" }],
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0a4d8c",
 };
 
 const organizationSchema = {
