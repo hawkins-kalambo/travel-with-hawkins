@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
 
   let query = supabaseAdmin
     .from("operators")
-    .select("id, legal_name, display_name, is_individual, contact_name, contact_email, contact_phone, application_status, status, created_at")
+    .select("id, legal_name, display_name, is_individual, contact_name, contact_email, contact_phone, application_status, status, created_at, commission_percent")
     .order("created_at", { ascending: false });
 
   if (statusFilter && (APPLICATION_STATUSES as readonly string[]).includes(statusFilter)) {
@@ -121,16 +121,22 @@ export async function PATCH(request: NextRequest) {
   const applicationStatus = typeof body.applicationStatus === "string" ? (body.applicationStatus as ApplicationStatus) : undefined;
   const operatorStatus = typeof body.status === "string" ? (body.status as OperatorStatus) : undefined;
   const suspensionReason = typeof body.suspensionReason === "string" ? body.suspensionReason.trim() : undefined;
+  // Travel With Hawkins' share of this partner's transfer / car-hire bookings.
+  const commissionProvided = body.commissionPercent !== undefined;
+  const commissionPercent = Number(body.commissionPercent);
 
   if (!operatorId) return jsonError("operatorId is required", 400);
+  if (commissionProvided && (!Number.isFinite(commissionPercent) || commissionPercent < 0 || commissionPercent > 50)) {
+    return jsonError("Commission must be between 0% and 50%", 400);
+  }
   if (applicationStatus && !(APPLICATION_STATUSES as readonly string[]).includes(applicationStatus)) {
     return jsonError("Unsupported applicationStatus", 400);
   }
   if (operatorStatus && !(OPERATOR_STATUSES as readonly string[]).includes(operatorStatus)) {
     return jsonError("Unsupported status", 400);
   }
-  if (!applicationStatus && !operatorStatus) {
-    return jsonError("Provide applicationStatus and/or status", 400);
+  if (!applicationStatus && !operatorStatus && !commissionProvided) {
+    return jsonError("Provide applicationStatus, status and/or commissionPercent", 400);
   }
   if (operatorStatus === "suspended" && (!suspensionReason || suspensionReason.length < 5)) {
     return jsonError("A suspension reason of at least 5 characters is required", 400);
@@ -146,6 +152,7 @@ export async function PATCH(request: NextRequest) {
   if (!existing) return jsonError("Operator not found", 404);
 
   const updatePayload: Record<string, unknown> = {};
+  if (commissionProvided) updatePayload.commission_percent = Math.round(commissionPercent * 100) / 100;
   if (applicationStatus) {
     updatePayload.application_status = applicationStatus;
     // Approving the application is also the moment the operator becomes a
@@ -179,7 +186,10 @@ export async function PATCH(request: NextRequest) {
     request,
     actorUserId: auth.user.id,
     actorRole: auth.role ?? "admin",
-    action: applicationStatus === "approved" ? "approve_operator" : operatorStatus === "suspended" ? "suspend_operator" : "update_operator_status",
+    action: applicationStatus === "approved" ? "approve_operator"
+      : operatorStatus === "suspended" ? "suspend_operator"
+      : !applicationStatus && !operatorStatus && commissionProvided ? "set_operator_commission"
+      : "update_operator_status",
     operatorId,
     previousValue: existing,
     newValue: updated,

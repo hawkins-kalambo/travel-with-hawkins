@@ -19,6 +19,7 @@ type Operator = {
   application_status: string;
   status: string;
   created_at: string;
+  commission_percent?: number | string | null;
 };
 
 type OperatorDocument = {
@@ -131,6 +132,8 @@ export default function AdminOperatorsPage() {
   const [documentsLoading, setDocumentsLoading] = useState(false);
   const [actionError, setActionError] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
+  // Inline commission editor for one operator at a time.
+  const [commissionEdit, setCommissionEdit] = useState<{ operatorId: string; value: string } | null>(null);
 
   const loadOperators = async () => {
     setLoading(true);
@@ -313,6 +316,46 @@ export default function AdminOperatorsPage() {
                 <p className="mt-1 text-sm text-gray-600">
                   {operator.contact_name} · {operator.contact_email} · {operator.contact_phone}
                 </p>
+                {commissionEdit?.operatorId === operator.id ? (
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                    <label className="flex items-center gap-1 text-gray-700">
+                      Commission
+                      <input
+                        type="number"
+                        min={0}
+                        max={50}
+                        step={0.5}
+                        value={commissionEdit.value}
+                        onChange={(e) => setCommissionEdit({ operatorId: operator.id, value: e.target.value })}
+                        className="w-20 rounded-lg border border-gray-200 px-2 py-1"
+                        aria-label="Commission percent"
+                      />
+                      %
+                    </label>
+                    <button
+                      onClick={async () => {
+                        await updateOperator(operator.id, { commissionPercent: Number(commissionEdit.value) });
+                        setCommissionEdit(null);
+                      }}
+                      className="btn-primary px-3 py-1 text-xs"
+                    >
+                      Save
+                    </button>
+                    <button onClick={() => setCommissionEdit(null)} className="btn-secondary px-3 py-1 text-xs">
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <p className="mt-1 text-sm text-gray-600">
+                    Commission on transfers &amp; car hire: <strong>{Number(operator.commission_percent ?? 10)}%</strong>{" "}
+                    <button
+                      onClick={() => setCommissionEdit({ operatorId: operator.id, value: String(Number(operator.commission_percent ?? 10)) })}
+                      className="ml-1 text-xs font-semibold text-primary-700 underline"
+                    >
+                      Change
+                    </button>
+                  </p>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <Badge tone={operatorApplicationStatusTone(operator.application_status)}>{operator.application_status.replace(/_/g, " ")}</Badge>

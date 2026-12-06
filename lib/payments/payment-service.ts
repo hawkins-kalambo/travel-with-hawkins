@@ -1,9 +1,9 @@
 import "server-only";
 
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import type { BookingRecord } from "@/lib/bookingUtils";
 import { loadBookingById, contactMatchesBooking } from "@/lib/bookingAccess";
 import { generatePaymentReference, type PayChanguPaymentPurpose } from "./reference";
+import { getExpectedAmount, paymentIneligibility } from "./paymentRules";
 import { initializePayChanguPayment, PayChanguClientError } from "./paychangu-client";
 import { PayChanguConfigError } from "./env";
 import type { PayChanguCurrency } from "./paychangu-types";
@@ -41,23 +41,6 @@ export type InitiatePaymentResult =
   | { outcome: "initialized"; checkoutUrl: string; txRef: string; amount: number }
   | { outcome: "rejected"; reason: string };
 
-function getExpectedAmount(booking: BookingRecord, paymentType: PayChanguPaymentPurpose): number | undefined {
-  if (paymentType === "booking_fee") {
-    return booking.bookingFeeAmount;
-  }
-
-  // Transport fare was previously charged once regardless of seat count —
-  // booking 10 seats and paying for one settled the fare for all of them.
-  // Matches the seats * ticketPrice math the admin dashboard's own revenue
-  // reporting already uses (app/admin/page.tsx).
-  if (typeof booking.fare !== "number" || !Number.isFinite(booking.fare)) {
-    return undefined;
-  }
-
-  const seats = typeof booking.seats === "number" && Number.isFinite(booking.seats) && booking.seats > 0 ? booking.seats : 1;
-  return booking.fare * seats;
-}
-
 function splitName(fullName: string | undefined): { firstName?: string; lastName?: string } {
   const parts = (fullName || "").trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return {};
@@ -91,32 +74,9 @@ export async function initiatePayChanguPayment(input: InitiatePaymentInput): Pro
 
   const booking = lookup.booking;
 
-  if (booking.status === "Cancelled") {
-    return { outcome: "rejected", reason: "booking_cancelled" };
-  }
-
-  if (input.paymentType === "booking_fee") {
-    if (booking.bookingFeeStatus === "paid") {
-      return { outcome: "rejected", reason: "booking_fee_already_paid" };
-    }
-    if (booking.bookingExpiresAt && new Date(booking.bookingExpiresAt).getTime() < Date.now()) {
-      return { outcome: "rejected", reason: "booking_expired" };
-    }
-  } else {
-    // Transport fare can only be paid online once the booking fee is
-    // settled — the fee is what confirms the seat; the fare is a separate,
-    // later step (see db/migrations/2026_08_01_payments_wallet_audit_foundation.sql).
-    if (booking.bookingFeeStatus !== "paid") {
-      return { outcome: "rejected", reason: "booking_fee_not_paid" };
-    }
-    // Also blocks re-paying online after cash was collected and confirmed
-    // by an admin (selectCashFarePayment below already checks both states
-    // — this path previously only checked "paid", so a fare already
-    // cash-collected could be paid again online, silently overwriting
-    // fare_payment_method and erasing the cash-collection record).
-    if (booking.fareStatus === "paid" || booking.fareStatus === "cash_collected") {
-      return { outcome: "rejected", reason: "fare_already_paid" };
-    }
+  const ineligible = paymentIneligibility(booking, input.paymentType);
+  if (ineligible) {
+    return { outcome: "rejected", reason: ineligible };
   }
 
   const expectedAmount = getExpectedAmount(booking, input.paymentType);
@@ -164,7 +124,8 @@ export async function initiatePayChanguPayment(input: InitiatePaymentInput): Pro
       email: booking.email || undefined,
       customization: {
         title: "Travel With Hawkins",
-        description: input.paymentType === "booking_fee" ? "Booking fee" : "Transport fare",
+        description:
+          input.paymentType === "booking_fee" ? "Booking fee" : booking.paymentMode === "full_upfront" ? "Visitor transfer" : "Transport fare",
       },
     });
 

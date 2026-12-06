@@ -9,6 +9,7 @@ import { LoadingState } from "@/app/components/ui/Spinner";
 const defaultSettings = {
   bookingFee: "2000",
   maxSeats: "15",
+  usdExchangeRate: "",
 };
 
 export default function AdminSettingsPage() {
@@ -27,6 +28,7 @@ export default function AdminSettingsPage() {
         setSettings({
           bookingFee: String(payload.booking_fee ?? payload.bookingFee ?? defaultSettings.bookingFee),
           maxSeats: String(payload.max_seats ?? payload.maxSeats ?? defaultSettings.maxSeats),
+          usdExchangeRate: payload.usd_exchange_rate ? String(payload.usd_exchange_rate) : "",
         });
       }
     } catch (error) {
@@ -48,7 +50,7 @@ export default function AdminSettingsPage() {
       const res = await authFetch("/api/settings", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookingFee: settings.bookingFee, maxSeats: settings.maxSeats }),
+        body: JSON.stringify({ bookingFee: settings.bookingFee, maxSeats: settings.maxSeats, usdExchangeRate: settings.usdExchangeRate }),
       });
 
       const data: unknown = await res.json();
@@ -118,6 +120,21 @@ export default function AdminSettingsPage() {
                   onChange={(e) => setSettings({ ...settings, maxSeats: e.target.value })}
                   className="w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-accent-600"
                 />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">US dollar rate for visitors (MWK per US$1)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={settings.usdExchangeRate}
+                  onChange={(e) => setSettings({ ...settings, usdExchangeRate: e.target.value })}
+                  placeholder="e.g. 1750"
+                  className="w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-accent-600"
+                />
+                <p className="text-[12px] text-slate-500 mt-2">
+                  Shows an approximate dollar price on the Visit Malawi pages. Visitors are still charged in MWK. Leave empty to hide dollar prices.
+                </p>
               </div>
 
               <button

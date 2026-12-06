@@ -258,6 +258,12 @@ export default function AdminBookingsPage() {
       if (paymentFilter === "booking_fee_pending" && (b.bookingFeeStatus === "paid" || b.bookingFeeStatus === "refunded")) return false;
       if (paymentFilter === "fare_paid" && b.fareStatus !== "paid" && b.fareStatus !== "cash_collected") return false;
       if (paymentFilter === "fare_pending" && (b.fareStatus === "paid" || b.fareStatus === "cash_collected" || b.fareStatus === "refunded")) return false;
+      // Paid visitor transfers the partner declined or didn't answer: reassign or refund.
+      if (
+        paymentFilter === "visitor_needs_action" &&
+        !(b.paymentMode === "full_upfront" && b.fareStatus === "paid" && (b.partnerStatus === "declined" || b.partnerStatus === "timed_out"))
+      )
+        return false;
       if (!q) return true;
       const fields = [b.name, b.studentId, b.destination, b.tripId, b.bookingId, b.phone].map((f) => String(f ?? "").toLowerCase());
       return fields.some((f) => f.includes(q));
@@ -481,7 +487,31 @@ export default function AdminBookingsPage() {
       <td className="p-3 font-mono text-xs text-slate-600 break-words-force max-w-25">{b.bookingId || "—"}</td>
       <td className="p-3 font-medium text-slate-900 break-words-force">{b.name || "—"}</td>
       <td className="p-3 text-slate-600 hidden md:table-cell break-words-force">{b.studentId || "—"}</td>
-      <td className="p-3 text-slate-600 hidden md:table-cell break-words-force">{bookingRoute(b).label || "—"}</td>
+      <td className="p-3 text-slate-600 hidden md:table-cell break-words-force">
+        {bookingRoute(b).label || "—"}
+        {b.paymentMode === "full_upfront" && (
+          <span
+            className={`mt-1 block w-fit rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+              b.partnerStatus === "accepted"
+                ? "bg-green-50 text-green-800"
+                : b.partnerStatus === "declined" || b.partnerStatus === "timed_out"
+                  ? "bg-red-50 text-red-700"
+                  : "bg-amber-50 text-amber-800"
+            }`}
+          >
+            Visitor transfer ·{" "}
+            {b.fareStatus !== "paid"
+              ? "not paid yet"
+              : b.partnerStatus === "accepted"
+                ? "driver confirmed"
+                : b.partnerStatus === "declined"
+                  ? "partner declined — reassign or refund"
+                  : b.partnerStatus === "timed_out"
+                    ? "partner didn't answer — reassign or refund"
+                    : "waiting for partner"}
+          </span>
+        )}
+      </td>
       <td className="p-3 text-slate-600 hidden lg:table-cell">{operatorName(b.operatorId, context)}</td>
       <td className="p-3 text-slate-600 hidden sm:table-cell">{b.travelDate || "—"}</td>
       <td className="p-3 text-center font-semibold">{b.seats || 1}</td>
@@ -864,6 +894,7 @@ export default function AdminBookingsPage() {
             <option value="booking_fee_pending">Booking fee pending</option>
             <option value="fare_paid">Fare paid / collected</option>
             <option value="fare_pending">Fare pending</option>
+            <option value="visitor_needs_action">Visitor transfers needing action</option>
           </select>
         </label>
         {universities.length > 0 && (
