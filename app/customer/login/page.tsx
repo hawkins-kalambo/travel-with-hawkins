@@ -1,5 +1,6 @@
 "use client";
 
+import { fullPageNavigate } from "@/lib/fullPageNavigation";
 import { FormEvent, Suspense, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -94,7 +95,7 @@ function CustomerLoginContent() {
       }
 
       // Redirect to customer dashboard
-      window.location.assign("/customer/dashboard");
+      fullPageNavigate("/customer/dashboard");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "An error occurred");
     } finally {
