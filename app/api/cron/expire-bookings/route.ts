@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { logError, logInfo, logWarn } from "@/lib/logger";
+import { partnerRespondBy } from "@/lib/visitorBooking";
+import { notifyVisitorTransferNeedsAction } from "@/lib/visitorTransferNotifications";
 
 export const runtime = "nodejs";
 
@@ -39,6 +41,38 @@ export async function GET(request: NextRequest) {
 
   const row = Array.isArray(data) ? data[0] : data;
   const expiredCount = typeof row?.expired_count === "number" ? row.expired_count : Number(row?.expired_count ?? 0);
-  logInfo("Cron expire-bookings completed", { expiredCount });
-  return NextResponse.json({ success: true, expiredCount });
+
+  // Visitor transfers the partner didn't accept in time: flag them so the
+  // team reassigns or refunds (the visitor and admin are emailed).
+  let timedOutCount = 0;
+  const { data: waiting, error: waitingError } = await supabaseAdmin
+    .from("bookings")
+    .select("booking_id, fare_paid_at, pickup_at")
+    .eq("payment_mode", "full_upfront")
+    .eq("fare_status", "paid")
+    .eq("partner_status", "pending")
+    .neq("status", "Cancelled")
+    .limit(200);
+  if (waitingError) {
+    logError("Visitor transfer timeout check failed", { error: waitingError.message });
+  } else {
+    for (const booking of waiting ?? []) {
+      if (!booking.fare_paid_at || !booking.pickup_at) continue;
+      if (partnerRespondBy(booking.fare_paid_at, booking.pickup_at).getTime() > Date.now()) continue;
+      const { data: flagged } = await supabaseAdmin
+        .from("bookings")
+        .update({ partner_status: "timed_out", partner_responded_at: new Date().toISOString() })
+        .eq("booking_id", booking.booking_id)
+        .eq("partner_status", "pending")
+        .select("booking_id")
+        .maybeSingle();
+      if (flagged) {
+        timedOutCount += 1;
+        await notifyVisitorTransferNeedsAction(String(booking.booking_id), "timed_out");
+      }
+    }
+  }
+
+  logInfo("Cron expire-bookings completed", { expiredCount, timedOutCount });
+  return NextResponse.json({ success: true, expiredCount, timedOutCount });
 }

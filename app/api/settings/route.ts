@@ -164,6 +164,13 @@ async function updateSettings(req: NextRequest) {
 
     const bookingFee = toNumber(body.bookingFee ?? body.booking_fee);
     const maxSeats = toNumber(body.maxSeats ?? body.max_seats);
+    // MWK per US dollar — only used to SHOW an approximate dollar price to
+    // visitors; "" or 0 clears it.
+    const usdRateRaw = body.usdExchangeRate ?? body.usd_exchange_rate;
+    const usdExchangeRate = usdRateRaw === "" || usdRateRaw === 0 || usdRateRaw === null ? null : toNumber(usdRateRaw);
+    if (usdExchangeRate !== undefined && usdExchangeRate !== null && (usdExchangeRate < 100 || usdExchangeRate > 100000)) {
+      return jsonError("The dollar rate should be MWK per US$1, e.g. 1750", 400);
+    }
     const routes = toStringValue(body.routes);
     const routeObjects = toJsonArray(body.routeObjects ?? body.route_objects);
     const referralProgram = toJsonObject(body.referralProgram ?? body.referral_program);
@@ -187,6 +194,7 @@ async function updateSettings(req: NextRequest) {
 
     if (bookingFee !== undefined) payload.booking_fee = bookingFee;
     if (maxSeats !== undefined) payload.max_seats = maxSeats;
+    if (usdRateRaw !== undefined && usdExchangeRate !== undefined) payload.usd_exchange_rate = usdExchangeRate;
     if (routes !== undefined) payload.routes = routes;
     if (routeObjects !== undefined) payload.route_objects = routeObjects;
     if (referralProgram !== undefined) payload.referral_program = referralProgram;

@@ -6,6 +6,7 @@ import { validatePayChanguVerification } from "./verification-validator";
 import { emailReceiptForPayment, enqueueReceiptDeliveries } from "./receipt-service";
 import { logError } from "@/lib/logger";
 import { deliverWhatsAppReceipt } from "@/lib/whatsapp/receipt-delivery";
+import { notifyVisitorTransferPaid } from "@/lib/visitorTransferNotifications";
 
 // Shared by the webhook route and the browser return/callback route — both
 // are just different triggers for the same "independently verify with
@@ -105,6 +106,12 @@ export async function verifyAndFinalizePayment(txRef: string, paymentEventId: st
     logError("Automatic email receipt delivery failed", {
       txRef: trimmedTxRef, error: error instanceof Error ? error.message : "unknown",
     });
+  }
+
+  // Visitor transfer paid in full: ask the partner to accept, tell the
+  // visitor what happens next. Only on the first finalization, never twice.
+  if (outcome.outcome === "finalized" && outcome.payment_type === "transport_fare" && outcome.booking_id) {
+    await notifyVisitorTransferPaid(String(outcome.booking_id));
   }
 
   if (outcome.outcome === "finalized") {

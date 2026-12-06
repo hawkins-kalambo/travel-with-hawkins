@@ -36,6 +36,11 @@ export type BookingRecord = {
   fare?: number;
   routeId?: string;
   operatorId?: string;
+  // Visitor transfers: paid in full up front, then the partner accepts.
+  paymentMode?: "standard" | "full_upfront";
+  partnerStatus?: "pending" | "accepted" | "declined" | "timed_out";
+  pickupAt?: string;
+  flightNumber?: string;
   universityId?: string;
   districtPickupPointId?: string;
   universityPickupPointId?: string;

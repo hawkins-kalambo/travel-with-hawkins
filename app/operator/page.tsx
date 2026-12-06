@@ -13,6 +13,7 @@ import ManifestPanel from "./_components/ManifestPanel";
 import OperatorHeader from "./_components/OperatorHeader";
 import StaffPanel from "./_components/StaffPanel";
 import TaxiPanel from "./_components/TaxiPanel";
+import VisitorBookingsPanel from "./_components/VisitorBookingsPanel";
 
 type OperatorMe = {
   operator: {
@@ -155,6 +156,7 @@ export default function OperatorDashboardPage() {
         {(data.permissions.includes("manageVehicles") || data.permissions.includes("manageDrivers")) && <FleetPanel />}
         {data.permissions.includes("manageRoutes") && <TaxiPanel />}
         {data.permissions.includes("manageRoutes") && <CarHirePanel />}
+        {data.permissions.includes("viewBookings") && <VisitorBookingsPanel canManage={data.permissions.includes("manageBookings")} />}
         {data.permissions.includes("viewBookings") && <BookingsPanel />}
         {data.permissions.includes("manageTrips") && <SchedulePanel />}
         {data.permissions.includes("viewBookings") && (

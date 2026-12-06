@@ -19,6 +19,7 @@ const QUICK_LINKS: Array<[string, string]> = [
 ];
 
 const COMPANY_LINKS: Array<[string, string]> = [
+  ["Visit Malawi", "/visit-malawi"],
   ["About Us", "/about"],
   ["Contact Us", "/contact"],
   ["Terms & Conditions", "/terms"],

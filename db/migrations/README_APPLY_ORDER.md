@@ -211,3 +211,13 @@ uniqueness is now one route per district pair **per operator**
 `taxi_fares` into transfers (trip_kind airport_pickup / airport_dropoff /
 destination_trip / city, catalogue place codes, vehicle, passengers, bags,
 travel time, description) and adds `operators.commission_percent` (default 10).
+
+## Visitor transfers, part 2 (6 Dec 2026)
+
+`2026_12_09_visitor_transfer_bookings.sql` — applied to production 6 Dec 2026.
+Bookings gain payment_mode ('full_upfront' = whole price paid once, no booking
+fee), taxi_fare_id, partner_status / response / decline reason, assigned
+driver + vehicle, pickup_at, flight_number, bags, traveller_country,
+traveller_notes, platform_commission_percent / platform_commission_amount
+(separate from the ambassador commission_amount). settings.usd_exchange_rate.
+expire_overdue_bookings() no longer expires a booking whose fare is paid.

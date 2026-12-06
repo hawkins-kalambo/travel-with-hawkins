@@ -11,6 +11,7 @@ const NAV_LINKS: Array<[string, string]> = [
   ["Home", "/"],
   ["Trips", "/trips"],
   ["Routes", "/#routes"],
+  ["Visit Malawi", "/visit-malawi"],
   ["Customize", "/#trip-search"],
   ["How It Works", "/#how-it-works"],
   ["Payment", "/payment"],

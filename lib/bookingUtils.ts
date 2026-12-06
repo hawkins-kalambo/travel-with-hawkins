@@ -73,6 +73,24 @@ export type BookingRecord = {
   fareCashCollectedBy?: string;
   fareCashCollectedAt?: string;
 
+  // Visitor transfers (2026_12_09_visitor_transfer_bookings.sql): paid in
+  // full up front ("full_upfront", no booking fee), then the partner
+  // accepts and assigns a driver.
+  paymentMode?: "standard" | "full_upfront";
+  taxiFareId?: string;
+  partnerStatus?: "pending" | "accepted" | "declined" | "timed_out";
+  partnerRespondedAt?: string;
+  partnerDeclineReason?: string;
+  assignedDriverId?: string;
+  assignedVehicleId?: string;
+  pickupAt?: string;
+  flightNumber?: string;
+  bags?: number;
+  travellerCountry?: string;
+  travellerNotes?: string;
+  platformCommissionPercent?: number;
+  platformCommissionAmount?: number;
+
   createdAt?: string;
   updatedAt?: string;
   timestamp?: unknown;
@@ -118,6 +136,19 @@ const SNAKE_TO_CAMEL: Record<string, keyof BookingRecord> = {
   fare_paid_at: "farePaidAt",
   fare_cash_collected_by: "fareCashCollectedBy",
   fare_cash_collected_at: "fareCashCollectedAt",
+  payment_mode: "paymentMode",
+  taxi_fare_id: "taxiFareId",
+  partner_status: "partnerStatus",
+  partner_responded_at: "partnerRespondedAt",
+  partner_decline_reason: "partnerDeclineReason",
+  assigned_driver_id: "assignedDriverId",
+  assigned_vehicle_id: "assignedVehicleId",
+  pickup_at: "pickupAt",
+  flight_number: "flightNumber",
+  traveller_country: "travellerCountry",
+  traveller_notes: "travellerNotes",
+  platform_commission_percent: "platformCommissionPercent",
+  platform_commission_amount: "platformCommissionAmount",
 };
 
 const CAMEL_TO_SNAKE: Record<string, string> = {
@@ -245,6 +276,23 @@ export function normalizeBookingRecord(record: Record<string, unknown> | null | 
       else if (camelKey === "farePaidAt") normalized.farePaidAt = toSafeString(value);
       else if (camelKey === "fareCashCollectedBy") normalized.fareCashCollectedBy = toSafeString(value);
       else if (camelKey === "fareCashCollectedAt") normalized.fareCashCollectedAt = toSafeString(value);
+      else if (camelKey === "paymentMode") normalized.paymentMode = value === "full_upfront" ? "full_upfront" : "standard";
+      else if (camelKey === "partnerStatus") {
+        const status = toSafeString(value);
+        if (status === "pending" || status === "accepted" || status === "declined" || status === "timed_out") normalized.partnerStatus = status;
+      }
+      else if (camelKey === "platformCommissionPercent" || camelKey === "platformCommissionAmount") {
+        const number = Number(value);
+        if (value !== null && value !== undefined && Number.isFinite(number)) normalized[camelKey] = number;
+      }
+      else if (
+        camelKey === "taxiFareId" || camelKey === "partnerRespondedAt" || camelKey === "partnerDeclineReason" ||
+        camelKey === "assignedDriverId" || camelKey === "assignedVehicleId" || camelKey === "pickupAt" ||
+        camelKey === "flightNumber" || camelKey === "travellerCountry" || camelKey === "travellerNotes"
+      ) normalized[camelKey] = toSafeString(value);
+    } else if (key === "bags") {
+      const bags = Number(value);
+      if (value !== null && value !== undefined && Number.isInteger(bags)) normalized.bags = bags;
     } else if (key === "id") {
       normalized.bookingId = toSafeString(value);
     } else if (key in CAMEL_TO_SNAKE) {
