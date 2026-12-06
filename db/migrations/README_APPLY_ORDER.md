@@ -204,3 +204,10 @@ for routes (taxi fares have their own `destination_label`).
 has an operator (any missing one -> Travel With Hawkins), and the general-route
 uniqueness is now one route per district pair **per operator**
 (`idx_routes_general_leg_operator` replaces `idx_routes_general_leg`).
+
+## Visitor transfers, part 1 (6 Dec 2026)
+
+`2026_12_08_visitor_transfers.sql` — applied to production 6 Dec 2026. Extends
+`taxi_fares` into transfers (trip_kind airport_pickup / airport_dropoff /
+destination_trip / city, catalogue place codes, vehicle, passengers, bags,
+travel time, description) and adds `operators.commission_percent` (default 10).
