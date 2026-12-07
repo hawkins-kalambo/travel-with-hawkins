@@ -43,6 +43,13 @@ test("matchDistrict is case/space insensitive and rejects non-districts", () => 
   assert.equal(matchDistrict("Nairobi"), null);
 });
 
+test("matchDistrict knows Mzuzu City, including plain \"Mzuzu\"", () => {
+  assert.equal(matchDistrict("Mzuzu"), "Mzuzu City");
+  assert.equal(matchDistrict("mzuzu city"), "Mzuzu City");
+  assert.equal(matchDistrict(" MZUZU "), "Mzuzu City");
+  assert.equal(matchDistrict("Mzimba"), "Mzimba");
+});
+
 test("looksLikeUniversity heuristic", () => {
   assert.equal(looksLikeUniversity("Mzuzu University"), true);
   assert.equal(looksLikeUniversity("LUANAR"), true);

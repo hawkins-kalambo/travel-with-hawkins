@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { canAccessUniversity, requireUniversityOperationsUser } from "@/lib/universityAdminAuth";
-import { MALAWI_DISTRICTS } from "@/lib/tripSearchData";
+import { MALAWI_TOWNS } from "@/lib/tripSearchData";
 import { jsonError } from "@/lib/apiResponse";
 
 function text(value: unknown): string | undefined {
@@ -10,7 +10,7 @@ function text(value: unknown): string | undefined {
 }
 
 function validDistrict(value: string): boolean {
-  return (MALAWI_DISTRICTS as readonly string[]).includes(value);
+  return MALAWI_TOWNS.includes(value);
 }
 
 export async function GET(req: NextRequest) {

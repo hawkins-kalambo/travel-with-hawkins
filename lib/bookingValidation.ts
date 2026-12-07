@@ -2,7 +2,7 @@ import "server-only";
 
 import { normalizeMalawiPhone } from "@/lib/phoneNumbers";
 import { isJourneyDirection, type JourneyDirection } from "@/lib/journeyDirection";
-import { MALAWI_DISTRICTS } from "@/lib/tripSearchData";
+import { MALAWI_TOWNS } from "@/lib/tripSearchData";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -76,7 +76,7 @@ export function validateBookingInput(payload: Record<string, unknown>): BookingV
   if (referralCode && !/^[A-Z0-9_-]+$/.test(referralCode)) {
     return { success: false, error: "Please enter a valid referral code." };
   }
-  if (homeDistrict && !(MALAWI_DISTRICTS as readonly string[]).includes(homeDistrict)) {
+  if (homeDistrict && !MALAWI_TOWNS.includes(homeDistrict)) {
     return { success: false, error: "Please select a valid Malawi home district." };
   }
 

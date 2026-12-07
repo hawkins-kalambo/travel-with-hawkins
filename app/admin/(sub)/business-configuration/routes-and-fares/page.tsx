@@ -21,7 +21,7 @@ import {
   type RouteRequest,
   type RouteRequestStatus,
 } from "@/app/admin/(sub)/business-configuration/businessConfigClient";
-import { MALAWI_DISTRICTS } from "@/lib/tripSearchData";
+import { MALAWI_TOWNS } from "@/lib/tripSearchData";
 import { journeyDirectionLabel, type JourneyDirection } from "@/lib/journeyDirection";
 import type { RouteType } from "@/app/admin/(sub)/business-configuration/businessConfigClient";
 import { authFetch } from "@/lib/auth";
@@ -694,7 +694,7 @@ export default function RoutesAndFaresPage() {
                 className="input-field"
               >
                 <option value="">Select district</option>
-                {MALAWI_DISTRICTS.map((district) => <option key={district} value={district}>{district}</option>)}
+                {MALAWI_TOWNS.map((district) => <option key={district} value={district}>{district}</option>)}
               </select>
               <input
                 value={districtPointDraft.label}
@@ -782,7 +782,7 @@ export default function RoutesAndFaresPage() {
                 className="input-field w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
               >
                 <option value="">Select district</option>
-                {MALAWI_DISTRICTS.map((district) => (
+                {MALAWI_TOWNS.map((district) => (
                   <option key={district} value={district}>{district}</option>
                 ))}
               </select>
@@ -796,7 +796,7 @@ export default function RoutesAndFaresPage() {
                   className="input-field w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
                 >
                   <option value="">Select district</option>
-                  {MALAWI_DISTRICTS.map((district) => (
+                  {MALAWI_TOWNS.map((district) => (
                     <option key={district} value={district}>{district}</option>
                   ))}
                 </select>

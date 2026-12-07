@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { logError } from "@/lib/logger";
-import { MALAWI_DISTRICTS } from "@/lib/tripSearchData";
+import { MALAWI_TOWNS } from "@/lib/tripSearchData";
 import { isJourneyDirection } from "@/lib/journeyDirection";
 import { canAccessUniversity, requireUniversityOperationsUser } from "@/lib/universityAdminAuth";
 import { jsonError } from "@/lib/apiResponse";
@@ -69,8 +69,8 @@ function isValidCommissionType(value: unknown): value is "fixed" | "percentage" 
   return value === "fixed" || value === "percentage";
 }
 
-function isValidDistrict(value: string): value is (typeof MALAWI_DISTRICTS)[number] {
-  return (MALAWI_DISTRICTS as readonly string[]).includes(value);
+function isValidDistrict(value: string): boolean {
+  return MALAWI_TOWNS.includes(value);
 }
 
 function isDuplicateLegError(error: { code?: string; message?: string } | null | undefined) {

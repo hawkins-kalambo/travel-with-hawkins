@@ -1,6 +1,6 @@
 "use client";
 
-import { MALAWI_DISTRICTS } from "@/lib/tripSearchData";
+import { MALAWI_TOWNS } from "@/lib/tripSearchData";
 
 // One "From"/"To" picker for the nationwide search: towns and cities first,
 // universities as their own group. See lib/places.ts for how a pair becomes
@@ -30,7 +30,7 @@ export default function PlaceSelect({
     <select ref={selectRef} required={required} aria-label={ariaLabel} className={className} value={value} onChange={(event) => onChange(event.target.value)}>
       <option value="">{placeholder}</option>
       <optgroup label="Towns & cities">
-        {MALAWI_DISTRICTS.filter((town) => town !== exclude).map((town) => (
+        {MALAWI_TOWNS.filter((town) => town !== exclude).map((town) => (
           <option key={town} value={town}>
             {town}
           </option>
