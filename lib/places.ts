@@ -1,12 +1,12 @@
 // Nationwide search (Dec 2026): travellers pick "From" and "To" places.
-// A place is a town/district or a university. This turns a From/To pair
+// A place is a town/district (or Mzuzu City) or a university. This turns a From/To pair
 // into the kind of trip the existing route model understands:
 //   town -> university : a student route, direction "to_university"
 //   university -> town : a student route, direction "from_university"
 //   town -> town       : a general route (route_type 'general',
 //                        origin_district -> destination_district)
 // University -> university isn't a route type we run.
-import { MALAWI_DISTRICTS } from "@/lib/tripSearchData";
+import { MALAWI_TOWNS } from "@/lib/tripSearchData";
 import type { JourneyDirection } from "@/lib/journeyDirection";
 
 export type TripPlan =
@@ -15,7 +15,7 @@ export type TripPlan =
   | { kind: "invalid"; reason: string };
 
 export function isTown(value: string): boolean {
-  return (MALAWI_DISTRICTS as readonly string[]).includes(value);
+  return MALAWI_TOWNS.includes(value);
 }
 
 export function planTrip(from: string, to: string, universities: readonly string[]): TripPlan {

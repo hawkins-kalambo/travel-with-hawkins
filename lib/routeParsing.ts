@@ -1,4 +1,4 @@
-import { MALAWI_DISTRICTS } from "@/lib/tripSearchData";
+import { MALAWI_TOWNS } from "@/lib/tripSearchData";
 
 // Split a typed route into its two ends. Accepts, case-insensitively:
 //   "Lilongwe to Mzuzu", "From Zomba to Lilongwe", "Kasungu - Mzuzu",
@@ -50,11 +50,18 @@ export function parseTypedRoute(raw: string): ParsedRoute {
   return null;
 }
 
-// Case/spacing-insensitive match against the 28 Malawi districts.
+// What people type for Mzuzu City ("Mzuzu" on its own means the city).
+const TOWN_ALIASES: Record<string, string> = {
+  mzuzu: "Mzuzu City",
+  "mzuzu town": "Mzuzu City",
+};
+
+// Case/spacing-insensitive match against the 28 Malawi districts plus
+// Mzuzu City.
 export function matchDistrict(place: string): string | null {
   const norm = cleanPlace(place).toLowerCase();
   if (!norm) return null;
-  return (MALAWI_DISTRICTS as readonly string[]).find((d) => d.toLowerCase() === norm) ?? null;
+  return TOWN_ALIASES[norm] ?? MALAWI_TOWNS.find((d) => d.toLowerCase() === norm) ?? null;
 }
 
 // Heuristic only — the authoritative check is against the active universities
