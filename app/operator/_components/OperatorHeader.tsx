@@ -1,5 +1,6 @@
 "use client";
 
+import { fullPageNavigate } from "@/lib/fullPageNavigation";
 import Image from "next/image";
 import Link from "next/link";
 import { logout } from "@/lib/auth";
@@ -12,7 +13,7 @@ import { logout } from "@/lib/auth";
 export default function OperatorHeader({ displayName, staffRole }: { displayName: string; staffRole: string }) {
   const handleLogout = async () => {
     await logout();
-    window.location.assign("/operator/login");
+    fullPageNavigate("/operator/login");
   };
 
   return (

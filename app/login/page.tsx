@@ -1,5 +1,6 @@
 "use client";
 
+import { fullPageNavigate } from "@/lib/fullPageNavigation";
 import { FormEvent, useState } from "react";
 import Image from "next/image";
 import { authFetch, supabase } from "@/lib/auth";
@@ -60,7 +61,7 @@ export default function LoginPage() {
         const status = String(profileData?.profile?.status || "active").toLowerCase();
 
         if (role === "super_admin" || role === "admin" || role === "viewer") {
-          window.location.assign("/admin");
+          fullPageNavigate("/admin");
           return;
         }
 
@@ -82,7 +83,7 @@ export default function LoginPage() {
             console.warn("Failed to record ambassador login", loginTrackingError);
           }
 
-          window.location.assign("/ambassador/dashboard");
+          fullPageNavigate("/ambassador/dashboard");
           return;
         }
 

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { authFetch } from "@/lib/auth";
 import {
   IconCheck,
@@ -90,6 +91,7 @@ function getTimelineLabel(status: string) {
 }
 
 export default function AdminApplicationsPage() {
+  const router = useRouter();
   const [applications, setApplications] = useState<Application[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -319,7 +321,7 @@ export default function AdminApplicationsPage() {
   const closeProfile = () => setSelectedApplication(null);
   const openProfileRedirect = () => {
     if (!approvalPayload?.ambassadorId) return;
-    window.location.href = `/admin/ambassadors/${encodeURIComponent(approvalPayload.ambassadorId)}`;
+    router.push(`/admin/ambassadors/${encodeURIComponent(approvalPayload.ambassadorId)}`);
   };
 
   return (

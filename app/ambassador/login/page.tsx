@@ -1,5 +1,6 @@
 "use client";
 
+import { fullPageNavigate } from "@/lib/fullPageNavigation";
 import { FormEvent, useState } from "react";
 import Image from "next/image";
 import { authFetch, supabase } from "@/lib/auth";
@@ -69,7 +70,7 @@ export default function AmbassadorLoginPage() {
       // A full navigation (not client-side router.replace) so the browser's
       // Supabase client re-initializes from the cookie the login route just
       // set, rather than keeping its stale pre-login in-memory session state.
-      window.location.assign("/ambassador/dashboard");
+      fullPageNavigate("/ambassador/dashboard");
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Login failed. Please try again.");
     } finally {

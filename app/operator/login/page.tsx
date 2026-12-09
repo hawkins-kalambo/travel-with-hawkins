@@ -1,5 +1,6 @@
 "use client";
 
+import { fullPageNavigate } from "@/lib/fullPageNavigation";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import OperatorAuthShell from "../_components/OperatorAuthShell";
@@ -34,7 +35,7 @@ export default function OperatorLoginPage() {
         return;
       }
 
-      window.location.assign("/operator");
+      fullPageNavigate("/operator");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "An error occurred");
     } finally {
