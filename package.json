@@ -16,7 +16,7 @@
   "dependencies": {
     "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.108.2",
-    "@vercel/functions": "^3.12.1",
+    "@vercel/functions": "^3.12.2",
     "africastalking": "^0.8.4",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
