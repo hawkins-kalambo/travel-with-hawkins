@@ -46,7 +46,8 @@ const nextConfig: NextConfig = {
       // neither React nor Next.js use eval in production.
       `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' https://*.supabase.co https://lh3.googleusercontent.com data:",
+      // badge.tourist.com: the Tourist.com verified-partner badge in the footer.
+      "img-src 'self' https://*.supabase.co https://lh3.googleusercontent.com https://badge.tourist.com data:",
       "font-src 'self'",
       "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
       "frame-src https://*.supabase.co",

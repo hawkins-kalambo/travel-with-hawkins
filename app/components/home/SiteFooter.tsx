@@ -91,6 +91,22 @@ export default function SiteFooter() {
               Connecting travellers with trusted bus operators for safe, reliable journeys across Malawi.
             </p>
             <p className="mt-3 text-xs font-black uppercase tracking-[0.18em] text-orange">Safe Journeys. Trusted Service.</p>
+            <a
+              href="https://tourist.com/p/111604?s=website"
+              target="_blank"
+              rel="noopener"
+              className="mt-5 inline-block rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/40"
+            >
+              {/* Plain <img>: Tourist.com serves a live SVG badge, so next/image would add nothing. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="https://badge.tourist.com/badge/111604.svg?variant=award&theme=dark&msg=discount&lang=en&v=2"
+                width={132}
+                height={156}
+                alt="Tourist Friendly – verified partner on Tourist.com"
+                className="h-auto w-[132px] max-w-full border-0"
+              />
+            </a>
           </div>
 
           <nav aria-label="Footer quick links">
