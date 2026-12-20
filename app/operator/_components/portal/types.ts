@@ -1,0 +1,32 @@
+export type OperatorRoute = {
+  id: string;
+  origin: string;
+  destination: string;
+  fare: number;
+  pendingFare: number | null;
+  live: boolean;
+  reviewStatus: "draft" | "submitted" | "approved" | "changes_requested" | string;
+  reviewNote: string | null;
+  submittedAt: string | null;
+  reviewedAt: string | null;
+  arrivalMinutes: number | null;
+  stops: { id: string; label: string; minutesAfterStart: number }[];
+};
+
+export type Overview = {
+  checklist: {
+    companyApproved: boolean;
+    serviceStatus: string;
+    busesApproved: number;
+    busesWaiting: number;
+    routesLive: number;
+    routesSubmitted: number;
+    routesToFix: number;
+    routesDraft: number;
+    fareChangesWaiting: number;
+    upcomingTrips: number;
+  };
+  upcoming: { id: string; label: string; travelDate: string; departureTime: string | null; capacity: number; seatsSold: number }[];
+};
+
+export type PortalTab = "home" | "routes" | "timetable" | "buses" | "bookings" | "services" | "company";

@@ -58,8 +58,8 @@ export default function LogoPanel({ initialLogo, isOwner }: { initialLogo: Opera
   };
 
   return (
-    <div className="mt-6 rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-      <h2 className="text-lg font-bold text-slate-900">Company logo</h2>
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+      <h2 className="text-base font-semibold text-slate-900">Company logo</h2>
       <p className="mt-1 text-sm text-slate-600">Travellers see your logo next to your buses when they choose a trip.</p>
       {error && <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
@@ -83,7 +83,7 @@ export default function LogoPanel({ initialLogo, isOwner }: { initialLogo: Opera
         )}
 
         {isOwner ? (
-          <label className="btn-secondary cursor-pointer">
+          <label className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-navy transition hover:border-navy/40 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer">
             {busy ? "Uploading…" : logo.url || logo.pendingUrl ? "Upload new logo" : "Upload logo"}
             <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={upload} disabled={busy} />
           </label>

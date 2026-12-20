@@ -1,8 +1,7 @@
 "use client";
 
-import SchedulePanel from "./_components/SchedulePanel";
 import LogoPanel, { type OperatorLogo } from "./_components/LogoPanel";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { authFetch } from "@/lib/auth";
 import BookingsPanel from "./_components/BookingsPanel";
@@ -10,7 +9,12 @@ import CarHirePanel from "./_components/CarHirePanel";
 import DocumentsPanel from "./_components/DocumentsPanel";
 import FleetPanel from "./_components/FleetPanel";
 import ManifestPanel from "./_components/ManifestPanel";
-import OperatorHeader from "./_components/OperatorHeader";
+import HomeTab from "./_components/portal/HomeTab";
+import PortalNav, { type NavItem } from "./_components/portal/PortalNav";
+import RoutesTab from "./_components/portal/RoutesTab";
+import TimetableTab from "./_components/portal/TimetableTab";
+import type { Overview, PortalTab } from "./_components/portal/types";
+import { Card, PageHeading } from "./_components/portal/ui";
 import StaffPanel from "./_components/StaffPanel";
 import TaxiPanel from "./_components/TaxiPanel";
 import VisitorBookingsPanel from "./_components/VisitorBookingsPanel";
@@ -56,19 +60,41 @@ const APPLICATION_STATUS_COPY: Record<string, { label: string; tone: string; mes
   approved: {
     label: "Approved",
     tone: "bg-green-50 text-green-800",
-    message: "You're approved. Set up your fleet and documents below.",
+    message: "You're approved.",
   },
 };
+
+const SERVICE_NAMES: Record<string, string> = { intercity: "Bus", taxi: "Airport & taxi", car_hire: "Car hire" };
+
+const TABS: PortalTab[] = ["home", "routes", "timetable", "buses", "bookings", "services", "company"];
+
+function tabFromHash(): PortalTab {
+  const hash = window.location.hash.replace("#", "") as PortalTab;
+  return TABS.includes(hash) ? hash : "home";
+}
 
 export default function OperatorDashboardPage() {
   const [data, setData] = useState<OperatorMe | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<PortalTab>("home");
+  const [overview, setOverview] = useState<Overview | null>(null);
+
+  const loadOverview = useCallback(async () => {
+    try {
+      const response = await authFetch("/api/operators/overview");
+      const result = await response.json();
+      if (result.success) setOverview(result);
+    } catch {
+      // The home checklist simply stays on "Loading"; every tab still works.
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
 
     const timeoutId = window.setTimeout(async () => {
+      setTab(tabFromHash());
       try {
         const response = await authFetch("/api/operators/me");
         const result = await response.json();
@@ -79,6 +105,7 @@ export default function OperatorDashboardPage() {
         }
 
         if (!cancelled) setData(result);
+        void loadOverview();
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : "Unable to load operator");
       } finally {
@@ -86,11 +113,21 @@ export default function OperatorDashboardPage() {
       }
     }, 0);
 
+    const onHash = () => setTab(tabFromHash());
+    window.addEventListener("hashchange", onHash);
     return () => {
       cancelled = true;
       window.clearTimeout(timeoutId);
+      window.removeEventListener("hashchange", onHash);
     };
-  }, []);
+  }, [loadOverview]);
+
+  const go = useCallback((next: PortalTab) => {
+    setTab(next);
+    window.history.replaceState(null, "", next === "home" ? window.location.pathname : `#${next}`);
+    window.scrollTo({ top: 0 });
+    if (next === "home") void loadOverview();
+  }, [loadOverview]);
 
   if (loading) {
     return (
@@ -106,9 +143,9 @@ export default function OperatorDashboardPage() {
   if (error || !data) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-100 px-4">
-        <div className="w-full max-w-lg rounded-[28px] border border-slate-200 bg-white p-8 text-center shadow-sm">
+        <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.25em] text-red-600">Error</p>
-          <h1 className="mt-3 text-2xl font-black text-slate-900">Couldn&apos;t load your dashboard</h1>
+          <h1 className="mt-3 text-2xl font-bold text-slate-900">Couldn&apos;t load your dashboard</h1>
           <p className="mt-3 text-slate-600">{error || "Please try signing in again."}</p>
         </div>
       </div>
@@ -121,53 +158,88 @@ export default function OperatorDashboardPage() {
     message: "",
   };
 
+  const can = (permission: string) => data.permissions.includes(permission);
+  const hasIntercity = data.serviceApprovals.some((s) => s.service_type === "intercity");
+  const toFix = overview?.checklist.routesToFix ?? 0;
+
+  const items: NavItem[] = [
+    { tab: "home", label: "Home" },
+    ...(hasIntercity && (can("manageRoutes") || can("manageTrips")) ? [{ tab: "routes" as const, label: "Routes", badge: toFix ? `${toFix} to fix` : undefined }] : []),
+    ...(hasIntercity && can("manageTrips") ? [{ tab: "timetable" as const, label: "Timetable" }] : []),
+    ...(can("manageVehicles") || can("manageDrivers") ? [{ tab: "buses" as const, label: "Buses & drivers" }] : []),
+    ...(can("viewBookings") ? [{ tab: "bookings" as const, label: "Bookings" }] : []),
+    ...(can("manageRoutes") || can("viewBookings") ? [{ tab: "services" as const, label: "Car hire & taxi" }] : []),
+    { tab: "company", label: "Company" },
+  ];
+  const current = items.some((i) => i.tab === tab) ? tab : "home";
+
   return (
-    <div className="min-h-screen bg-gray-100">
-      <OperatorHeader displayName={data.operator.displayName} staffRole={data.staffRole} />
+    <div className="min-h-screen bg-[#F4F6FA] lg:flex">
+      <PortalNav name={data.operator.displayName} role={data.staffRole} items={items} current={current} onGo={go} />
 
-      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        <div className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <span className={`inline-block rounded-full px-3 py-1 text-sm font-semibold ${statusCopy.tone}`}>{statusCopy.label}</span>
-          {statusCopy.message && <p className="mt-3 text-slate-600">{statusCopy.message}</p>}
+      <main className="mx-auto w-full max-w-5xl min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        {current === "home" && <HomeTab name={data.operator.displayName} overview={overview} hasIntercity={hasIntercity} onGo={go} />}
 
-          <dl className="mt-6 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="text-slate-500">Your role</dt>
-              <dd className="font-semibold capitalize text-slate-900">{data.staffRole.replace("_", " ")}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Operator status</dt>
-              <dd className="font-semibold capitalize text-slate-900">{data.operator.status}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">PayChangu Connect</dt>
-              <dd className="font-semibold capitalize text-slate-900">{data.operator.paychanguConnectStatus.replace("_", " ")}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Services applied for</dt>
-              <dd className="font-semibold capitalize text-slate-900">
-                {data.serviceApprovals.map((s) => `${s.service_type} (${s.status})`).join(", ") || "None"}
-              </dd>
-            </div>
-          </dl>
-        </div>
+        {current === "routes" && <RoutesTab canManage={can("manageRoutes")} onChanged={() => void loadOverview()} />}
 
-        {data.operator.logo && <LogoPanel initialLogo={data.operator.logo} isOwner={data.staffRole === "owner"} />}
-        {(data.permissions.includes("manageVehicles") || data.permissions.includes("manageDrivers")) && <FleetPanel />}
-        {data.permissions.includes("manageRoutes") && <TaxiPanel />}
-        {data.permissions.includes("manageRoutes") && <CarHirePanel />}
-        {data.permissions.includes("viewBookings") && <VisitorBookingsPanel canManage={data.permissions.includes("manageBookings")} />}
-        {data.permissions.includes("viewBookings") && <BookingsPanel />}
-        {data.permissions.includes("manageTrips") && <SchedulePanel />}
-        {data.permissions.includes("viewBookings") && (
-          <ManifestPanel
-            canManageBoarding={data.permissions.includes("manageBoarding")}
-            canCancelBookings={data.permissions.includes("cancelBookings")}
-          />
+        {current === "timetable" && <TimetableTab onChanged={() => void loadOverview()} />}
+
+        {current === "buses" && (
+          <div className="space-y-5">
+            <PageHeading title="Buses & drivers" subtitle="Each bus needs its seat count and photos. We approve a bus before it can be put on a trip." />
+            <FleetPanel />
+          </div>
         )}
-        {data.permissions.includes("manageDocuments") && <DocumentsPanel operatorId={data.operator.id} />}
-        {data.permissions.includes("manageStaff") && <StaffPanel ownStaffRole={data.staffRole} />}
 
+        {current === "bookings" && (
+          <div className="space-y-5">
+            <PageHeading title="Bookings" subtitle="Passenger lists for each trip, grouped by where people board." />
+            <ManifestPanel canManageBoarding={can("manageBoarding")} canCancelBookings={can("cancelBookings")} />
+            <BookingsPanel />
+          </div>
+        )}
+
+        {current === "services" && (
+          <div className="space-y-5">
+            <PageHeading title="Car hire & taxi" subtitle="Apply for and manage car hire and airport or taxi trips." />
+            {can("manageRoutes") && <TaxiPanel />}
+            {can("manageRoutes") && <CarHirePanel />}
+            {can("viewBookings") && <VisitorBookingsPanel canManage={can("manageBookings")} />}
+          </div>
+        )}
+
+        {current === "company" && (
+          <div className="space-y-5">
+            <PageHeading title="Company" subtitle="Your application, logo, documents and team." />
+            <Card>
+              <span className={`inline-block rounded-full px-3 py-1 text-sm font-semibold ${statusCopy.tone}`}>{statusCopy.label}</span>
+              {statusCopy.message && <p className="mt-3 text-sm text-slate-600">{statusCopy.message}</p>}
+              <dl className="mt-5 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="text-slate-500">Legal name</dt>
+                  <dd className="font-semibold text-slate-900">{data.operator.legalName}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Your role</dt>
+                  <dd className="font-semibold capitalize text-slate-900">{data.staffRole.replace(/_/g, " ")}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Payouts (PayChangu)</dt>
+                  <dd className="font-semibold capitalize text-slate-900">{data.operator.paychanguConnectStatus.replace(/_/g, " ")}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Services</dt>
+                  <dd className="font-semibold text-slate-900">
+                    {data.serviceApprovals.map((s) => `${SERVICE_NAMES[s.service_type] ?? s.service_type} (${s.status.replace(/_/g, " ")})`).join(", ") || "None"}
+                  </dd>
+                </div>
+              </dl>
+            </Card>
+            {data.operator.logo && <LogoPanel initialLogo={data.operator.logo} isOwner={data.staffRole === "owner"} />}
+            {can("manageDocuments") && <DocumentsPanel operatorId={data.operator.id} />}
+            {can("manageStaff") && <StaffPanel ownStaffRole={data.staffRole} />}
+          </div>
+        )}
       </main>
     </div>
   );

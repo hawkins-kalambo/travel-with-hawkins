@@ -71,7 +71,7 @@ function PlacePicker({
   return (
     <label className="block text-sm font-semibold text-slate-700">
       {label}
-      <select className="input-field mt-1" value={code} required onChange={(e) => onChange(e.target.value, e.target.value === OTHER ? text : "")}>
+      <select className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 mt-1" value={code} required onChange={(e) => onChange(e.target.value, e.target.value === OTHER ? text : "")}>
         <option value="" disabled>
           Choose…
         </option>
@@ -88,7 +88,7 @@ function PlacePicker({
       </select>
       {code === OTHER && (
         <input
-          className="input-field mt-2"
+          className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 mt-2"
           placeholder="e.g. Sunbird Capital Hotel, Area 3"
           required
           maxLength={120}
@@ -250,8 +250,8 @@ export default function TaxiPanel() {
   const vehicleName = (id?: string | null) => vehicles.find((vehicle) => vehicle.id === id)?.name;
 
   return (
-    <div className="mt-6 rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-      <h2 className="text-lg font-bold text-slate-900">Taxi, airport pickups &amp; tourist trips</h2>
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+      <h2 className="text-base font-semibold text-slate-900">Taxi, airport pickups &amp; tourist trips</h2>
       <p className="mt-1 text-sm text-slate-600">
         Offer airport pickups (Lilongwe &amp; Blantyre), trips to tourist places like Cape Maclear or Liwonde, and local taxi trips. Visitors book and pay online;
         Travel With Hawkins keeps an agreed commission.
@@ -262,7 +262,7 @@ export default function TaxiPanel() {
       {!approval && (
         <div className="mt-3">
           <p className="text-sm text-slate-600">You haven&apos;t applied to offer this service yet.</p>
-          <button onClick={requestTaxiService} className="btn-primary mt-3">
+          <button onClick={requestTaxiService} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-navy px-4 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60 mt-3">
             Request taxi &amp; transfer service
           </button>
         </div>
@@ -317,7 +317,7 @@ export default function TaxiPanel() {
               <label className="block text-sm font-semibold text-slate-700">
                 Price for the whole vehicle (MWK)
                 <input
-                  className="input-field mt-1"
+                  className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 mt-1"
                   type="number"
                   min={1}
                   required
@@ -328,7 +328,7 @@ export default function TaxiPanel() {
               </label>
               <label className="block text-sm font-semibold text-slate-700">
                 Vehicle {isLocal ? "(optional)" : ""}
-                <select className="input-field mt-1" value={form.vehicleId} onChange={(e) => chooseVehicle(e.target.value)}>
+                <select className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 mt-1" value={form.vehicleId} onChange={(e) => chooseVehicle(e.target.value)}>
                   <option value="">{vehicles.length ? "Choose a verified vehicle" : "No verified vehicles yet"}</option>
                   {vehicles.map((vehicle) => (
                     <option key={vehicle.id} value={vehicle.id}>
@@ -340,7 +340,7 @@ export default function TaxiPanel() {
               <label className="block text-sm font-semibold text-slate-700">
                 Passengers (max){!isLocal && " *"}
                 <input
-                  className="input-field mt-1"
+                  className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 mt-1"
                   type="number"
                   min={1}
                   max={80}
@@ -352,7 +352,7 @@ export default function TaxiPanel() {
               <label className="block text-sm font-semibold text-slate-700">
                 Bags (max)
                 <input
-                  className="input-field mt-1"
+                  className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 mt-1"
                   type="number"
                   min={0}
                   max={200}
@@ -363,7 +363,7 @@ export default function TaxiPanel() {
               <label className="block text-sm font-semibold text-slate-700">
                 Travel time (minutes)
                 <input
-                  className="input-field mt-1"
+                  className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 mt-1"
                   type="number"
                   min={5}
                   max={2880}
@@ -375,7 +375,7 @@ export default function TaxiPanel() {
               <label className="block text-sm font-semibold text-slate-700 sm:col-span-2">
                 What&apos;s included
                 <textarea
-                  className="input-field mt-1"
+                  className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 mt-1"
                   rows={2}
                   maxLength={600}
                   value={form.description}
@@ -384,7 +384,7 @@ export default function TaxiPanel() {
                 />
               </label>
             </div>
-            <button type="submit" className="btn-primary" disabled={saving}>
+            <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-navy px-4 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60" disabled={saving}>
               {saving ? "Adding…" : "Add trip"}
             </button>
           </form>
@@ -415,13 +415,13 @@ export default function TaxiPanel() {
                   <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${fare.status === "active" ? "bg-green-50 text-green-800" : "bg-gray-100 text-gray-700"}`}>
                     {fare.status}
                   </span>
-                  <button onClick={() => changePrice(fare)} className="btn-secondary px-3 py-1 text-xs">
+                  <button onClick={() => changePrice(fare)} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-navy transition hover:border-navy/40 disabled:cursor-not-allowed disabled:opacity-60 px-3 py-1 text-xs">
                     Change price
                   </button>
-                  <button onClick={() => patchFare(fare, { status: fare.status === "active" ? "inactive" : "active" })} className="btn-secondary px-3 py-1 text-xs">
+                  <button onClick={() => patchFare(fare, { status: fare.status === "active" ? "inactive" : "active" })} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-navy transition hover:border-navy/40 disabled:cursor-not-allowed disabled:opacity-60 px-3 py-1 text-xs">
                     {fare.status === "active" ? "Deactivate" : "Activate"}
                   </button>
-                  <button onClick={() => removeFare(fare.id)} className="btn-secondary px-3 py-1 text-xs">
+                  <button onClick={() => removeFare(fare.id)} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-navy transition hover:border-navy/40 disabled:cursor-not-allowed disabled:opacity-60 px-3 py-1 text-xs">
                     Remove
                   </button>
                 </div>

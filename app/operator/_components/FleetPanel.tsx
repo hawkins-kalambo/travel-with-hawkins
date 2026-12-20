@@ -4,6 +4,8 @@ import { FormEvent, useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth";
 import VehicleMediaEditor, { type VehiclePhoto } from "./VehicleMediaEditor";
 
+const SERVICE_LABELS: Record<string, string> = { intercity: "Bus", taxi: "Airport & taxi", car_hire: "Car hire" };
+
 type Vehicle = {
   id: string;
   service_type: string;
@@ -173,8 +175,8 @@ export default function FleetPanel() {
   };
 
   return (
-    <div className="mt-6 rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-      <h2 className="text-lg font-bold text-slate-900">Fleet</h2>
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+      <h2 className="text-base font-semibold text-slate-900">Fleet</h2>
       <p className="mt-1 text-sm text-slate-600">Register vehicles and drivers. New entries need admin verification before they can carry bookings.</p>
 
       {error && <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
@@ -183,7 +185,7 @@ export default function FleetPanel() {
         <h3 className="text-sm font-bold uppercase tracking-wide text-slate-500">Vehicles</h3>
         <form onSubmit={addVehicle} className="mt-2 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-end">
           <select
-            className="input-field w-full sm:w-auto"
+            className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 w-full sm:w-auto"
             value={vehicleForm.serviceType}
             onChange={(e) => setVehicleForm({ ...vehicleForm, serviceType: e.target.value })}
           >
@@ -192,33 +194,33 @@ export default function FleetPanel() {
             <option value="car_hire">Car hire</option>
           </select>
           <input
-            className="input-field w-full sm:w-auto"
+            className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 w-full sm:w-auto"
             placeholder="Registration number"
             required
             value={vehicleForm.registrationNumber}
             onChange={(e) => setVehicleForm({ ...vehicleForm, registrationNumber: e.target.value })}
           />
           <input
-            className="input-field w-full sm:w-auto"
+            className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 w-full sm:w-auto"
             placeholder="Make"
             value={vehicleForm.make}
             onChange={(e) => setVehicleForm({ ...vehicleForm, make: e.target.value })}
           />
           <input
-            className="input-field w-full sm:w-auto"
+            className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 w-full sm:w-auto"
             placeholder="Model"
             value={vehicleForm.model}
             onChange={(e) => setVehicleForm({ ...vehicleForm, model: e.target.value })}
           />
           <input
-            className="input-field w-full sm:w-24"
+            className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 w-full sm:w-24"
             placeholder="Seats"
             type="number"
             min={1}
             value={vehicleForm.capacity}
             onChange={(e) => setVehicleForm({ ...vehicleForm, capacity: e.target.value })}
           />
-          <button type="submit" className="btn-primary w-full sm:w-auto" disabled={saving !== null} aria-busy={saving === "vehicle"}>
+          <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-navy px-4 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60 w-full sm:w-auto" disabled={saving !== null} aria-busy={saving === "vehicle"}>
             {saving === "vehicle" ? "Saving…" : "Add vehicle"}
           </button>
         </form>
@@ -231,9 +233,9 @@ export default function FleetPanel() {
                 <p className="text-sm font-semibold text-slate-900">
                   {vehicle.registration_number} {vehicle.make && `· ${vehicle.make} ${vehicle.model ?? ""}`}
                 </p>
-                <p className="text-xs capitalize text-slate-500">
+                <p className="text-xs text-slate-500">
                   {vehicle.display_name ? `${vehicle.display_name} · ` : ""}
-                  {vehicle.service_type.replace("_", " ")}
+                  {SERVICE_LABELS[vehicle.service_type] ?? vehicle.service_type}
                   {vehicle.capacity ? ` · ${vehicle.capacity} seats` : ""}
                   {vehicle.photos?.length ? ` · ${vehicle.photos.length} photo${vehicle.photos.length === 1 ? "" : "s"}` : ""}
                 </p>
@@ -242,12 +244,12 @@ export default function FleetPanel() {
                 <StatusPill status={vehicle.status} />
                 <button
                   onClick={() => setOpenVehicleId(openVehicleId === vehicle.id ? null : vehicle.id)}
-                  className="btn-secondary px-3 py-1 text-xs"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-navy transition hover:border-navy/40 disabled:cursor-not-allowed disabled:opacity-60 px-3 py-1 text-xs"
                 >
                   {openVehicleId === vehicle.id ? "Close" : "Details & photos"}
                 </button>
                 {(VEHICLE_OPERATOR_ACTIONS[vehicle.status] ?? []).map((action) => (
-                  <button key={action.label} onClick={() => changeVehicleStatus(vehicle.id, action.next)} className="btn-secondary px-3 py-1 text-xs">
+                  <button key={action.label} onClick={() => changeVehicleStatus(vehicle.id, action.next)} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-navy transition hover:border-navy/40 disabled:cursor-not-allowed disabled:opacity-60 px-3 py-1 text-xs">
                     {action.label}
                   </button>
                 ))}
@@ -262,27 +264,27 @@ export default function FleetPanel() {
         <h3 className="text-sm font-bold uppercase tracking-wide text-slate-500">Drivers</h3>
         <form onSubmit={addDriver} className="mt-2 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-end">
           <input
-            className="input-field w-full sm:w-auto"
+            className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 w-full sm:w-auto"
             placeholder="Full name"
             required
             value={driverForm.fullName}
             onChange={(e) => setDriverForm({ ...driverForm, fullName: e.target.value })}
           />
           <input
-            className="input-field w-full sm:w-auto"
+            className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 w-full sm:w-auto"
             placeholder="Phone"
             required
             value={driverForm.phone}
             onChange={(e) => setDriverForm({ ...driverForm, phone: e.target.value })}
           />
           <input
-            className="input-field w-full sm:w-auto"
+            className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 w-full sm:w-auto"
             placeholder="License number"
             required
             value={driverForm.licenseNumber}
             onChange={(e) => setDriverForm({ ...driverForm, licenseNumber: e.target.value })}
           />
-          <button type="submit" className="btn-primary w-full sm:w-auto" disabled={saving !== null} aria-busy={saving === "driver"}>
+          <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-navy px-4 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60 w-full sm:w-auto" disabled={saving !== null} aria-busy={saving === "driver"}>
             {saving === "driver" ? "Saving…" : "Add driver"}
           </button>
         </form>
@@ -300,7 +302,7 @@ export default function FleetPanel() {
               <div className="flex flex-wrap items-center gap-2">
                 <StatusPill status={driver.status} />
                 {(DRIVER_OPERATOR_ACTIONS[driver.status] ?? []).map((action) => (
-                  <button key={action.label} onClick={() => changeDriverStatus(driver.id, action.next)} className="btn-secondary px-3 py-1 text-xs">
+                  <button key={action.label} onClick={() => changeDriverStatus(driver.id, action.next)} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-navy transition hover:border-navy/40 disabled:cursor-not-allowed disabled:opacity-60 px-3 py-1 text-xs">
                     {action.label}
                   </button>
                 ))}
