@@ -18,6 +18,9 @@ mock.module("@/lib/featureFlags", {
 type RouteRow = Record<string, unknown> | null;
 let routesRow: RouteRow = null;
 let carHireListingRow: RouteRow = null;
+// Set by the fare-per-seat test: lets a booking go all the way to being saved.
+let insertedBooking: Record<string, unknown> | null = null;
+let allowInsert = false;
 
 // settings is the only table read before the branch dispatch (see
 // app/api/bookings/route.ts's unconditional `.from("settings")...` call
@@ -44,6 +47,23 @@ function makeRoutesBuilder() {
 
 function fromImpl(table: string): unknown {
   if (table === "settings") return makeSettingsBuilder();
+  if (allowInsert && table === "bookings") {
+    // The database function saved the row with the one-seat fare (as it did
+    // before 2026_12_20_fare_per_seat.sql); the route's follow-up update
+    // must set the fare for every seat.
+    const saved = { booking_id: "TWH-TEST", seats: 2, fare: 35000, booking_fee_amount: 5000 };
+    const builder = {
+      select: () => builder,
+      eq: () => builder,
+      maybeSingle: async () => ({ data: saved, error: null }),
+      update: (patch: Record<string, unknown>) => {
+        insertedBooking = { ...saved, ...patch };
+        return builder;
+      },
+      single: async () => ({ data: insertedBooking, error: null }),
+    };
+    return builder;
+  }
   if (table === "routes" && routesRow) return makeRoutesBuilder();
   if (table === "car_hire_listings" && carHireListingRow) {
     const builder = {
@@ -60,7 +80,12 @@ mock.module("@/lib/supabaseAdmin", {
   exports: {
     supabaseAdmin: {
       from: (table: string) => fromImpl(table),
-      rpc: (name: string) => {
+      rpc: async (name: string) => {
+        // A dedupe outage fails open (see the route), which is all the
+        // fare-per-seat test needs to reach the insert.
+        if (allowInsert && name === "claim_booking_dedupe") return { data: null, error: { message: "not in this test" } };
+        if (allowInsert && name === "get_or_create_route_departure") return { data: [{ outcome: "ready", departure_id: "dep-1" }], error: null };
+        if (allowInsert && name === "create_capacity_checked_booking") return { data: [{ outcome: "created", booking_id: "TWH-TEST", fare: 35000, booking_fee: 5000 }], error: null };
         throw new Error(`unexpected rpc call in this test: ${name}`);
       },
     },
@@ -91,6 +116,37 @@ test.beforeEach(() => {
   flagState = {};
   routesRow = null;
   carHireListingRow = null;
+  insertedBooking = null;
+  allowInsert = false;
+});
+
+test("POST charges the route fare for every seat booked", async () => {
+  flagState.public_intercity_enabled = true;
+  allowInsert = true;
+  routesRow = {
+    id: "route-1",
+    fare: 35000,
+    status: "active",
+    operator_id: "op-1",
+    university_id: null,
+    route_type: "general",
+    destination_district: "Mzuzu City",
+    pickup_point_id: null,
+    district_pickup_point_id: null,
+    origin_district: "Lilongwe",
+    direction: null,
+    commission_amount: 0,
+    commission_type: "fixed",
+    operator: { status: "active" },
+    university: null,
+    pickupPoint: null,
+    districtPickupPoint: null,
+  };
+
+  const res = await POST(makeRequest({ ...baseBody, seats: 2, routeId: "route-1" }));
+  assert.ok(insertedBooking, `booking was not saved (status ${res.status}: ${JSON.stringify(await res.clone().json())})`);
+  assert.equal(insertedBooking.seats, 2);
+  assert.equal(insertedBooking.fare, 70000);
 });
 
 test("POST rejects a car-hire booking with the customer-safe message when car_hire_enabled is off, before touching the database", async () => {

@@ -11,6 +11,7 @@ import { buildJourneyName, getJourneyEndpoints, getJourneyPickupLabel, isJourney
 import { resolveActiveUniversity } from "@/lib/universityResolver";
 import { resolveDefaultOperatorId } from "@/lib/defaultOperator";
 import { isChosenDepartureBookable } from "@/lib/departureSchedule";
+import { busFareForSeats } from "@/lib/fareRules";
 import { jsonError } from "@/lib/apiResponse";
 import { isFeatureEnabled } from "@/lib/featureFlags";
 import {
@@ -429,8 +430,8 @@ export async function POST(req: Request) {
 
       resolvedRouteId = routeRow.id;
       resolvedOperatorId = routeRow.operator_id ?? undefined;
-      const structuredFare = Number(routeRow.fare);
-      fare = Number.isFinite(structuredFare) && structuredFare > 0 ? structuredFare : undefined;
+      // The route's fare is per person; the booking's fare covers every seat.
+      fare = busFareForSeats(routeRow.fare, seats);
       const rawCommissionAmount = Number(routeRow.commission_amount);
       resolvedRouteCommission = {
         amount: Number.isFinite(rawCommissionAmount) && rawCommissionAmount >= 0 ? rawCommissionAmount : 0,
@@ -790,13 +791,18 @@ export async function POST(req: Request) {
             referral_source: referralSource,
             commission_amount: commissionAmount,
             referral_status: selfReferralBlocked ? "self_referral_blocked" : referralCode ? "pending" : undefined,
+            // Fare for every seat. The database function stored the one-seat
+            // fare until 2026_12_20_fare_per_seat.sql is applied; this keeps
+            // multi-seat web bookings correct either way.
+            fare,
           })
           .eq("booking_id", rpc.booking_id)
           .select()
           .single();
 
         if (patchError) {
-          logWarn("Non-capacity booking field parity update failed", { error: patchError.message });
+          // A failed write here can leave a multi-seat booking priced for one seat.
+          (seats > 1 ? logError : logWarn)("Non-capacity booking field parity update failed", { error: patchError.message, bookingId: rpc.booking_id, seats });
         } else if (patched) {
           data = patched as Record<string, unknown>;
         }

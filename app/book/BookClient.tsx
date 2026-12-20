@@ -506,7 +506,8 @@ export default function BookClient({
           bus={chosenBus}
           operator={booked?.operator || chosenBus?.operator.name || routeChoice?.operatorName || null}
           pickup={routeChoice?.pickupLabel || null}
-          farePerSeat={booked?.fare ?? farePerSeat}
+          farePerSeat={farePerSeat}
+          fareTotal={booked?.fare}
           bookingFee={booked?.bookingFeeAmount ?? bookingFee}
         />
       </div>
@@ -551,6 +552,7 @@ function Summary({
   operator,
   pickup,
   farePerSeat,
+  fareTotal,
   bookingFee,
 }: {
   from: string;
@@ -561,6 +563,8 @@ function Summary({
   operator: string | null;
   pickup: string | null;
   farePerSeat: number;
+  /** The booking's saved fare after booking (already covers every seat). */
+  fareTotal?: number;
   bookingFee: number | null;
 }) {
   return (
@@ -576,7 +580,17 @@ function Summary({
         <Row label="Passengers" value={passengersLabel(seats)} />
       </dl>
       <dl className="mt-4 grid gap-2 border-t border-slate-100 pt-4 text-sm">
-        <Row label="Fare" value={farePerSeat > 0 ? `${formatMwk(farePerSeat)} per seat` : "Confirmed by SMS"} />
+        {(() => {
+          // Bus fares are per person: the fare covers every seat.
+          const total = fareTotal && fareTotal > 0 ? fareTotal : farePerSeat > 0 ? farePerSeat * seats : 0;
+          if (total <= 0) return <Row label="Fare" value="Confirmed by SMS" />;
+          return (
+            <>
+              <Row label={seats > 1 ? `Fare (${seats} seats)` : "Fare"} value={formatMwk(total)} />
+              {seats > 1 && farePerSeat > 0 && <p className="-mt-1 text-right text-xs text-slate-text">{formatMwk(farePerSeat)} per seat</p>}
+            </>
+          );
+        })()}
         <Row label="Booking fee" value={bookingFee !== null ? formatMwk(bookingFee) : "—"} />
       </dl>
       <div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-text">
