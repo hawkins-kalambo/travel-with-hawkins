@@ -9,8 +9,24 @@ mock.module("@/lib/operatorAuth", {
   },
 });
 
+// GET reads memberships, then the staff names from profiles (no embed:
+// operator_memberships.user_id points at auth.users, not profiles).
+const selects: string[] = [];
+function chain(table: string) {
+  const rows: Record<string, unknown[]> = {
+    operator_memberships: [{ id: "m-1", user_id: "u-1", staff_role: "owner", status: "active", created_at: "2026-12-20T13:31:14Z" }],
+    profiles: [{ id: "u-1", full_name: "Macbeth Sichone", email: "owner@example.com", phone: "0999000000" }],
+  };
+  const builder: Record<string, unknown> = {
+    select: (cols: string) => { selects.push(`${table}:${cols}`); return builder; },
+    eq: () => builder,
+    in: () => Promise.resolve({ data: rows[table] ?? [], error: null }),
+    order: () => Promise.resolve({ data: rows[table] ?? [], error: null }),
+  };
+  return builder;
+}
 mock.module("@/lib/supabaseAdmin", {
-  exports: { supabaseAdmin: {} },
+  exports: { supabaseAdmin: { from: (table: string) => chain(table) } },
 });
 
 mock.module("@/lib/operatorStaff", {
@@ -37,6 +53,16 @@ test("GET returns 401 when the caller is not authenticated", async () => {
   authResult = { authorized: false, error: "Authentication required", status: 401 };
   const res = await GET(makeGetRequest());
   assert.equal(res.status, 401);
+});
+
+test("GET lists staff with their names, without embedding profiles", async () => {
+  authResult = { authorized: true, operatorId: "op-1", staffRole: "owner" };
+  const res = await GET(makeGetRequest());
+  const body = await res.json();
+  assert.equal(res.status, 200);
+  assert.equal(body.staff[0].fullName, "Macbeth Sichone");
+  assert.equal(body.staff[0].email, "owner@example.com");
+  assert.ok(selects.every((s) => !s.includes("profiles(")), "no profiles embed");
 });
 
 test("POST returns 403 when the caller's staff role lacks manageStaff", async () => {

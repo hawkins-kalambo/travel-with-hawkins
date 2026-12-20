@@ -11,7 +11,7 @@ import { publishCommunicationEvent } from "@/lib/communicationEngine";
 // here means both routes always behave identically.
 
 export async function listTickets(requesterId: string, isAdmin: boolean) {
-  const query = supabaseAdmin.from("communication_support_tickets").select("*, profiles(full_name, email)").order("created_at", { ascending: false });
+  const query = supabaseAdmin.from("communication_support_tickets").select("*, profiles:profiles!communication_support_tickets_requester_id_fkey(full_name, email)").order("created_at", { ascending: false });
 
   if (!isAdmin) {
     query.eq("requester_id", requesterId);

@@ -29,6 +29,7 @@ export default function StaffPanel({ ownStaffRole }: { ownStaffRole: string }) {
   const [newPassword, setNewPassword] = useState<{ email: string; password: string } | null>(null);
 
   const [form, setForm] = useState({ fullName: "", email: "", phone: "", staffRole: "dispatcher" });
+  const [inviting, setInviting] = useState(false);
 
   const load = async () => {
     const response = await authFetch("/api/operators/staff");
@@ -46,24 +47,32 @@ export default function StaffPanel({ ownStaffRole }: { ownStaffRole: string }) {
 
   const invite = async (e: FormEvent) => {
     e.preventDefault();
+    if (inviting) return;
+    setInviting(true);
     setError("");
     setNewPassword(null);
 
-    const response = await authFetch("/api/operators/staff", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
-    });
-    const result = await response.json();
+    try {
+      const response = await authFetch("/api/operators/staff", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const result = await response.json();
 
-    if (!result.success) {
-      setError(result.error || "Failed to invite staff member");
-      return;
+      if (!result.success) {
+        setError(result.error || "Failed to invite staff member");
+        return;
+      }
+
+      setNewPassword({ email: form.email, password: result.temporaryPassword });
+      setForm({ fullName: "", email: "", phone: "", staffRole: "dispatcher" });
+      await load();
+    } catch {
+      setError("Couldn't reach the server. Check your connection and try again.");
+    } finally {
+      setInviting(false);
     }
-
-    setNewPassword({ email: form.email, password: result.temporaryPassword });
-    setForm({ fullName: "", email: "", phone: "", staffRole: "dispatcher" });
-    await load();
   };
 
   const updateMember = async (id: string, payload: Record<string, unknown>) => {
@@ -128,8 +137,8 @@ export default function StaffPanel({ ownStaffRole }: { ownStaffRole: string }) {
             </option>
           ))}
         </select>
-        <button type="submit" className="btn-primary w-full sm:w-auto">
-          Invite
+        <button type="submit" className="btn-primary w-full sm:w-auto" disabled={inviting} aria-busy={inviting}>
+          {inviting ? "Inviting…" : "Invite"}
         </button>
       </form>
 

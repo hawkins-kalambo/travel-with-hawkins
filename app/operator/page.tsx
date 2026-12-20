@@ -168,11 +168,6 @@ export default function OperatorDashboardPage() {
         {data.permissions.includes("manageDocuments") && <DocumentsPanel operatorId={data.operator.id} />}
         {data.permissions.includes("manageStaff") && <StaffPanel ownStaffRole={data.staffRole} />}
 
-        {data.operator.status === "active" && (
-          <div className="mt-6 rounded-[28px] border border-dashed border-slate-300 bg-white p-6 text-center text-slate-500 sm:p-8">
-            Route and trip management is coming soon.
-          </div>
-        )}
       </main>
     </div>
   );

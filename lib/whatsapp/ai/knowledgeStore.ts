@@ -8,12 +8,9 @@ import type { WhatsAppLanguage } from "@/lib/whatsapp/types";
 // Approved-knowledge retrieval.
 //
 // Order of preference:
-//   1. Postgres ranked match — match_ai_knowledge() (pg_trgm word_similarity),
-//      index-backed, added by db/migrations/2026_09_22_ai_knowledge_trgm_search.sql.
-//   2. In-process trigram match over the active rows — typo / paraphrase
-//      tolerant, used whenever that function is absent (pre-migration) or
-//      returns nothing.
-//   3. The original hard-coded matcher (answerFromApprovedKnowledge) — so the
+//   1. In-process trigram match over the active admin-managed rows — typo /
+//      paraphrase tolerant, and an entry must match the question's own subject.
+//   2. The original hard-coded matcher (answerFromApprovedKnowledge) — so the
 //      assistant is never worse than before the knowledge base existed.
 // A prompt-injection question is refused before any of this.
 
@@ -119,26 +116,6 @@ function toHit(row: Row): KnowledgeHit {
 
 // --- data access (each returns null when the source is unavailable) ---------
 
-async function rankedFromPostgres(question: string, langs: string[]): Promise<ScoredRow[] | null> {
-  const admin = supabaseAdmin as unknown as {
-    rpc?: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
-  };
-  if (typeof admin.rpc !== "function") return null;
-  try {
-    const { data, error } = await admin.rpc("match_ai_knowledge", {
-      p_query: question,
-      p_languages: langs,
-      p_limit: 5,
-    });
-    if (error) return null;
-    const list = Array.isArray(data) ? (data as (Row & { score: number | string })[]) : [];
-    if (!list.length) return null;
-    return list.map((r) => ({ row: r, score: typeof r.score === "number" ? r.score : Number(r.score) || 0 }));
-  } catch {
-    return null;
-  }
-}
-
 async function activeRows(langs: string[]): Promise<Row[] | null> {
   try {
     const result = await supabaseAdmin
@@ -168,7 +145,6 @@ function builtin(question: string): KnowledgeHit {
 
 // Minimum confidence to serve a stored answer. Short questions must clear a
 // higher bar because a single fuzzy token can carry them.
-const PG_MIN_SCORE = 0.3;
 function jsMinScore(wordCount: number): number {
   return wordCount <= 2 ? 0.55 : 0.45;
 }
@@ -185,12 +161,10 @@ export async function searchKnowledge(
 
   const langs = language === "ny" ? ["ny", "en"] : ["en"];
 
-  const ranked = await rankedFromPostgres(q, langs);
-  if (ranked) {
-    const top = ranked[0];
-    return top && top.score >= PG_MIN_SCORE ? toHit(top.row) : injectionSafe;
-  }
-
+  // The in-process matcher below is the one tested against the live
+  // entries (knowledgeStore.live.test.ts). A Postgres trigram function
+  // (match_ai_knowledge) was planned but never applied, and its looser
+  // matching would skip the distinctive-word rule, so it is not used.
   const rows = await activeRows(langs);
   if (!rows || !rows.length) return injectionSafe;
 

@@ -60,7 +60,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       .eq("ambassador_id", id);
     const bookingsQuery = supabaseAdmin
       .from("bookings")
-      .select("id, customer_name, customer_phone, route, travel_date, fare, commission_amount, payment_status, created_at")
+      .select("id, customer_name:name, customer_phone:phone, route:destination, travel_date, fare, commission_amount, payment_status, created_at")
       .eq("ambassador_id", id)
       .order("created_at", { ascending: false });
     if (!access.isGlobal) {

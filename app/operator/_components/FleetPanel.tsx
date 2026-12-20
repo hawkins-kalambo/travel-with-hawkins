@@ -61,6 +61,9 @@ export default function FleetPanel() {
   const [loaded, setLoaded] = useState(false);
   const [openVehicleId, setOpenVehicleId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  // Locks a form while it saves: a second tap used to send a duplicate and
+  // show "already exists" for a bus that had in fact been saved.
+  const [saving, setSaving] = useState<"vehicle" | "driver" | null>(null);
 
   const [vehicleForm, setVehicleForm] = useState({ serviceType: "intercity", registrationNumber: "", make: "", model: "", capacity: "" });
   const [driverForm, setDriverForm] = useState({ fullName: "", phone: "", licenseNumber: "" });
@@ -82,42 +85,58 @@ export default function FleetPanel() {
 
   const addVehicle = async (e: FormEvent) => {
     e.preventDefault();
+    if (saving) return;
+    setSaving("vehicle");
     setError("");
-    const response = await authFetch("/api/operators/vehicles", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        serviceType: vehicleForm.serviceType,
-        registrationNumber: vehicleForm.registrationNumber,
-        make: vehicleForm.make || undefined,
-        model: vehicleForm.model || undefined,
-        capacity: vehicleForm.capacity ? Number(vehicleForm.capacity) : undefined,
-      }),
-    });
-    const result = await response.json();
-    if (!result.success) {
-      setError(result.error || "Failed to add vehicle");
-      return;
+    try {
+      const response = await authFetch("/api/operators/vehicles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          serviceType: vehicleForm.serviceType,
+          registrationNumber: vehicleForm.registrationNumber,
+          make: vehicleForm.make || undefined,
+          model: vehicleForm.model || undefined,
+          capacity: vehicleForm.capacity ? Number(vehicleForm.capacity) : undefined,
+        }),
+      });
+      const result = await response.json();
+      if (!result.success) {
+        setError(result.error || "Failed to add vehicle");
+        return;
+      }
+      setVehicleForm({ serviceType: "intercity", registrationNumber: "", make: "", model: "", capacity: "" });
+      await load();
+    } catch {
+      setError("Couldn't reach the server. Check your connection and try again.");
+    } finally {
+      setSaving(null);
     }
-    setVehicleForm({ serviceType: "intercity", registrationNumber: "", make: "", model: "", capacity: "" });
-    await load();
   };
 
   const addDriver = async (e: FormEvent) => {
     e.preventDefault();
+    if (saving) return;
+    setSaving("driver");
     setError("");
-    const response = await authFetch("/api/operators/drivers", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(driverForm),
-    });
-    const result = await response.json();
-    if (!result.success) {
-      setError(result.error || "Failed to add driver");
-      return;
+    try {
+      const response = await authFetch("/api/operators/drivers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(driverForm),
+      });
+      const result = await response.json();
+      if (!result.success) {
+        setError(result.error || "Failed to add driver");
+        return;
+      }
+      setDriverForm({ fullName: "", phone: "", licenseNumber: "" });
+      await load();
+    } catch {
+      setError("Couldn't reach the server. Check your connection and try again.");
+    } finally {
+      setSaving(null);
     }
-    setDriverForm({ fullName: "", phone: "", licenseNumber: "" });
-    await load();
   };
 
   const changeVehicleStatus = async (id: string, next: string) => {
@@ -199,8 +218,8 @@ export default function FleetPanel() {
             value={vehicleForm.capacity}
             onChange={(e) => setVehicleForm({ ...vehicleForm, capacity: e.target.value })}
           />
-          <button type="submit" className="btn-primary w-full sm:w-auto">
-            Add vehicle
+          <button type="submit" className="btn-primary w-full sm:w-auto" disabled={saving !== null} aria-busy={saving === "vehicle"}>
+            {saving === "vehicle" ? "Saving…" : "Add vehicle"}
           </button>
         </form>
 
@@ -263,8 +282,8 @@ export default function FleetPanel() {
             value={driverForm.licenseNumber}
             onChange={(e) => setDriverForm({ ...driverForm, licenseNumber: e.target.value })}
           />
-          <button type="submit" className="btn-primary w-full sm:w-auto">
-            Add driver
+          <button type="submit" className="btn-primary w-full sm:w-auto" disabled={saving !== null} aria-busy={saving === "driver"}>
+            {saving === "driver" ? "Saving…" : "Add driver"}
           </button>
         </form>
 
