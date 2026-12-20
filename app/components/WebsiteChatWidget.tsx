@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MessageCircle, X, Send, Loader2, RotateCcw } from "lucide-react";
 import type { AgentPresence } from "@/lib/websiteChat/types";
+import { splitChatLinks } from "@/lib/chatLinks";
 
 const POLL_INTERVAL_MS = 8000;
 
@@ -321,7 +322,19 @@ export default function WebsiteChatWidget({
                     <div key={message.id} className={`flex ${isGuest ? "justify-end" : "justify-start"}`}>
                       <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${isGuest ? "bg-navy text-white" : "border border-slate-200 bg-slate-50 text-slate-800"}`}>
                         {!isGuest && <p className="mb-0.5 text-[11px] font-bold text-navy">{message.senderKind === "admin" ? message.senderName : "Assistant"}</p>}
-                        <p className="whitespace-pre-wrap">{message.body}</p>
+                        <p className="whitespace-pre-wrap break-words">
+                          {isGuest
+                            ? message.body
+                            : splitChatLinks(message.body).map((part, index) =>
+                                part.kind === "link" ? (
+                                  <a key={index} href={part.path} className="font-semibold text-navy underline">
+                                    {part.text}
+                                  </a>
+                                ) : (
+                                  <span key={index}>{part.text}</span>
+                                )
+                              )}
+                        </p>
                       </div>
                     </div>
                   );

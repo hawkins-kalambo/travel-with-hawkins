@@ -683,8 +683,13 @@ async function handleMessage(conversationInput: WhatsAppConversationState & { op
     }
     if (selected === "mybookings") { await openMyBookings(conversation); return; }
     if (selected === "question") {
-      const next = await transitionState(conversation, "question", {});
-      await send(next, textMessage(t(next.language, "askQuestion"))); return;
+      // A typed question is answered straight away; only the menu option
+      // ("6" / the Ask a Question button) prompts the customer to type one.
+      if (/^[1-8]$/.test(numeric) || message.actionId === "menu_question") {
+        const next = await transitionState(conversation, "question", {});
+        await send(next, textMessage(t(next.language, "askQuestion"))); return;
+      }
+      await answerQuestion(conversation, message.text); return;
     }
     if (selected === "agent") {
       const next = await requestHuman(conversation);

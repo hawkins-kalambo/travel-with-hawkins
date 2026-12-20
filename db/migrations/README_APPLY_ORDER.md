@@ -221,3 +221,9 @@ driver + vehicle, pickup_at, flight_number, bags, traveller_country,
 traveller_notes, platform_commission_percent / platform_commission_amount
 (separate from the ambassador commission_amount). settings.usd_exchange_rate.
 expire_overdue_bookings() no longer expires a booking whose fare is paid.
+
+`2026_12_20_fare_per_seat.sql` — bus fare is per person. Replaces
+create_capacity_checked_booking() so a web booking's fare is the route fare
+times the seats (it stored the one-seat fare). The app also writes the
+per-seat total right after the booking is created, so multi-seat bookings
+are correct even before this is applied; this makes the database agree.
