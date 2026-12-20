@@ -36,7 +36,20 @@ function formatLastSeen(iso: string): string {
 // skips the "tell us about you" form entirely and starts the chat with
 // their real profile info (the backend also links it to their
 // customer_profiles row, see app/api/website-chat/start/route.ts).
-export default function WebsiteChatWidget({ knownContact }: { knownContact?: KnownContact } = {}) {
+// deferOnPhones: on small screens, keep the bubble out of the way until the
+// visitor scrolls past the top of the page (the home booking box), so it
+// never covers a form field there. Desktop always shows it.
+export default function WebsiteChatWidget({
+  knownContact,
+  deferOnPhones = false,
+}: { knownContact?: KnownContact; deferOnPhones?: boolean } = {}) {
+  const [scrolledPastTop, setScrolledPastTop] = useState(false);
+  useEffect(() => {
+    if (!deferOnPhones) return;
+    const onScroll = () => setScrolledPastTop(window.scrollY > 700);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [deferOnPhones]);
   const [open, setOpen] = useState(false);
   const [checked, setChecked] = useState(false);
   const [conversation, setConversation] = useState<ChatConversation | null>(null);
@@ -228,7 +241,8 @@ export default function WebsiteChatWidget({ knownContact }: { knownContact?: Kno
       <button
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? "Close chat" : "Chat with Travel with Hawkins"}
-        className="fixed bottom-5 left-4 z-40 grid h-14 w-14 place-items-center rounded-full border-2 border-white bg-navy shadow-lg shadow-slate-950/25 transition duration-200 hover:-translate-y-1 hover:bg-navy focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange focus-visible:ring-offset-2 sm:bottom-6 sm:left-6 sm:h-12 sm:w-12"
+        className={`${deferOnPhones && !scrolledPastTop && !open ? "max-sm:pointer-events-none max-sm:translate-y-4 max-sm:opacity-0" : ""} fixed bottom-5 left-4 z-40 grid h-14 w-14 place-items-center rounded-full border-2 border-white bg-navy shadow-lg shadow-slate-950/25 transition duration-200 hover:-translate-y-1 hover:bg-navy focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange focus-visible:ring-offset-2 sm:bottom-6 sm:left-6 sm:h-12 sm:w-12`}
+        tabIndex={deferOnPhones && !scrolledPastTop && !open ? -1 : undefined}
       >
         {open ? <X className="h-7 w-7 text-white sm:h-6 sm:w-6" /> : <MessageCircle className="h-7 w-7 text-white sm:h-6 sm:w-6" />}
       </button>

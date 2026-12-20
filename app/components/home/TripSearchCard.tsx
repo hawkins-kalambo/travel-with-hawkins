@@ -24,7 +24,8 @@ type TripSearchCardProps = {
 };
 
 // Nationwide search: From -> To -> Date -> Passengers, like any bus site.
-// Universities are just another kind of place in the lists.
+// Universities are just another kind of place in the lists. Rendered as the
+// "Bus" tab of the home page's ServiceSearch box.
 export default function TripSearchCard({
   formRef,
   fromSelectRef,
@@ -45,13 +46,7 @@ export default function TripSearchCard({
   const ready = Boolean(from && to && !problem);
 
   return (
-    <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-8">
-      <form
-        id="trip-search"
-        ref={formRef}
-        onSubmit={onSubmit}
-        className="w-full -translate-y-10 rounded-2xl border border-border-light bg-white p-4 text-text-dark shadow-[0_22px_60px_rgba(11,25,49,0.18)] sm:-translate-y-14 sm:p-5"
-      >
+      <form id="trip-search" ref={formRef} onSubmit={onSubmit} className="w-full text-text-dark">
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-[1fr_auto_1fr_0.82fr_0.6fr_auto] lg:items-end">
           <label className="block text-sm font-bold text-navy">
             <span className="mb-1.5 block text-xs">From</span>
@@ -85,7 +80,7 @@ export default function TripSearchCard({
           <label className="block text-sm font-bold text-navy">
             <span className="mb-1.5 block text-xs">Passengers</span>
             <select className="template-input" value={seats} onChange={(e) => onSeatsChange(Number(e.target.value))}>
-              {[1, 2, 3, 4, 5].map((n) => (
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
                 <option key={n} value={n}>
                   {n}
                 </option>
@@ -99,7 +94,7 @@ export default function TripSearchCard({
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-orange px-5 text-sm font-black text-navy transition hover:bg-orange-bright focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/30 disabled:cursor-not-allowed disabled:bg-slate-300 md:col-span-2 lg:col-span-1"
           >
             <IconSearch className="h-4 w-4" />
-            Search Trips
+            Search buses
           </button>
         </div>
         {from && to && problem ? (
@@ -112,6 +107,5 @@ export default function TripSearchCard({
           </p>
         ) : null}
       </form>
-    </div>
   );
 }

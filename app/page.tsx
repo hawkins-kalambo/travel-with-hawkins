@@ -4,17 +4,15 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import HeroSection from "./components/home/HeroSection";
 import TripSearchCard from "./components/home/TripSearchCard";
-import StatsStrip from "./components/home/StatsStrip";
+import ServiceSearch, { type ServiceTab } from "./components/home/ServiceSearch";
+import { PartnerSection, VisitMalawiSection } from "./components/home/VisitAndPartnerSections";
 import PopularRoutesSection from "./components/home/PopularRoutesSection";
 import TaxiSection, { type TaxiFare } from "./components/home/TaxiSection";
 import TaxiBookingModal from "./components/home/TaxiBookingModal";
 import CarHireSection, { type CarHireListing } from "./components/home/CarHireSection";
 import CarHireBookingModal from "./components/home/CarHireBookingModal";
-import AccountBenefitsSection from "./components/home/AccountBenefitsSection";
 import StudentsSection from "./components/home/StudentsSection";
 import WhyChooseUsSection from "./components/home/WhyChooseUsSection";
-import TeamSection from "./components/home/TeamSection";
-import AppBanner from "./components/home/AppBanner";
 import FAQSection from "./components/home/FAQSection";
 import BookingModal, { type BookingFormState, type ReferralValidationState } from "./components/home/BookingModal";
 import TrackModal from "./components/home/TrackModal";
@@ -64,6 +62,7 @@ type HomeProps = {
 
 export default function Home({ initialTrip, initialReferralCode }: HomeProps = {}) {
   const router = useRouter();
+  const [serviceTab, setServiceTab] = useState<ServiceTab>("bus");
   const tripSearchRef = useRef<HTMLFormElement>(null);
   const departureSelectRef = useRef<HTMLSelectElement>(null);
   const [bookingType, setBookingType] = useState<"route" | "custom">("custom");
@@ -243,8 +242,13 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
   };
 
   const focusTripSearch = () => {
-    tripSearchRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    departureSelectRef.current?.focus({ preventScroll: true });
+    // The bus search lives in the "Bus" tab; show it first, then focus it
+    // once it is visible again.
+    setServiceTab("bus");
+    window.setTimeout(() => {
+      tripSearchRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      departureSelectRef.current?.focus({ preventScroll: true });
+    }, 0);
   };
 
   const handleTripSearch = (event: FormEvent<HTMLFormElement>) => {
@@ -452,30 +456,36 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
         </div>
       )}
 
-      <HeroSection onOpenBooking={() => openBooking()} />
+      <HeroSection />
 
-      <TripSearchCard
-        formRef={tripSearchRef}
-        fromSelectRef={departureSelectRef}
-        from={searchFrom}
-        onFromChange={setSearchFrom}
-        to={searchTo}
-        onToChange={setSearchTo}
-        onSwap={() => {
-          setSearchFrom(searchTo);
-          setSearchTo(searchFrom);
-        }}
-        universities={universities}
-        travelDate={form.travelDate}
-        onDateChange={(value) => setForm({ ...form, travelDate: value })}
-        seats={form.seats}
-        onSeatsChange={(value) => setForm({ ...form, seats: value })}
-        today={today}
-        problem={tripSearchProblem}
-        onSubmit={handleTripSearch}
+      <ServiceSearch
+        tab={serviceTab}
+        onTabChange={setServiceTab}
+        busForm={
+          <TripSearchCard
+            formRef={tripSearchRef}
+            fromSelectRef={departureSelectRef}
+            from={searchFrom}
+            onFromChange={setSearchFrom}
+            to={searchTo}
+            onToChange={setSearchTo}
+            onSwap={() => {
+              setSearchFrom(searchTo);
+              setSearchTo(searchFrom);
+            }}
+            universities={universities}
+            travelDate={form.travelDate}
+            onDateChange={(value) => setForm({ ...form, travelDate: value })}
+            seats={form.seats}
+            onSeatsChange={(value) => setForm({ ...form, seats: value })}
+            today={today}
+            problem={tripSearchProblem}
+            onSubmit={handleTripSearch}
+          />
+        }
+        onBookCar={setSelectedCarHireListing}
+        onBookTaxi={setSelectedTaxiFare}
       />
-
-      <StatsStrip />
 
       <PopularRoutesSection
         routes={popularRoutes}
@@ -483,24 +493,21 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
         onCustomize={focusTripSearch}
       />
 
-      <TaxiSection onBookFare={setSelectedTaxiFare} />
+      <VisitMalawiSection />
 
       <CarHireSection onBookListing={setSelectedCarHireListing} />
 
-      <AccountBenefitsSection />
+      <TaxiSection onBookFare={setSelectedTaxiFare} />
 
       <WhyChooseUsSection />
 
       <StudentsSection />
 
-      <TeamSection />
-
-      <AppBanner />
+      <PartnerSection />
 
       <FAQSection />
 
-
-      <WebsiteChatWidget />
+      <WebsiteChatWidget deferOnPhones />
 
       {showBooking && (
         <BookingModal

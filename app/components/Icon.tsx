@@ -354,3 +354,32 @@ export function IconStar({ className, title }: IconProps) {
   );
 }
 
+
+export function IconCar({ className, title }: IconProps) {
+  return (
+    <SvgIcon className={className} title={title}>
+      <path d="M5 17H3v-5l2-5h14l2 5v5h-2" />
+      <path d="M3 12h18" />
+      <circle cx="7.5" cy="17" r="1.5" />
+      <circle cx="16.5" cy="17" r="1.5" />
+      <path d="M9 17h6" />
+    </SvgIcon>
+  );
+}
+
+export function IconPlane({ className, title }: IconProps) {
+  return (
+    <SvgIcon className={className} title={title}>
+      <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+    </SvgIcon>
+  );
+}
+
+export function IconCompass({ className, title }: IconProps) {
+  return (
+    <SvgIcon className={className} title={title}>
+      <circle cx={12} cy={12} r={10} />
+      <path d="m16.2 7.8-2 6.3-6.4 2.1 2-6.3z" />
+    </SvgIcon>
+  );
+}
