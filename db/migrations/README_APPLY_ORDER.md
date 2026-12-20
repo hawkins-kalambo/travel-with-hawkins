@@ -227,3 +227,6 @@ create_capacity_checked_booking() so a web booking's fare is the route fare
 times the seats (it stored the one-seat fare). The app also writes the
 per-seat total right after the booking is created, so multi-seat bookings
 are correct even before this is applied; this makes the database agree.
+
+- `2026_12_20b_fare_stored_per_seat.sql` — reverts `2026_12_20_fare_per_seat.sql`: bookings store the per-seat fare; payment multiplies by seats. Apply right after it.
+- `2026_12_20c_lock_down_server_functions.sql` — only the server (service_role) may run record_manual_fare_payment, claim_payment_receipt_email and the two cleanup functions.
