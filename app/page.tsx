@@ -21,11 +21,12 @@ import TrackModal from "./components/home/TrackModal";
 import BookingSuccessModal, { type BookingSuccessData } from "./components/home/BookingSuccessModal";
 import WebsiteChatWidget from "./components/WebsiteChatWidget";
 import { normalizeBookingRecord } from "@/lib/bookingClientUtils";
+import { buildTripsHref } from "@/lib/tripSearch";
 import { REFERRAL_STORAGE_KEY, resolveInitialReferral, type ReferralSource } from "@/lib/referralStorage";
 import { fetchActiveUniversities, type ActiveUniversity } from "@/lib/universitiesClient";
 import { normalizeMalawiPhone } from "@/lib/phoneNumbers";
 import { planTrip } from "@/lib/places";
-import { buildJourneyName, type JourneyDirection } from "@/lib/journeyDirection";
+import type { JourneyDirection } from "@/lib/journeyDirection";
 import { routeCardsFromRows, type RouteCard, type RouteRowLike } from "@/lib/routeCards";
 
 type BookingStatus = "Booked" | "Confirmed" | "Boarding" | "Departed" | "Arrived" | "Completed" | "Cancelled" | string;
@@ -192,33 +193,15 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
     setShowBooking(true);
   };
 
-  // Popular route card -> the booking form, pre-filled with From and To. The
-  // form itself finds the live route(s) and buses for that trip.
+  // Popular route card -> the bus results page for that trip, where the
+  // traveller sees the buses and prices for their date (redesign phase 2).
   const openPopularRoute = (route: RouteCard) => {
     const plan = planTrip(route.from, route.to, universities);
     if (plan.kind === "invalid") {
       focusTripSearch();
       return;
     }
-    setSearchFrom(route.from);
-    setSearchTo(route.to);
-    if (plan.kind === "campus") {
-      setDepartureDistrict(plan.homeDistrict);
-      setDestinationUniversity(plan.university);
-      setJourneyDirection(plan.direction);
-      setCustomDestination(buildJourneyName(plan.homeDistrict, plan.university, plan.direction));
-      setTripIsGeneral(false);
-    } else {
-      setDepartureDistrict(plan.origin);
-      setCustomDestination(`${plan.origin} - ${plan.destination}`);
-      setTripIsGeneral(true);
-    }
-    setSelectedRoute("");
-    setBookingType("custom");
-    setRouteOptions([]);
-    setSelectedRouteId("");
-    setError("");
-    setShowBooking(true);
+    router.push(buildTripsHref({ from: route.from, to: route.to, date: form.travelDate, seats: form.seats }));
   };
 
   useEffect(() => {

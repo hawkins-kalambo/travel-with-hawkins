@@ -176,17 +176,36 @@ function ReturnContent() {
               </div>
             )}
 
-            <Link href="/" className="mt-5 inline-block w-full rounded-xl bg-navy px-6 py-3 text-sm font-black text-white transition hover:bg-navy-midnight">
-              Back to Home
-            </Link>
+            {bookingId && summary?.paymentType === "booking_fee" ? (
+              <>
+                <p className="mt-5 text-left text-sm text-slate-600">
+                  Your seat is confirmed. Next, pay the fare online now, or choose to pay it in cash when you board.
+                </p>
+                <Link
+                  href={`/payment?bookingId=${encodeURIComponent(bookingId)}`}
+                  className="mt-3 inline-block w-full rounded-xl bg-orange px-6 py-3 text-sm font-black text-navy transition hover:bg-orange-bright"
+                >
+                  Pay the fare or choose cash
+                </Link>
+                <Link href="/" className="mt-3 inline-block w-full rounded-xl border-2 border-navy px-6 py-3 text-sm font-black text-navy transition hover:bg-slate-50">
+                  Back to Home
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link href="/" className="mt-5 inline-block w-full rounded-xl bg-navy px-6 py-3 text-sm font-black text-white transition hover:bg-navy-midnight">
+                  Back to Home
+                </Link>
 
-            {bookingId && (
-              <Link
-                href={`/payment?bookingId=${encodeURIComponent(bookingId)}`}
-                className="mt-3 inline-block w-full rounded-xl border-2 border-navy px-6 py-3 text-sm font-black text-navy transition hover:bg-slate-50"
-              >
-                Track This Booking
-              </Link>
+                {bookingId && (
+                  <Link
+                    href={`/payment?bookingId=${encodeURIComponent(bookingId)}`}
+                    className="mt-3 inline-block w-full rounded-xl border-2 border-navy px-6 py-3 text-sm font-black text-navy transition hover:bg-slate-50"
+                  >
+                    Track This Booking
+                  </Link>
+                )}
+              </>
             )}
 
             {receiptUrl ? (

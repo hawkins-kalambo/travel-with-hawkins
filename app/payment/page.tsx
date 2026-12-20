@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { formatMwk } from "@/lib/currency";
 import { generateReceiptPdfBlob } from "@/lib/receiptGenerator";
 import type { BookingRecord } from "@/lib/bookingTypes";
+import { LAST_BOOKING_KEY } from "@/lib/tripSearch";
 
 function StatusBadge({ status }: { status: string }) {
   const s = status || "Booked";
@@ -37,27 +38,20 @@ function PaymentContent() {
   const [selectingCash, setSelectingCash] = useState(false);
   const [cashError, setCashError] = useState("");
 
-  useEffect(() => {
-    const prefillTimer = window.setTimeout(() => {
-      const prefill = searchParams.get("bookingId");
-      if (prefill) setBookingId(prefill);
-    }, 0);
 
-    return () => window.clearTimeout(prefillTimer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const handleSearch = () => runSearch(bookingId, contact);
 
-  const handleSearch = async () => {
+  async function runSearch(idValue: string, contactValue: string) {
     setError("");
     setResult(null);
-    if (!bookingId.trim()) return setError("Please enter a Booking ID.");
-    if (!contact.trim()) return setError("Please enter the email or phone number used when booking.");
+    if (!idValue.trim()) return setError("Please enter a Booking ID.");
+    if (!contactValue.trim()) return setError("Please enter the email or phone number used when booking.");
     setLoading(true);
     try {
       const res = await fetch("/api/track-booking", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookingId: bookingId.trim(), contact: contact.trim() }),
+        body: JSON.stringify({ bookingId: idValue.trim(), contact: contactValue.trim() }),
       });
       const json = await res.json();
       if (json?.success && json.booking) setResult(json.booking);
@@ -66,7 +60,27 @@ function PaymentContent() {
       setError("Network error. Please try again.");
     }
     setLoading(false);
-  };
+  }
+
+  useEffect(() => {
+    const prefillTimer = window.setTimeout(() => {
+      const prefill = searchParams.get("bookingId");
+      if (!prefill) return;
+      setBookingId(prefill);
+      // Coming straight from checkout in this tab: the phone number used is
+      // remembered for this session, so the booking opens without retyping.
+      try {
+        const last = JSON.parse(sessionStorage.getItem(LAST_BOOKING_KEY) || "null") as { bookingId?: string; contact?: string } | null;
+        if (last?.bookingId === prefill && last.contact) {
+          setContact(last.contact);
+          void runSearch(prefill, last.contact);
+        }
+      } catch {}
+    }, 0);
+
+    return () => window.clearTimeout(prefillTimer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handlePayBookingFee = async () => {
     setPayError("");
@@ -292,7 +306,7 @@ function PaymentContent() {
           <h2 className="text-lg font-black">Haven&apos;t booked yet?</h2>
           <p className="mt-1 text-sm text-slate-600">Start a new booking and pay your fee once it&apos;s confirmed.</p>
           <Link
-            href="/?openBooking=1"
+            href="/trips"
             className="mt-4 inline-flex w-full items-center justify-center rounded-md bg-navy py-3.5 text-sm font-black text-white"
           >
             Book a Trip
