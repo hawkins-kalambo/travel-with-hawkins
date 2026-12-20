@@ -22,7 +22,7 @@ const UNSAFE_MESSAGE = "I can't help with that. Type \"agent\" if you'd like to 
 // "unknown" = clearly travel-related, but past what I can answer on my own.
 // "unrelated" = not about Travel with Hawkins at all — redirect rather than
 // pretend to look something up.
-const UNKNOWN_MESSAGE = "I don't have specifics on that yet. Type \"agent\" to talk to a team member, or ask me about booking, payments, or routes.";
+const UNKNOWN_MESSAGE = "I'm not sure about that one. Type \"agent\" and a team member will help — or ask me about bus tickets, car hire, airport pickups, tours, payments or your booking.";
 const UNRELATED_MESSAGE = "I can only help with Travel with Hawkins bookings and travel questions. Type \"agent\" if you'd like to talk to a team member about something else.";
 const BOOKING_HINT = "Search your trip on the Bus tickets page (travelwithhawkins.com/trips): choose From, To, date and passengers, pick a bus, add your details and pay the booking fee to hold your seat.";
 const ACCOUNT_HINT = "Open Find my booking (travelwithhawkins.com/payment) with your booking ID and the phone number or email you booked with. I can't look up live booking or payment details from here — type \"agent\" if you need a person.";
