@@ -1,6 +1,7 @@
 import "server-only";
 
 import { logWarn } from "@/lib/logger";
+import { aiErrorDetail } from "@/lib/whatsapp/ai/errorDetail";
 import { getWhatsAppAiConfig, WhatsAppConfigError } from "@/lib/whatsapp/env";
 import { renderPack, type FactPack } from "@/lib/whatsapp/ai/respond";
 import type { WhatsAppLanguage } from "@/lib/whatsapp/types";
@@ -103,7 +104,7 @@ export async function synthesiseReply(
       }),
     });
     if (!response.ok) {
-      logWarn("AI synthesis request rejected", { status: response.status });
+      logWarn("AI synthesis request rejected", await aiErrorDetail(response));
       return { text: null, guardTripped: false };
     }
     const body = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
