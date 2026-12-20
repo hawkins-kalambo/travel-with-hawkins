@@ -26,6 +26,16 @@ const STOP = new Set([
   "the", "a", "an", "is", "are", "do", "does", "can", "i", "you", "we", "to", "of",
   "for", "and", "or", "my", "me", "on", "in", "at", "how", "what", "when", "where",
   "please", "hi", "hello", "it", "this", "that", "with", "from",
+  "there", "any", "have", "has", "will", "would", "your", "our", "get", "got",
+  "need", "want", "like", "about", "also", "just", "they", "them", "who", "why",
+]);
+
+// Words almost every entry shares (it is a bus-booking business). They can
+// support a match, but cannot carry one alone: "is there wifi on the bus?"
+// must not match an entry just because it also mentions a bus.
+const DOMAIN_COMMON = new Set([
+  "bus", "buses", "book", "booking", "bookings", "trip", "trips", "travel",
+  "seat", "seats", "ticket", "tickets", "journey", "route", "routes",
 ]);
 
 function tokens(text: string): string[] {
@@ -70,16 +80,26 @@ function scoreRow(words: string[], row: Row, language: WhatsAppLanguage): number
   const hayLower = haystack(row).toLowerCase();
   const hayTokens = tokens(hayLower);
   let sum = 0;
+  let distinctive = 0;
+  let distinctiveMatched = 0;
   for (const w of words) {
-    let best = hayLower.includes(w) ? 1 : 0;
+    let best = hayTokens.includes(w) || (w.length >= 5 && hayLower.includes(w)) ? 1 : 0;
     if (best < 1) {
       for (const h of hayTokens) {
         const s = diceSimilarity(w, h);
         if (s > best) best = s;
       }
     }
-    if (best >= 0.34) sum += best; // ignore incidental trigram noise
+    const common = DOMAIN_COMMON.has(w);
+    if (!common) distinctive += 1;
+    if (best >= 0.34) { // ignore incidental trigram noise
+      sum += best;
+      if (!common) distinctiveMatched += 1;
+    }
   }
+  // The question's own subject (wifi, toilet, Mangochi...) matched nothing
+  // here: the overlap is only shared business words, so it isn't this entry.
+  if (distinctive > 0 && distinctiveMatched === 0) return 0;
   const norm = words.length ? sum / words.length : 0;
   const langBonus = language === "ny" && row.language === "ny" ? 0.08 : 0;
   const priorityBonus = Math.max(0, 200 - row.priority) / 4000; // <=0.05 tiebreak
