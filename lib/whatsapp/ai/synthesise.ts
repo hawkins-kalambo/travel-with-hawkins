@@ -12,7 +12,7 @@ import type { WhatsAppLanguage } from "@/lib/whatsapp/types";
 // falls back to the deterministic formatter.
 
 const REQUEST_TIMEOUT_MS = 6_000;
-const MAX_TOKENS = 200;
+const MAX_TOKENS = 600;
 const MAX_REPLY_CHARS = 600;
 
 export type SynthResult = { text: string | null; guardTripped: boolean };

@@ -62,7 +62,7 @@ test("request is bounded and carries no history: json mode, temp 0, capped token
   const b = lastRequest!.body;
   assert.deepEqual(b.response_format, { type: "json_object" });
   assert.equal(b.temperature, 0);
-  assert.ok(Number(b.max_tokens) <= 256);
+  assert.ok(Number(b.max_tokens) >= 600 && Number(b.max_tokens) <= 1024, "room for a full answer, still capped");
   assert.equal((b.messages as unknown[]).length, 2, "system + one user message only");
   const userMsg = (b.messages as Array<{ role: string; content: string }>)[1];
   assert.ok(userMsg.content.length < 600, "input is truncated");
@@ -145,4 +145,33 @@ test("Chichewa input is labelled and forwarded", async () => {
   const out = await getWhatsAppAiProvider()!.interpret("Moni, ndikufuna kupita ku Mzuzu", "ny");
   assert.equal(out.intent, "routes");
   assert.match((lastRequest!.body.messages as Array<{ content: string }>)[1].content, /^Language: ny\. /);
+});
+
+test("a json_validate_failed refusal is retried once without JSON mode", async () => {
+  const bodies: Record<string, unknown>[] = [];
+  let call = 0;
+  globalThis.fetch = (async (_url: string | URL, init?: RequestInit) => {
+    bodies.push(JSON.parse(String(init?.body)));
+    call += 1;
+    if (call === 1) {
+      return new Response(JSON.stringify({ error: { code: "json_validate_failed", type: "invalid_request_error", message: "Failed to generate JSON." } }), { status: 400 });
+    }
+    return completion('Sure: {"intent":"question","answer":"We book seats with several bus companies.","clarify":false}');
+  }) as typeof fetch;
+  const result = await getWhatsAppAiProvider()!.interpret("is travel with hawkins a bus company", "en");
+  assert.equal(bodies.length, 2);
+  assert.deepEqual(bodies[0].response_format, { type: "json_object" });
+  assert.equal(bodies[1].response_format, undefined);
+  assert.equal(result.answer, "We book seats with several bus companies.");
+});
+
+test("other refusals are not retried", async () => {
+  let calls = 0;
+  globalThis.fetch = (async () => {
+    calls += 1;
+    return new Response(JSON.stringify({ error: { code: "model_not_found" } }), { status: 404 });
+  }) as typeof fetch;
+  const result = await getWhatsAppAiProvider()!.interpret("hello there", "en");
+  assert.equal(calls, 1);
+  assert.equal(result.intent, "unknown");
 });

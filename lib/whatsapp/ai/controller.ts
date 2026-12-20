@@ -16,7 +16,7 @@ import type { WhatsAppLanguage } from "@/lib/whatsapp/types";
 
 const REQUEST_TIMEOUT_MS = 6_000;
 const MAX_INPUT_CHARS = 500;
-const MAX_TOKENS = 320;
+const MAX_TOKENS = 800;
 
 const SYSTEM_PROMPT = [
   "You are the controller for the Travel With Hawkins WhatsApp assistant (Malawi student & general transport).",

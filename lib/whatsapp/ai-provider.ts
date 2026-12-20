@@ -31,7 +31,8 @@ export interface WhatsAppAiProvider {
   interpret(text: string, language: WhatsAppLanguage, channel?: AiChannelOptions): Promise<AiInterpretation>;
 }
 
-const REQUEST_TIMEOUT_MS = 6_000;
+const REQUEST_TIMEOUT_MS = 8_000;
+const MAX_OUTPUT_TOKENS = 800;
 const MAX_INPUT_CHARS = 400;
 const MAX_ANSWER_CHARS = 300;
 const MAX_PLACE_CHARS = 40;
@@ -125,25 +126,36 @@ class HttpAiProvider implements WhatsAppAiProvider {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
-      const response = await fetch(this.endpoint, {
+      const request = (jsonMode: boolean) => fetch(this.endpoint, {
         method: "POST",
         signal: controller.signal,
         headers: { Authorization: `Bearer ${this.apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           model: this.model,
           temperature: 0,
-          max_tokens: 200,
-          response_format: { type: "json_object" },
+          // Room for the JSON plus a 300-character answer (and any reasoning
+          // tokens): at 200 a real answer was cut off mid-JSON and refused.
+          max_tokens: MAX_OUTPUT_TOKENS,
+          ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
           messages: [
             { role: "system", content: channel ? buildSystemPrompt(channel) : SYSTEM_PROMPT },
             { role: "user", content: `Language: ${language}. Message: ${text.slice(0, MAX_INPUT_CHARS)}` },
           ],
         }),
       });
+      let response = await request(true);
       if (!response.ok) {
         // 401 bad key, 404 unknown model, 429 quota — all degrade the same way.
-        logWarn("WhatsApp AI request rejected", await aiErrorDetail(response));
-        return SAFE_DEFAULT;
+        const detail = await aiErrorDetail(response);
+        logWarn("WhatsApp AI request rejected", detail);
+        // The provider refused the model's own output as invalid JSON: ask
+        // once more without strict JSON mode and pull the object out ourselves.
+        if (detail.code !== "json_validate_failed") return SAFE_DEFAULT;
+        response = await request(false);
+        if (!response.ok) {
+          logWarn("WhatsApp AI retry rejected", await aiErrorDetail(response));
+          return SAFE_DEFAULT;
+        }
       }
       const parsed = parseJson(await response.json());
       return parsed ? coerce(parsed) : SAFE_DEFAULT;
