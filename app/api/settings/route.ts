@@ -231,10 +231,12 @@ async function updateSettings(req: NextRequest) {
 
     if (existing?.id) {
       const auditPayload = {
-        admin_id: user?.id || "unknown",
+        actor_user_id: user?.id ?? null,
+        actor_role: "admin",
         action: "update_settings",
-        entity: "settings",
-        old_value: existing,
+        entity_type: "settings",
+        entity_id: String(existing.id),
+        previous_value: existing,
         new_value: result,
       };
       await supabaseAdmin.from("audit_logs").insert([auditPayload]);

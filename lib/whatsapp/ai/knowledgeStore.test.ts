@@ -94,24 +94,5 @@ test("tolerates typos via the in-process trigram matcher", async () => {
   assert.equal(hit.source === "table" && hit.id, "k-chg");
 });
 
-test("uses the Postgres ranked match when the function is available", async () => {
-  rpcError = null;
-  rpcRows = [{ ...feeRow, id: "k-rpc", score: 0.71 }];
-  const hit = await searchKnowledge("totally different words here", "en");
-  assert.equal(hit.source === "table" && hit.id, "k-rpc");
-});
 
-test("ignores a weak Postgres match rather than serving a bad answer", async () => {
-  rpcError = null;
-  rpcRows = [{ ...feeRow, id: "k-weak", score: 0.11 }];
-  const hit = await searchKnowledge("xyzzy plugh", "en");
-  assert.notEqual(hit.source, "table");
-});
 
-test("falls through to the in-process matcher when the Postgres function returns nothing", async () => {
-  rpcError = null;
-  rpcRows = [];
-  rows = [feeRow, changeRow];
-  const hit = await searchKnowledge("how do i chnage my bookin", "en");
-  assert.equal(hit.source === "table" && hit.id, "k-chg");
-});

@@ -11,24 +11,35 @@ export async function GET(request: NextRequest) {
   const auth = await requireOperatorUser(request, response);
   if (!auth.authorized) return jsonError(auth.error, auth.status);
 
+  // operator_memberships.user_id points at auth.users, not profiles, so the
+  // names are read in a second query (an embed here failed every time).
   const { data, error } = await supabaseAdmin
     .from("operator_memberships")
-    .select("id, user_id, staff_role, status, created_at, profiles(full_name, email, phone)")
+    .select("id, user_id, staff_role, status, created_at")
     .eq("operator_id", auth.operatorId)
     .order("created_at", { ascending: true });
 
   if (error) return jsonError("Unable to load staff", 500);
 
-  const staff = (data ?? []).map((row) => ({
-    id: row.id,
-    userId: row.user_id,
-    staffRole: row.staff_role,
-    status: row.status,
-    createdAt: row.created_at,
-    fullName: (row.profiles as { full_name?: string } | null)?.full_name ?? null,
-    email: (row.profiles as { email?: string } | null)?.email ?? null,
-    phone: (row.profiles as { phone?: string } | null)?.phone ?? null,
-  }));
+  const userIds = (data ?? []).map((row) => row.user_id).filter(Boolean);
+  const { data: profileRows } = userIds.length
+    ? await supabaseAdmin.from("profiles").select("id, full_name, email, phone").in("id", userIds)
+    : { data: [] as { id: string; full_name: string | null; email: string | null; phone: string | null }[] };
+  const profileById = new Map((profileRows ?? []).map((p) => [p.id, p]));
+
+  const staff = (data ?? []).map((row) => {
+    const profile = profileById.get(row.user_id);
+    return {
+      id: row.id,
+      userId: row.user_id,
+      staffRole: row.staff_role,
+      status: row.status,
+      createdAt: row.created_at,
+      fullName: profile?.full_name ?? null,
+      email: profile?.email ?? null,
+      phone: profile?.phone ?? null,
+    };
+  });
 
   return NextResponse.json({ success: true, staff });
 }

@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
         .select("id, booking_id, ambassador_id, customer_name, customer_phone, commission_amount, commission_status, created_at"),
       supabaseAdmin
         .from("bookings")
-        .select("id, studentName:student_name, studentPhone:student_phone, referral_code, ambassador_id, route, travel_date, created_at")
+        .select("id, studentName:name, studentPhone:phone, referral_code, ambassador_id, route:destination, travel_date, created_at")
         .limit(500),
     ]);
 
