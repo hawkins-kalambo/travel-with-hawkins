@@ -146,7 +146,7 @@ const RULES: Rule[] = [
   // --- Contact.
   { test: /whatsapp/, answer: "WhatsApp us on 0890 845 383, or type \"agent\" here to talk to a team member now." },
   {
-    test: /phone|call|number|contact|email|reach you|office|talk to (someone|a person|a human)/,
+    test: /(?<!charge my |charge |charging )\bphone|call|number|contact|email|reach you|office|talk to (someone|a person|a human)/,
     answer: "Phone 0886 470 843 or 0989 127 308, WhatsApp 0890 845 383, or email contact@travelwithhawkins.com. You can also type \"agent\" to talk to a team member here.",
   },
 
@@ -185,8 +185,19 @@ const RULES: Rule[] = [
     answer: `We sell bus tickets across Malawi, town to town and to university campuses. Search any trip on the Bus tickets page (${SITE}/trips), or see all routes: ${SITE}/routes`,
   },
 
+  // --- Luggage (owner-approved wording, same as the WhatsApp admin entry).
+  {
+    test: /luggage|baggage|\bbags?\b|suitcase|katundu/,
+    answer: "Bring a reasonable amount of personal luggage. Oversized items or extra bags are at the bus company's discretion and may carry a charge. Keep valuables and documents with you. For something large, type \"agent\" and we'll check with the bus company.",
+  },
+  // --- Facilities on board: they differ by bus company, so never promise them.
+  {
+    test: /wi-?fi|internet on|charg(e|ing) (my )?(phone|battery)|charging|sockets?\b|usb|plug|toilets?\b|bathroom|air ?con|aircon|\ba\/c\b|\bac\b|\btv\b|music|food|snacks?|\beat\b|drinks?\b|water on/,
+    answer: "Facilities like wifi, phone charging, a toilet or air conditioning depend on the bus company and the bus, so we can't promise them. Type \"agent\" and a team member can check for your trip.",
+  },
+
   // --- Policies we have no approved answer for -> a person.
-  { test: /luggage|baggage|bags?\b|suitcase|katundu|wi-?fi|charging|toilet|food|pets?\b|dogs?\b|cats?\b|animals?|smoking|seat number|choose (my )?seat/, outcome: "unknown" },
+  { test: /pets?\b|dogs?\b|cats?\b|animals?|smoking|seat number|choose (my )?seat/, outcome: "unknown" },
 
   // --- Anything else about us -> a person; otherwise off-topic.
   { test: /travel with hawkins|booking|payment|\bbus\b|basi|trip|operator|driver|seat|ticket|travel|journey/, outcome: "unknown" },

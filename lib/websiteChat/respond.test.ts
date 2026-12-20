@@ -64,8 +64,8 @@ test("wantsHuman hands off before any FAQ / AI step", async () => {
 
 test("AI disabled (no provider): the safe fallback is sent", async () => {
   aiProvider = null;
-  await respondToGuestMessage(conversation, "is there wifi on the bus");
-  assert.match(recorded[0], /don't have specifics|only help with/i);
+  await respondToGuestMessage(conversation, "do children pay full fare");
+  assert.match(recorded[0], /not sure about that|only help with/i);
 });
 
 test("AI answer (from approved facts) is used", async () => {
@@ -96,13 +96,13 @@ test("AI intent 'agent' → handoff", async () => {
 test("an AI failure degrades to the safe fallback, never throws", async () => {
   aiProvider = { interpret: async () => { throw new Error("timeout"); } };
   await assert.doesNotReject(() => respondToGuestMessage(conversation, "hmm"));
-  assert.match(recorded[0], /don't have specifics|only help with/i);
+  assert.match(recorded[0], /not sure about that|only help with/i);
 });
 
 test("the AI is given the website's own facts, not the WhatsApp menu", async () => {
   let channel: { assistant: string; facts: readonly string[] } | undefined;
   aiProvider = { interpret: async (_t, _l, c) => { channel = c; return { intent: "unknown", clarify: true }; } };
-  await respondToGuestMessage(conversation, "is there wifi on the bus");
+  await respondToGuestMessage(conversation, "do children pay full fare");
   assert.match(String(channel?.assistant), /website/);
   assert.ok(channel?.facts.some((fact) => fact.includes("per seat")));
 });

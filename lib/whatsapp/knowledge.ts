@@ -81,13 +81,15 @@ const RULES: Rule[] = [
   { test: /student id/, answer: "A student ID is only asked for on campus trips (to or from a university). Town-to-town trips don't need one." },
 
   // Contact.
-  { test: /phone|call|number|email|contact|reach you|office/, answer: "Call 0886 470 843 or 0989 127 308, or email contact@travelwithhawkins.com. You can also type *agent* to talk to a team member here." },
+  { test: /(?<!charge my |charge |charging )\bphone|call|number|email|contact|reach you|office/, answer: "Call 0886 470 843 or 0989 127 308, or email contact@travelwithhawkins.com. You can also type *agent* to talk to a team member here." },
 
   // How to book (only reached when a message wasn't already a booking command).
   { test: /how.*book|make.*booking/, answer: "Choose *Make a Booking*, pick your route and date, choose a bus if there is more than one, enter the passenger details, review the summary, and confirm." },
 
   // No approved answer -> a person / the live flow.
-  { test: /child|children|kids?|infant|baby|discount|luggage|baggage|bags?\b|katundu|wi-?fi|pets?\b|dogs?\b|toilet|food/, outcome: "unknown" },
+  { test: /luggage|baggage|\bbags?\b|suitcase|katundu/, answer: "Bring a reasonable amount of personal luggage. Oversized items or extra bags are at the bus company's discretion and may carry a charge. Keep valuables and documents with you. For something large, type *agent* and we'll check with the bus company." },
+  { test: /wi-?fi|internet on|charg(e|ing) (my )?(phone|battery)|charging|sockets?\b|usb|plug|toilets?\b|bathroom|air ?con|aircon|\ba\/c\b|\bac\b|\btv\b|music|food|snacks?|\beat\b|drinks?\b|water on/, answer: "Facilities like wifi, phone charging, a toilet or air conditioning depend on the bus company and the bus, so we can't promise them. Type *agent* and a team member can check for your trip." },
+  { test: /child|children|kids?|infant|baby|discount|pets?\b|dogs?\b/, outcome: "unknown" },
   { test: /route|fare|price|schedule|date|availability|how much|what time/, outcome: "unknown" },
   { test: /travel with hawkins|booking|payment|pickup|\bbus\b|basi|trip|operator|ambassador|seat|ulendo/, outcome: "unknown" },
 ];

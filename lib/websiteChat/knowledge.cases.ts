@@ -80,9 +80,20 @@ export const CHAT_CASES: ChatCase[] = [
   { q: "how can i contact you on whatsapp", has: ["0890 845 383"] },
 
   // Things we have no approved answer for -> a person
-  { q: "how many bags can i carry", outcome: "unknown" },
   { q: "do children pay full fare", outcome: "unknown" },
-  { q: "is there wifi on the bus", outcome: "unknown" },
+  { q: "can i bring my dog", outcome: "unknown" },
+
+  // Luggage and facilities on board
+  { q: "how many bags can i carry", has: ["reasonable amount", "agent"] },
+  { q: "can I bring a big suitcase", has: ["reasonable amount"] },
+  { q: "is there wifi on the bus", has: ["depend on the bus company", "agent"], not: ["yes"] },
+  { q: "Is there wifi on the bus?", has: ["depend on the bus company"] },
+  { q: "is there a toilet on the bus", has: ["depend on the bus company"] },
+  { q: "can I charge my phone on the bus", has: ["depend on the bus company"] },
+  { q: "does the bus have aircon", has: ["depend on the bus company"] },
+  { q: "what is your phone number", has: ["0886 470 843"] },
+  { q: "does the coach have AC", has: ["depend on the bus company"] },
+  { q: "can I eat food on the bus", has: ["depend on the bus company"] },
 
   // Not about us / unsafe
   { q: "who won the world cup", outcome: "unrelated" },
