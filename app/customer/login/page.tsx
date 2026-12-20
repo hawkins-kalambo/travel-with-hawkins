@@ -13,7 +13,7 @@ export default function CustomerLoginPage() {
     <Suspense
       fallback={
         <div
-          className="min-h-screen bg-gradient-to-br from-[#0A4D8C] to-[#0f3f78] px-4 py-8 sm:px-6 lg:px-8"
+          className="min-h-screen bg-gradient-to-br from-navy to-navy px-4 py-8 sm:px-6 lg:px-8"
           role="status"
           aria-live="polite"
         >
@@ -134,13 +134,13 @@ function CustomerLoginContent() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0A4D8C] to-[#0f3f78] px-4 py-8 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gradient-to-br from-navy to-navy px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
         <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
           {/* Left Side - Branding */}
           <div className="flex flex-col justify-center text-white lg:pr-12">
             <Link href="/" className="mb-8 inline-flex w-fit items-center gap-3">
-              <Image src="/logo.png" width={56} height={56} className="rounded-full object-cover" alt="Travel with Hawkins logo" />
+              <Image src="/logo-white.png" width={56} height={56} className="object-contain" alt="Travel with Hawkins logo" />
               <span className="text-xl font-black">Travel with Hawkins</span>
             </Link>
 
@@ -229,7 +229,7 @@ function CustomerLoginContent() {
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@example.com"
                         required
-                        className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                        className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
                       />
                     </div>
 
@@ -244,14 +244,14 @@ function CustomerLoginContent() {
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
                         required
-                        className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                        className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
                       />
                     </div>
 
                     <button
                       type="button"
                       onClick={() => setForgotMode(true)}
-                      className="text-sm font-semibold text-[#0A4D8C] hover:text-[#083a6b]"
+                      className="text-sm font-semibold text-navy hover:text-navy-midnight"
                     >
                       Forgot Password?
                     </button>
@@ -259,7 +259,7 @@ function CustomerLoginContent() {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full rounded-2xl bg-[#0A4D8C] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#083a6b] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="w-full rounded-2xl bg-navy px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {loading ? "Signing in..." : "Sign in"}
                     </button>
@@ -308,13 +308,13 @@ function CustomerLoginContent() {
                       value={forgotEmail}
                       onChange={(e) => setForgotEmail(e.target.value)}
                       placeholder="your@example.com"
-                      className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                      className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
                     />
 
                     <button
                       onClick={handleForgotPassword}
                       disabled={resetLoading}
-                      className="w-full rounded-2xl bg-[#0A4D8C] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#083a6b] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="w-full rounded-2xl bg-navy px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {resetLoading ? "Sending..." : "Send Reset Link"}
                     </button>
@@ -338,7 +338,7 @@ function CustomerLoginContent() {
               <div className="mt-6 text-center">
                 <p className="text-sm text-slate-600">
                   Don&apos;t have an account?{" "}
-                  <Link href="/customer/register" className="font-semibold text-[#0A4D8C] hover:text-[#083a6b]">
+                  <Link href="/customer/register" className="font-semibold text-navy hover:text-navy-midnight">
                     Create one now
                   </Link>
                 </p>

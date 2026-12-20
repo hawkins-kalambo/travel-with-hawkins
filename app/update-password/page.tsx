@@ -126,12 +126,12 @@ export default function UpdatePasswordPage() {
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-md rounded-[28px] border border-slate-200 bg-white p-8 shadow-sm">
-        <p className="text-sm font-semibold uppercase tracking-[0.25em] text-[#0A4D8C]">Secure reset</p>
+        <p className="text-sm font-semibold uppercase tracking-[0.25em] text-navy">Secure reset</p>
         <h1 className="mt-2 text-2xl font-black text-slate-900">Create a new password</h1>
         <p className="mt-2 text-sm text-slate-600">Use the recovery link from your email to continue.</p>
 
         {message ? (
-          <div className={`mt-4 rounded-2xl border px-4 py-3 text-sm ${isError ? "border-red-200 bg-red-50 text-red-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>
+          <div className={`mt-4 rounded-2xl border px-4 py-3 text-sm ${isError ? "border-red-200 bg-red-50 text-red-700" : "border-green-200 bg-green-50 text-green-700"}`}>
             {message}
           </div>
         ) : null}
@@ -140,13 +140,13 @@ export default function UpdatePasswordPage() {
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
               <label className="mb-1 block text-sm font-semibold text-slate-700" htmlFor="new-password">New password</label>
-              <input id="new-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10" autoComplete="new-password" />
+              <input id="new-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10" autoComplete="new-password" />
             </div>
             <div>
               <label className="mb-1 block text-sm font-semibold text-slate-700" htmlFor="confirm-password">Confirm password</label>
-              <input id="confirm-password" type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10" autoComplete="new-password" />
+              <input id="confirm-password" type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10" autoComplete="new-password" />
             </div>
-            <button type="submit" disabled={submitting} className="w-full rounded-2xl bg-[#0A4D8C] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#083a6b] disabled:cursor-not-allowed disabled:opacity-60">
+            <button type="submit" disabled={submitting} className="w-full rounded-2xl bg-navy px-4 py-3 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60">
               {submitting ? "Updating password..." : "Update password"}
             </button>
           </form>

@@ -61,12 +61,12 @@ export default function CustomerShell({
     .join("");
 
   return (
-    <div className="min-h-screen bg-[#f3f7fb]">
+    <div className="min-h-screen bg-gray-100">
       {/* Mobile top bar */}
       <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
         <Link href="/customer/dashboard" className="flex items-center gap-2">
           <Image src="/logo.png" width={32} height={32} className="rounded-full object-cover" alt="Travel with Hawkins" />
-          <span className="text-sm font-black text-[#0A4D8C]">Travel with Hawkins</span>
+          <span className="text-sm font-black text-navy">Travel with Hawkins</span>
         </Link>
         <button
           onClick={() => setMobileNavOpen((open) => !open)}
@@ -80,13 +80,13 @@ export default function CustomerShell({
       <div className="mx-auto flex max-w-[1600px]">
         {/* Sidebar */}
         <aside
-          className={`fixed inset-y-0 left-0 z-40 w-72 transform bg-gradient-to-b from-[#0A4D8C] to-[#082f57] transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+          className={`fixed inset-y-0 left-0 z-40 w-72 transform bg-gradient-to-b from-navy to-navy-midnight transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
             mobileNavOpen ? "translate-x-0" : "-translate-x-full"
           }`}
         >
           <div className="flex h-full flex-col px-5 py-6">
             <Link href="/customer/dashboard" className="mb-8 hidden items-center gap-3 px-1 lg:flex">
-              <Image src="/logo.png" width={40} height={40} className="rounded-full object-cover ring-2 ring-white/20" alt="Travel with Hawkins" />
+              <Image src="/logo-white.png" width={40} height={40} className="object-contain" alt="Travel with Hawkins" />
               <div>
                 <p className="text-sm font-black leading-tight text-white">Travel with Hawkins</p>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50">Customer Portal</p>
@@ -103,7 +103,7 @@ export default function CustomerShell({
                     href={item.href}
                     onClick={() => setMobileNavOpen(false)}
                     className={`group flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-semibold transition ${
-                      isActive ? "bg-white text-[#0A4D8C] shadow-lg shadow-black/10" : "text-white/75 hover:bg-white/10 hover:text-white"
+                      isActive ? "bg-white text-navy shadow-lg shadow-black/10" : "text-white/75 hover:bg-white/10 hover:text-white"
                     }`}
                   >
                     <span className="flex items-center gap-3">
@@ -113,7 +113,7 @@ export default function CustomerShell({
                     {item.key === "messages" && unreadCount > 0 ? (
                       <span
                         className={`inline-flex min-w-[22px] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold ${
-                          isActive ? "bg-[#0A4D8C] text-white" : "bg-[#F7931E] text-white"
+                          isActive ? "bg-navy text-navy" : "bg-orange text-navy"
                         }`}
                       >
                         {unreadCount > 99 ? "99+" : unreadCount}
@@ -127,7 +127,7 @@ export default function CustomerShell({
             <div className="mt-6 space-y-3 border-t border-white/10 pt-5">
               <Link
                 href="/book"
-                className="flex items-center justify-center gap-2 rounded-2xl bg-[#F7931E] px-4 py-3 text-sm font-bold text-white shadow-lg shadow-black/10 transition hover:bg-[#e67e0f]"
+                className="flex items-center justify-center gap-2 rounded-2xl bg-orange px-4 py-3 text-sm font-bold text-navy shadow-lg shadow-black/10 transition hover:bg-orange-bright"
               >
                 Book a New Trip
               </Link>
@@ -159,12 +159,12 @@ export default function CustomerShell({
               <div className="flex items-center gap-3">
                 <Link
                   href="/customer/messages"
-                  className="relative flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 transition hover:border-[#0A4D8C]/30 hover:text-[#0A4D8C]"
+                  className="relative flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 transition hover:border-navy-midnight/30 hover:text-navy-midnight"
                   aria-label="Messages"
                 >
                   <MessageCircle size={19} strokeWidth={2.25} />
                   {unreadCount > 0 ? (
-                    <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#F7931E] px-1 text-[10px] font-bold text-white ring-2 ring-white">
+                    <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-orange px-1 text-[10px] font-bold text-navy ring-2 ring-white">
                       {unreadCount > 99 ? "99+" : unreadCount}
                     </span>
                   ) : null}
@@ -184,7 +184,7 @@ export default function CustomerShell({
                         alt="Profile picture"
                       />
                     ) : (
-                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#0A4D8C] to-[#F7931E] text-xs font-bold text-white">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-navy to-orange text-xs font-bold text-white">
                         {initials || "YOU"}
                       </span>
                     )}

@@ -22,7 +22,7 @@ export default function ContactPage() {
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-6 inline-flex rounded-full bg-[#168c4b] px-5 py-3 font-bold text-white transition hover:bg-[#11723d] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200"
+          className="mt-6 inline-flex rounded-full bg-[#168c4b] px-5 py-3 font-bold text-white transition hover:bg-[#11723d] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-200"
         >
           Chat with us on WhatsApp
         </a>

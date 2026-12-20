@@ -5,7 +5,7 @@ import Link from "next/link";
 import OperatorAuthShell from "../_components/OperatorAuthShell";
 
 const inputClass =
-  "w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10";
+  "w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10";
 const labelClass = "mb-1 block text-sm font-semibold text-slate-700";
 
 export default function OperatorLoginPage() {
@@ -50,7 +50,7 @@ export default function OperatorLoginPage() {
     >
       <form onSubmit={handleSubmit} className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <div className="mb-6 text-center lg:text-left">
-          <p className="text-sm font-semibold uppercase tracking-[0.25em] text-[#0A4D8C]">Operator Portal</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.25em] text-navy">Operator Portal</p>
           <h2 className="mt-2 text-2xl font-black text-slate-900">Sign in to your account</h2>
         </div>
 
@@ -77,14 +77,14 @@ export default function OperatorLoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="mt-6 w-full rounded-2xl bg-[#0A4D8C] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#083a6b] disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-6 w-full rounded-2xl bg-navy px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? "Signing in…" : "Sign in"}
         </button>
 
         <p className="mt-4 text-center text-sm text-slate-600">
           Not registered yet?{" "}
-          <Link href="/operator/register" className="font-semibold text-[#0A4D8C] hover:text-[#083a6b]">
+          <Link href="/operator/register" className="font-semibold text-navy hover:text-navy-midnight">
             Apply as an operator
           </Link>
         </p>

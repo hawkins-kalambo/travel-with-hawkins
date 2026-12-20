@@ -172,9 +172,9 @@ export default function CustomerProfilePage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f3f7fb]">
+      <div className="flex min-h-screen items-center justify-center bg-gray-100">
         <div className="text-center">
-          <div className="mb-4 h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-[#0A4D8C] mx-auto"></div>
+          <div className="mb-4 h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-navy mx-auto"></div>
           <p className="text-slate-600">Loading profile...</p>
         </div>
       </div>
@@ -210,7 +210,7 @@ export default function CustomerProfilePage() {
                 alt="Profile picture"
               />
             ) : (
-              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#0A4D8C] to-[#F7931E] text-xl font-bold text-white">
+              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-navy to-orange text-xl font-bold text-white">
                 {(profile?.fullName || "You")
                   .split(" ")
                   .filter(Boolean)
@@ -304,7 +304,7 @@ export default function CustomerProfilePage() {
                   type="text"
                   value={formData.fullName}
                   onChange={handleChange}
-                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
                 />
               </div>
 
@@ -318,7 +318,7 @@ export default function CustomerProfilePage() {
                   type="tel"
                   value={formData.phone}
                   onChange={handleChange}
-                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
                 />
               </div>
             </div>
@@ -340,7 +340,7 @@ export default function CustomerProfilePage() {
                     type="text"
                     value={formData.studentId}
                     onChange={handleChange}
-                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
                   />
                 </div>
 
@@ -354,7 +354,7 @@ export default function CustomerProfilePage() {
                     type="text"
                     value={formData.university}
                     onChange={handleChange}
-                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
                   />
                 </div>
 
@@ -368,7 +368,7 @@ export default function CustomerProfilePage() {
                     type="text"
                     value={formData.faculty}
                     onChange={handleChange}
-                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
                   />
                 </div>
 
@@ -382,7 +382,7 @@ export default function CustomerProfilePage() {
                     type="text"
                     value={formData.programme}
                     onChange={handleChange}
-                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
                   />
                 </div>
 
@@ -395,7 +395,7 @@ export default function CustomerProfilePage() {
                     name="yearOfStudy"
                     value={formData.yearOfStudy}
                     onChange={handleChange}
-                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
                   >
                     <option value="">Select year</option>
                     <option value="1">Year 1</option>
@@ -426,7 +426,7 @@ export default function CustomerProfilePage() {
                   value={formData.preferredRoute}
                   onChange={handleChange}
                   placeholder="e.g., Mzuzu → Lilongwe"
-                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
                 />
               </div>
 
@@ -441,7 +441,7 @@ export default function CustomerProfilePage() {
                   value={formData.preferredPickupPoint}
                   onChange={handleChange}
                   placeholder="e.g., Mzuzu University"
-                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
                 />
               </div>
             </div>
@@ -462,7 +462,7 @@ export default function CustomerProfilePage() {
                   type="text"
                   value={formData.emergencyContactName}
                   onChange={handleChange}
-                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
                 />
               </div>
 
@@ -476,7 +476,7 @@ export default function CustomerProfilePage() {
                   type="tel"
                   value={formData.emergencyContactPhone}
                   onChange={handleChange}
-                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
                 />
               </div>
             </div>
@@ -487,7 +487,7 @@ export default function CustomerProfilePage() {
             <button
               type="submit"
               disabled={saving}
-              className="rounded-2xl bg-[#0A4D8C] px-8 py-3.5 text-sm font-semibold text-white transition hover:bg-[#083a6b] disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-2xl bg-navy px-8 py-3.5 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving ? "Saving..." : "Save Changes"}
             </button>

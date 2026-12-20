@@ -134,7 +134,7 @@ export default function AdminBroadcastPage() {
         <LoadingState label="Loading trips…" />
       ) : (
         <div className="space-y-6">
-          <div className="bg-white border border-[#d7ebff] rounded-xl shadow-sm p-6">
+          <div className="bg-white border border-primary-100 rounded-xl shadow-sm p-6">
             <button
               onClick={generateMessage}
               className="bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-lg font-semibold shadow-sm transition"
@@ -144,7 +144,7 @@ export default function AdminBroadcastPage() {
           </div>
 
           {message && (
-            <div className="bg-white border border-[#d7ebff] rounded-xl shadow-sm p-6">
+            <div className="bg-white border border-primary-100 rounded-xl shadow-sm p-6">
               <div className="flex justify-between items-center mb-3">
                 <h4 className="text-sm font-bold text-primary-900">Your Broadcast Message</h4>
                 <button

@@ -435,12 +435,12 @@ export default function BookingModal({
               </label>
 
               {referralSource === "link" && referralValidation.state === "valid" ? (
-                <div className="flex items-center justify-between gap-3 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+                <div className="flex items-center justify-between gap-3 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-800">
                   <span>
                     Referred by <strong>{referralValidation.ambassadorName || "an ambassador"}</strong> — thanks for supporting them!
                   </span>
                   {onRemoveReferral && (
-                    <button type="button" onClick={onRemoveReferral} className="shrink-0 text-xs font-semibold text-emerald-700 underline">
+                    <button type="button" onClick={onRemoveReferral} className="shrink-0 text-xs font-semibold text-green-700 underline">
                       Not you?
                     </button>
                   )}
@@ -454,7 +454,7 @@ export default function BookingModal({
                 </label>
               )}
               {referralSource !== "link" && referralValidation.state !== "idle" && (
-                <p className={`text-sm ${referralValidation.state === "valid" ? "text-emerald-600" : referralValidation.state === "checking" ? "text-slate-500" : "text-red-600"}`}>
+                <p className={`text-sm ${referralValidation.state === "valid" ? "text-green-600" : referralValidation.state === "checking" ? "text-slate-500" : "text-red-600"}`}>
                   {referralValidation.message}
                 </p>
               )}

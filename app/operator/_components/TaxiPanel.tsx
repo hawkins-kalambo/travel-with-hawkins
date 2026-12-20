@@ -288,7 +288,7 @@ export default function TaxiPanel() {
                   key={kind.value}
                   type="button"
                   onClick={() => changeKind(kind.value)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold ${form.tripKind === kind.value ? "bg-[#0f3f78] text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold ${form.tripKind === kind.value ? "bg-navy text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}
                   aria-pressed={form.tripKind === kind.value}
                   title={kind.help}
                 >

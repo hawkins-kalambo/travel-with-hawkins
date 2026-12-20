@@ -70,7 +70,7 @@ export default function TripRulesConfigPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#0f3f78]">Trip Rules</p>
+              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-navy">Trip Rules</p>
               <h1 className="text-3xl font-black text-slate-900">Configure booking and trip rules</h1>
               <p className="mt-2 text-sm text-slate-500">Configure the booking experience with deposits, capacity rules, and cancellations.</p>
             </div>
@@ -83,7 +83,7 @@ export default function TripRulesConfigPage() {
           </div>
         </div>
 
-        {message && <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">{message}</div>}
+        {message && <div className="rounded-2xl border border-green-200 bg-green-50 p-4 text-sm text-green-900">{message}</div>}
         {error && <div className="rounded-2xl border border-danger/20 bg-danger/10 p-4 text-sm text-danger">{error}</div>}
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -165,7 +165,7 @@ export default function TripRulesConfigPage() {
             <button
               onClick={save}
               disabled={saving}
-              className="rounded-lg bg-[#0f3f78] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0a2d56] disabled:opacity-60"
+              className="rounded-lg bg-navy px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-navy-midnight disabled:opacity-60"
             >
               {saving ? "Saving…" : "Save trip rules"}
             </button>

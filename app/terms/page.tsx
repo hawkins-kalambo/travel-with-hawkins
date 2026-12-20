@@ -181,7 +181,7 @@ export default function TermsPage() {
 
         <div className="mt-10 space-y-7 border-t border-slate-100 pt-8">
           {SECTIONS.map((section) => (
-            <section key={section.title} className="border-l-4 border-[#dceaf8] pl-4 sm:pl-6">
+            <section key={section.title} className="border-l-4 border-secondary-blue-light pl-4 sm:pl-6">
               <h2 className="text-lg font-black text-slate-900 sm:text-xl">{section.title}</h2>
               <div className="mt-3 max-w-[68ch] space-y-3 text-sm leading-relaxed text-slate-600 sm:text-base">
                 {section.body}

@@ -31,7 +31,7 @@ export default function AmbassadorForgotPasswordPage() {
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-md rounded-[28px] border border-slate-200 bg-white p-8 shadow-sm">
-        <p className="text-sm font-semibold uppercase tracking-[0.25em] text-[#0A4D8C]">Ambassador Portal</p>
+        <p className="text-sm font-semibold uppercase tracking-[0.25em] text-navy">Ambassador Portal</p>
         <h1 className="mt-2 text-2xl font-black text-slate-900">Reset your password</h1>
         <p className="mt-2 text-sm text-slate-600">Enter the email linked to your ambassador account and we will send a reset link.</p>
 
@@ -44,14 +44,14 @@ export default function AmbassadorForgotPasswordPage() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="Enter your ambassador email"
-              className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+              className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-2xl bg-[#0A4D8C] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#083a6b] disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-2xl bg-navy px-4 py-3 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? "Sending..." : "Send reset link"}
           </button>
@@ -59,7 +59,7 @@ export default function AmbassadorForgotPasswordPage() {
 
         {message ? <p className="mt-4 text-sm text-slate-700">{message}</p> : null}
 
-        <Link href="/ambassador/login" className="mt-6 inline-flex text-sm font-semibold text-[#0A4D8C] hover:text-[#083a6b]">
+        <Link href="/ambassador/login" className="mt-6 inline-flex text-sm font-semibold text-navy hover:text-navy-midnight">
           Back to login
         </Link>
       </div>

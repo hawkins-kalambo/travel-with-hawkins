@@ -5,7 +5,7 @@ import Link from "next/link";
 import OperatorAuthShell from "../_components/OperatorAuthShell";
 
 const inputClass =
-  "w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10";
+  "w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10";
 const labelClass = "mb-1 block text-sm font-semibold text-slate-700";
 
 export default function OperatorRegisterPage() {
@@ -66,7 +66,7 @@ export default function OperatorRegisterPage() {
         description="You keep operating your own vehicles. We bring you customers, bookings, and payments."
       >
         <div className="rounded-[28px] border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8">
-          <p className="text-sm font-semibold uppercase tracking-[0.25em] text-[#0A4D8C]">Application submitted</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.25em] text-navy">Application submitted</p>
           <h2 className="mt-2 text-2xl font-black text-slate-900">You&apos;re all set</h2>
           <p className="mt-3 text-sm text-slate-600">
             Sign in now to track your application status. Our team reviews new operator applications and will follow
@@ -74,7 +74,7 @@ export default function OperatorRegisterPage() {
           </p>
           <Link
             href="/operator/login"
-            className="mt-6 inline-flex w-full items-center justify-center rounded-2xl bg-[#0A4D8C] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#083a6b]"
+            className="mt-6 inline-flex w-full items-center justify-center rounded-2xl bg-navy px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-navy-midnight"
           >
             Go to sign in
           </Link>
@@ -91,7 +91,7 @@ export default function OperatorRegisterPage() {
     >
       <form onSubmit={handleSubmit} className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <div className="mb-6 text-center lg:text-left">
-          <p className="text-sm font-semibold uppercase tracking-[0.25em] text-[#0A4D8C]">Become an operator</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.25em] text-navy">Become an operator</p>
           <h2 className="mt-2 text-2xl font-black text-slate-900">Apply to list your service</h2>
         </div>
 
@@ -149,14 +149,14 @@ export default function OperatorRegisterPage() {
         <button
           type="submit"
           disabled={loading}
-          className="mt-6 w-full rounded-2xl bg-[#0A4D8C] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#083a6b] disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-6 w-full rounded-2xl bg-navy px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? "Submitting…" : "Submit application"}
         </button>
 
         <p className="mt-4 text-center text-sm text-slate-600">
           Already applied?{" "}
-          <Link href="/operator/login" className="font-semibold text-[#0A4D8C] hover:text-[#083a6b]">
+          <Link href="/operator/login" className="font-semibold text-navy hover:text-navy-midnight">
             Sign in
           </Link>
         </p>

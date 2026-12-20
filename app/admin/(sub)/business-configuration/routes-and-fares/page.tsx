@@ -454,7 +454,7 @@ export default function RoutesAndFaresPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#0f3f78]">Routes & Fares</p>
+              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-navy">Routes & Fares</p>
               <h1 className="text-3xl font-black text-slate-900">Manage route service objects</h1>
               <p className="mt-2 text-sm text-slate-500">Add and edit routes without code, including origin, destination, fare, capacity and active status.</p>
             </div>
@@ -467,7 +467,7 @@ export default function RoutesAndFaresPage() {
           </div>
         </div>
 
-        {message && <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">{message}</div>}
+        {message && <div className="rounded-2xl border border-green-200 bg-green-50 p-4 text-sm text-green-900">{message}</div>}
         {error && <div className="rounded-2xl border border-danger/20 bg-danger/10 p-4 text-sm text-danger">{error}</div>}
 
         {!isUniversityAdmin && <><div className="grid gap-4 sm:grid-cols-3">
@@ -491,7 +491,7 @@ export default function RoutesAndFaresPage() {
             <h2 className="text-xl font-semibold text-slate-900">Route catalogue</h2>
             <button
               onClick={addRoute}
-              className="rounded-lg bg-[#0f3f78] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0a2d56]"
+              className="rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-navy-midnight"
             >
               Add route
             </button>
@@ -596,7 +596,7 @@ export default function RoutesAndFaresPage() {
             <button
               onClick={save}
               disabled={saving}
-              className="rounded-lg bg-[#0f3f78] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0a2d56] disabled:opacity-60"
+              className="rounded-lg bg-navy px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-navy-midnight disabled:opacity-60"
             >
               {saving ? "Saving…" : "Save routes"}
             </button>
@@ -633,7 +633,7 @@ export default function RoutesAndFaresPage() {
                           <p className="mt-1 flex flex-wrap gap-2 text-xs text-slate-500">
                             <span className="rounded-full bg-slate-200 px-2 py-0.5 font-semibold uppercase tracking-wide">{request.source}</span>
                             {request.traveller_type && <span className="rounded-full bg-slate-200 px-2 py-0.5 font-semibold uppercase tracking-wide">{request.traveller_type}</span>}
-                            <span className={`rounded-full px-2 py-0.5 font-semibold uppercase tracking-wide ${request.status === "new" ? "bg-amber-100 text-amber-800" : request.status === "reviewing" ? "bg-sky-100 text-sky-800" : request.status === "added" ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"}`}>{request.status}</span>
+                            <span className={`rounded-full px-2 py-0.5 font-semibold uppercase tracking-wide ${request.status === "new" ? "bg-amber-100 text-amber-800" : request.status === "reviewing" ? "bg-sky-100 text-sky-800" : request.status === "added" ? "bg-green-100 text-green-800" : "bg-slate-200 text-slate-600"}`}>{request.status}</span>
                             {request.travel_date && <span>Wants: {request.travel_date}</span>}
                             {request.requested_by_phone && <span>{request.requested_by_phone}</span>}
                             <span>{new Date(request.created_at).toLocaleDateString()}</span>
@@ -664,7 +664,7 @@ export default function RoutesAndFaresPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="mb-1 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-xl font-semibold text-slate-900">Routes &amp; operators</h2>
-            <Link href="/admin/business-configuration/universities" className="text-sm font-semibold text-[#0f3f78] hover:underline">
+            <Link href="/admin/business-configuration/universities" className="text-sm font-semibold text-navy hover:underline">
               Manage universities &amp; pickup points →
             </Link>
           </div>
@@ -702,7 +702,7 @@ export default function RoutesAndFaresPage() {
                 placeholder="e.g. Game Complex car park"
                 className="input-field"
               />
-              <button onClick={addDistrictPoint} disabled={structuredSaving === "new-district-point"} className="rounded-lg bg-[#0f3f78] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
+              <button onClick={addDistrictPoint} disabled={structuredSaving === "new-district-point"} className="rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
                 Add district point
               </button>
             </div>
@@ -715,11 +715,11 @@ export default function RoutesAndFaresPage() {
                     onChange={(e) => setDistrictPickupPoints((current) => current.map((item) => item.id === point.id ? { ...item, label: e.target.value } : item))}
                     className="min-w-48 rounded-lg border border-slate-200 px-2 py-1 text-xs"
                   />
-                  <button onClick={() => saveDistrictPointLabel(point)} disabled={structuredSaving === point.id} className="text-xs font-bold text-[#0f3f78]">Save</button>
+                  <button onClick={() => saveDistrictPointLabel(point)} disabled={structuredSaving === point.id} className="text-xs font-bold text-navy">Save</button>
                   <button
                     onClick={() => toggleDistrictPoint(point)}
                     disabled={structuredSaving === point.id}
-                    className={`rounded-full border px-2 py-1 text-xs font-semibold ${point.status === "active" ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-slate-300 bg-slate-50 text-slate-500"}`}
+                    className={`rounded-full border px-2 py-1 text-xs font-semibold ${point.status === "active" ? "border-green-300 bg-green-50 text-green-800" : "border-slate-300 bg-slate-50 text-slate-500"}`}
                   >
                     {point.status}
                   </button>
@@ -913,7 +913,7 @@ export default function RoutesAndFaresPage() {
             <button
               onClick={addStructuredRoute}
               disabled={structuredSaving === "new"}
-              className="rounded-lg bg-[#0f3f78] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0a2d56] disabled:opacity-60"
+              className="rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-navy-midnight disabled:opacity-60"
             >
               {structuredSaving === "new" ? "Adding…" : "Add route"}
             </button>
@@ -940,7 +940,7 @@ export default function RoutesAndFaresPage() {
                         {route.districtPickupPoint ? ` · District: ${route.districtPickupPoint.label}` : ""}
                         {route.pickupPoint ? ` · Campus: ${route.pickupPoint.label}` : ""}
                       </p>
-                      <p className="mt-1 text-xs font-semibold text-[#0f3f78]">
+                      <p className="mt-1 text-xs font-semibold text-navy">
                         {route.operator?.display_name ? `${route.operator.display_name} · ` : ""}
                         {route.route_type === "general"
                           ? "Town to town"

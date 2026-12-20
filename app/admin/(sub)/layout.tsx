@@ -106,24 +106,33 @@ export default function AdminSubLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-gray-100 lg:flex">
-      <aside className="border-b border-white/10 bg-linear-to-br from-primary-800 to-primary-700 text-white lg:min-h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r">
-        <div className="flex items-center gap-3 px-4 py-5">
-          <Image src="/logo.png" width={40} height={40} className="h-10 w-10 rounded-full object-cover ring-2 ring-white/20" alt="Travel with Hawkins logo" />
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-white/70">Admin Panel</p>
+      <aside className="border-b border-white/10 bg-navy text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
+        <div className="flex items-center gap-3 px-4 py-4 lg:py-5">
+          <Image src="/logo-white.png" width={40} height={40} className="h-9 w-9 object-contain lg:h-10 lg:w-10" alt="Travel with Hawkins logo" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/70">Admin Panel</p>
             <p className="text-sm font-semibold">Travel with Hawkins</p>
           </div>
+          {/* Phones: logout sits in the top bar instead of its own row. */}
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            className="rounded-lg px-3 py-2 text-sm font-semibold text-red-200 transition hover:bg-red-900/30 lg:hidden"
+          >
+            Logout
+          </button>
         </div>
 
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-4 lg:flex-col lg:overflow-visible lg:pb-6">
+        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:pb-6">
           {visibleLinks.map((link) => {
             const active = link.href === "/admin" ? pathname === "/admin" : pathname?.startsWith(link.href);
             return (
               <Link
                 key={link.href}
                 href={link.href}
+                aria-current={active ? "page" : undefined}
                 className={`shrink-0 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
-                  active ? "bg-white/15 text-white" : "text-white/75 hover:bg-white/10 hover:text-white"
+                  active ? "bg-white/15 text-white lg:shadow-[inset_3px_0_0_var(--orange)]" : "text-white/75 hover:bg-white/10 hover:text-white"
                 }`}
               >
                 {link.label}
@@ -132,11 +141,11 @@ export default function AdminSubLayout({ children }: { children: ReactNode }) {
           })}
         </nav>
 
-        <div className="border-t border-white/10 px-3 py-4">
+        <div className="hidden border-t border-white/10 px-3 py-4 lg:block">
           <button
             type="button"
             onClick={() => void handleLogout()}
-            className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-red-200 transition hover:bg-red-900/30 lg:text-left"
+            className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-red-200 transition hover:bg-red-900/30"
           >
             Logout
           </button>

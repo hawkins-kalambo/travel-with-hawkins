@@ -96,7 +96,7 @@ export default async function VisitMalawiPage() {
             <div id="airport" className="mt-12 rounded-2xl border border-slate-200 bg-white p-8 text-center">
               <p className="text-lg font-bold text-slate-900">Our partners are adding their trips</p>
               <p className="mt-2 text-slate-600">Tell us your flight and where you&apos;re going — we&apos;ll arrange a trusted driver for you.</p>
-              <a href={whatsapp} className="mt-4 inline-flex rounded-xl bg-[#25D366] px-5 py-3 text-sm font-bold text-white">
+              <a href={whatsapp} className="mt-4 inline-flex rounded-xl bg-[#168C4B] px-5 py-3 text-sm font-bold text-white hover:bg-[#11723d]">
                 Message us on WhatsApp
               </a>
             </div>

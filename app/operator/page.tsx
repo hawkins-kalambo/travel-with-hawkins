@@ -94,7 +94,7 @@ export default function OperatorDashboardPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f3f7fb] px-4">
+      <div className="flex min-h-screen items-center justify-center bg-gray-100 px-4">
         <div className="flex flex-col items-center gap-3">
           <Image src="/logo.png" width={48} height={48} className="animate-pulse rounded-full object-cover" alt="Travel with Hawkins logo" />
           <p className="text-sm font-semibold text-slate-500">Loading your dashboard…</p>
@@ -105,7 +105,7 @@ export default function OperatorDashboardPage() {
 
   if (error || !data) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f3f7fb] px-4">
+      <div className="flex min-h-screen items-center justify-center bg-gray-100 px-4">
         <div className="w-full max-w-lg rounded-[28px] border border-slate-200 bg-white p-8 text-center shadow-sm">
           <p className="text-sm font-semibold uppercase tracking-[0.25em] text-red-600">Error</p>
           <h1 className="mt-3 text-2xl font-black text-slate-900">Couldn&apos;t load your dashboard</h1>
@@ -122,7 +122,7 @@ export default function OperatorDashboardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f3f7fb]">
+    <div className="min-h-screen bg-gray-100">
       <OperatorHeader displayName={data.operator.displayName} staffRole={data.staffRole} />
 
       <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">

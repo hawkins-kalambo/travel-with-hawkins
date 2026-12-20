@@ -89,9 +89,9 @@ export default function CustomerBookingDetailPage() {
 
   if (loading || booking === undefined) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f3f7fb]">
+      <div className="flex min-h-screen items-center justify-center bg-gray-100">
         <div className="text-center">
-          <div className="mb-4 h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-[#0A4D8C] mx-auto"></div>
+          <div className="mb-4 h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-navy mx-auto"></div>
           <p className="text-slate-600">Loading booking...</p>
         </div>
       </div>
@@ -109,7 +109,7 @@ export default function CustomerBookingDetailPage() {
           </p>
           <Link
             href="/customer/dashboard"
-            className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-[#0A4D8C] px-6 py-3 text-sm font-semibold text-white hover:bg-[#083a6b]"
+            className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-navy px-6 py-3 text-sm font-semibold text-white hover:bg-navy-midnight"
           >
             <ArrowLeft size={16} /> Back to Dashboard
           </Link>
@@ -128,7 +128,7 @@ export default function CustomerBookingDetailPage() {
 
       <Link
         href="/customer/dashboard"
-        className="mb-6 inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A4D8C] hover:text-[#083a6b]"
+        className="mb-6 inline-flex items-center gap-1.5 text-sm font-semibold text-navy hover:text-navy-midnight"
       >
         <ArrowLeft size={15} /> Back to Dashboard
       </Link>
@@ -140,7 +140,7 @@ export default function CustomerBookingDetailPage() {
               <IdCard size={14} /> {valueOrDash(booking.bookingId)}
             </p>
             <h1 className="mt-2 flex items-center gap-2.5 text-2xl font-black text-slate-900">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-[#0A4D8C]">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-navy">
                 <MapPin size={18} strokeWidth={2.25} />
               </span>
               {valueOrDash(booking.destination)}
@@ -185,7 +185,7 @@ export default function CustomerBookingDetailPage() {
 
         <div className="mt-6 rounded-2xl border border-slate-200 p-5">
           <h2 className="flex items-center gap-2 font-bold text-slate-900">
-            <Receipt size={17} className="text-[#0A4D8C]" /> Payment summary
+            <Receipt size={17} className="text-navy" /> Payment summary
           </h2>
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Detail label="Booking fee" value={formatMoney(booking.bookingFeeAmount)} />
@@ -200,14 +200,14 @@ export default function CustomerBookingDetailPage() {
 
         <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-5">
           <h2 className="flex items-center gap-2 font-bold text-slate-900">
-            <RouteIcon size={17} className="text-[#0A4D8C]" /> Need help with this booking?
+            <RouteIcon size={17} className="text-navy" /> Need help with this booking?
           </h2>
           <p className="mt-1.5 text-sm text-slate-600">
             Message our support team if anything looks wrong or if you need to make a change.
           </p>
           <Link
             href="/customer/messages"
-            className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-[#0A4D8C] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#083a6b]"
+            className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy-midnight"
           >
             <Phone size={15} /> Contact support
           </Link>

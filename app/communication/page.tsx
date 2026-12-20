@@ -94,7 +94,7 @@ export default function CommunicationPage() {
       <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_18px_45px_-24px_rgba(10,77,140,0.35)] md:p-6">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#0a4d8c]">Communication center</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-navy">Communication center</p>
             <h1 className="mt-2 text-3xl font-black text-slate-900">Platform communication hub</h1>
             <p className="mt-2 max-w-2xl text-sm text-slate-600">
               View notifications, announcements, support tickets, and conversation updates in one central workspace.
@@ -120,7 +120,7 @@ export default function CommunicationPage() {
               onClick={() => setActiveTab(tab.key as typeof activeTab)}
               className={`px-4 py-2 text-sm font-semibold transition rounded-lg ${
                 activeTab === tab.key
-                  ? "bg-[#0a4d8c] text-white"
+                  ? "bg-navy text-white"
                   : "text-slate-700 hover:bg-slate-50"
               }`}
             >
@@ -186,7 +186,7 @@ export default function CommunicationPage() {
                             <p className="font-semibold text-slate-900">{notification.title}</p>
                             <p className="mt-1 text-sm text-slate-600">{notification.message}</p>
                           </div>
-                          <span className="rounded-full bg-[#0a4d8c] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-white">
+                          <span className="rounded-full bg-navy px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-white">
                             {notification.priority}
                           </span>
                         </div>
@@ -265,7 +265,7 @@ export default function CommunicationPage() {
                           </div>
                           <Link
                             href={`/communication/conversations/${conversation.conversation_id}`}
-                            className="rounded-full bg-[#0a4d8c] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-white hover:bg-[#083a6b]"
+                            className="rounded-full bg-navy px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-white hover:bg-navy-midnight"
                           >
                             View
                           </Link>

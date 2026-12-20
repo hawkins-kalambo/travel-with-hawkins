@@ -131,7 +131,7 @@ function ReturnContent() {
 
         {outcome === "paid" && (
           <>
-            <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-full bg-emerald-100 text-3xl text-emerald-600">✓</div>
+            <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-full bg-green-100 text-3xl text-green-600">✓</div>
             <h1 className="text-xl font-black text-slate-900">Payment confirmed</h1>
             <p className="mt-2 text-sm text-slate-600">Thank you for booking with Travel With Hawkins — see you on board!</p>
 

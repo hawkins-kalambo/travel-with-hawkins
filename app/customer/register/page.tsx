@@ -117,13 +117,13 @@ export default function CustomerRegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-[#0A4D8C] to-[#0f3f78] px-4 py-8 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-linear-to-br from-navy to-navy px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
         <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
           {/* Left Side - Branding */}
           <div className="flex flex-col justify-center text-white lg:pr-12">
             <Link href="/" className="mb-8 inline-flex w-fit items-center gap-3">
-              <Image src="/logo.png" width={56} height={56} className="rounded-full object-cover" alt="Travel with Hawkins logo" />
+              <Image src="/logo-white.png" width={56} height={56} className="object-contain" alt="Travel with Hawkins logo" />
               <span className="text-xl font-black">Travel with Hawkins</span>
             </Link>
 
@@ -216,7 +216,7 @@ export default function CustomerRegisterPage() {
                 onChange={handleChange}
                 placeholder="John Doe"
                 required
-                className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
               />
             </div>
 
@@ -233,7 +233,7 @@ export default function CustomerRegisterPage() {
                 onChange={handleChange}
                 placeholder="john@example.com"
                 required
-                className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
               />
             </div>
 
@@ -250,7 +250,7 @@ export default function CustomerRegisterPage() {
                 onChange={handleChange}
                 placeholder="+265..."
                 required
-                className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
               />
             </div>
 
@@ -263,7 +263,7 @@ export default function CustomerRegisterPage() {
                 <label
                   className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl border px-4 py-3 text-sm font-semibold transition ${
                     formData.otpChannel === "email"
-                      ? "border-[#0A4D8C] bg-[#0A4D8C]/5 text-[#0A4D8C]"
+                      ? "border-navy bg-navy/5 text-navy"
                       : "border-slate-200 text-slate-600 hover:bg-slate-50"
                   }`}
                 >
@@ -280,7 +280,7 @@ export default function CustomerRegisterPage() {
                 <label
                   className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl border px-4 py-3 text-sm font-semibold transition ${
                     formData.otpChannel === "sms"
-                      ? "border-[#0A4D8C] bg-[#0A4D8C]/5 text-[#0A4D8C]"
+                      ? "border-navy bg-navy/5 text-navy"
                       : "border-slate-200 text-slate-600 hover:bg-slate-50"
                   }`}
                 >
@@ -307,7 +307,7 @@ export default function CustomerRegisterPage() {
                 name="customerType"
                 value={formData.customerType}
                 onChange={handleChange}
-                className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
               >
                 <option value="public_traveler">Traveller</option>
                 <option value="student">Student</option>
@@ -328,7 +328,7 @@ export default function CustomerRegisterPage() {
                     value={formData.studentId}
                     onChange={handleChange}
                     placeholder="MZ123456"
-                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
                   />
                 </div>
 
@@ -344,7 +344,7 @@ export default function CustomerRegisterPage() {
                       value={formData.university}
                       onChange={handleChange}
                       placeholder="Mzuzu University"
-                      className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                      className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
                     />
                   </div>
 
@@ -359,7 +359,7 @@ export default function CustomerRegisterPage() {
                       value={formData.programme}
                       onChange={handleChange}
                       placeholder="Computer Science"
-                      className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                      className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
                     />
                   </div>
                 </div>
@@ -376,7 +376,7 @@ export default function CustomerRegisterPage() {
                       value={formData.faculty}
                       onChange={handleChange}
                       placeholder="Engineering"
-                      className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                      className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
                     />
                   </div>
 
@@ -389,7 +389,7 @@ export default function CustomerRegisterPage() {
                       name="yearOfStudy"
                       value={formData.yearOfStudy}
                       onChange={handleChange}
-                      className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                      className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
                     >
                       <option value="">Select year</option>
                       <option value="1">Year 1</option>
@@ -418,7 +418,7 @@ export default function CustomerRegisterPage() {
                 placeholder="Enter a strong password"
                 required
                 minLength={8}
-                className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
               />
             </div>
 
@@ -436,7 +436,7 @@ export default function CustomerRegisterPage() {
                 placeholder="Confirm your password"
                 required
                 minLength={8}
-                className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
               />
             </div>
 
@@ -444,7 +444,7 @@ export default function CustomerRegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-2xl bg-[#0A4D8C] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#083a6b] disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-2xl bg-navy px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? "Creating Account..." : "Create Account"}
             </button>
@@ -454,7 +454,7 @@ export default function CustomerRegisterPage() {
               <div className="mt-6 text-center">
                 <p className="text-sm text-slate-600">
                   Already have an account?{" "}
-                  <Link href="/customer/login" className="font-semibold text-[#0A4D8C] hover:text-[#083a6b]">
+                  <Link href="/customer/login" className="font-semibold text-navy hover:text-navy-midnight">
                     Sign in here
                   </Link>
                 </p>

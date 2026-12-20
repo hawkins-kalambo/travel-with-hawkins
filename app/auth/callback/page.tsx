@@ -80,7 +80,7 @@ function AuthCallbackContent() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
         <div className="text-center">
-          <div className="mb-4 h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-[#0A4D8C] mx-auto"></div>
+          <div className="mb-4 h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-navy mx-auto"></div>
           <p className="text-slate-600">Completing sign in...</p>
         </div>
       </div>
@@ -95,7 +95,7 @@ function AuthCallbackContent() {
           <p className="mb-6 text-sm text-red-700">{error}</p>
           <a
             href="/customer/login"
-            className="inline-block rounded-2xl bg-[#0A4D8C] px-6 py-3 text-sm font-semibold text-white hover:bg-[#083a6b]"
+            className="inline-block rounded-2xl bg-navy px-6 py-3 text-sm font-semibold text-white hover:bg-navy-midnight"
           >
             Try Again
           </a>

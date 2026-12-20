@@ -77,7 +77,7 @@ export default function BookingSuccessModal({ successData, onClose }: BookingSuc
             ×
           </button>
           <div className="relative flex items-start gap-4 pr-10">
-            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-emerald-400 text-2xl font-black text-[#062e23] shadow-lg shadow-emerald-950/20">✓</div>
+            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-green-400 text-2xl font-black text-[#062e23] shadow-lg shadow-green-950/20">✓</div>
             <div>
               <p className="text-xs font-black uppercase tracking-[0.24em] text-orange">Booking confirmed</p>
               <h2 id="booking-confirmation-title" className="mt-1 text-2xl font-black sm:text-3xl">You&apos;re ready for your trip</h2>

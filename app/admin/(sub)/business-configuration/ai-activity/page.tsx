@@ -75,7 +75,7 @@ export default function AiActivityPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#0f3f78]">AI Activity</p>
+              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-navy">AI Activity</p>
               <h1 className="text-3xl font-black text-slate-900">Assistant performance</h1>
               <p className="mt-2 text-sm text-slate-500">Last 30 days. Review answers that fell back or need attention.</p>
             </div>
@@ -124,7 +124,7 @@ export default function AiActivityPage() {
         <div className="flex flex-wrap gap-2">
           {(["unreviewed", "fallback", "all"] as const).map((f) => (
             <button key={f} onClick={() => { setFilter(f); void loadRows(f); }}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold ${filter === f ? "border-[#0f3f78] bg-[#0f3f78] text-white" : "border-slate-300 bg-white text-slate-700"}`}>
+              className={`rounded-full border px-3 py-1 text-xs font-semibold ${filter === f ? "border-navy bg-navy text-white" : "border-slate-300 bg-white text-slate-700"}`}>
               {f[0].toUpperCase() + f.slice(1)}
             </button>
           ))}
@@ -145,7 +145,7 @@ export default function AiActivityPage() {
                 {r.fallback_used && <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">fallback</span>}
                 {r.human_requested && <span className="rounded-full bg-sky-100 px-2 py-0.5 font-semibold text-sky-800">handover</span>}
                 {r.urgency !== "normal" && <span className="rounded-full bg-rose-100 px-2 py-0.5 font-semibold text-rose-800">{r.urgency}</span>}
-                {r.feedback && <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800">{r.feedback}</span>}
+                {r.feedback && <span className="rounded-full bg-green-100 px-2 py-0.5 font-semibold text-green-800">{r.feedback}</span>}
                 <span>{new Date(r.created_at).toLocaleString()}</span>
               </p>
               {r.response_preview && <p className="mt-1 text-xs italic text-slate-500">reply: {r.response_preview}</p>}
@@ -157,7 +157,7 @@ export default function AiActivityPage() {
                   </button>
                 ))}
                 <button onClick={() => suggestKnowledge(r)} disabled={busy === r.id || !r.customer_message}
-                  className="rounded-full border border-[#0f3f78]/40 bg-[#0f3f78]/5 px-3 py-1 text-xs font-semibold text-[#0f3f78] disabled:opacity-40">
+                  className="rounded-full border border-navy/40 bg-navy/5 px-3 py-1 text-xs font-semibold text-navy disabled:opacity-40">
                   Add suggested knowledge
                 </button>
               </div>

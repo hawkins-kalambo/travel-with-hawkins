@@ -66,7 +66,7 @@ const KIND_STYLE: Record<SenderKind, string> = {
   customer: "bg-gray-100 text-gray-900",
   agent: "ml-auto bg-primary-700 text-white",
   bot: "ml-auto bg-slate-600 text-white",
-  automatic: "ml-auto bg-emerald-700 text-white",
+  automatic: "ml-auto bg-green-700 text-white",
 };
 const KIND_LABEL: Record<SenderKind, string> = { customer: "Customer", agent: "Agent", bot: "Bot", automatic: "Automated" };
 
@@ -335,7 +335,7 @@ export default function WhatsAppInboxSection({ initialConversationId }: { initia
       </div>
 
       {error ? <div className="rounded-xl border border-danger/20 bg-danger/10 p-3 text-sm text-danger">{error}</div> : null}
-      {notice ? <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div> : null}
+      {notice ? <div className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800">{notice}</div> : null}
 
       <div className="grid min-h-[640px] gap-4 lg:grid-cols-[320px_1fr_300px]">
         {/* List pane */}
@@ -385,7 +385,7 @@ export default function WhatsAppInboxSection({ initialConversationId }: { initia
                     {conversation.status.replaceAll("_", " ")} · mode {conversation.mode}
                     {conversation.assignedAgentName ? ` · held by ${conversation.assignedAgentName}` : ""}
                   </p>
-                  <p className={`text-xs ${windowState.open ? "text-emerald-600" : "text-amber-600"}`}>{windowState.label}</p>
+                  <p className={`text-xs ${windowState.open ? "text-green-600" : "text-amber-600"}`}>{windowState.label}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <select value={assignTo} onChange={(e) => { setAssignTo(e.target.value); if (e.target.value) void patch("assign", { assigneeId: e.target.value }); }}
@@ -520,7 +520,7 @@ export default function WhatsAppInboxSection({ initialConversationId }: { initia
                     <p className="text-gray-600">{b.route} · requested {b.requestedDate || "—"}</p>
                     <p className="text-gray-600">Passenger: {b.passengerName || "—"}</p>
                     <p className="text-gray-600">Booker: {b.bookerPhone}{b.email ? ` · ${b.email}` : ""}</p>
-                    <p className={b.transportAssigned ? "text-emerald-700" : "text-amber-700"}>
+                    <p className={b.transportAssigned ? "text-green-700" : "text-amber-700"}>
                       {b.transportAssigned ? `Transport assigned${b.assignedAt ? ` ${new Date(b.assignedAt).toLocaleDateString()}` : ""}` : "Transport not assigned yet"}
                     </p>
                     <p className="mt-1 text-gray-700">Booking fee: <span className="font-semibold">{b.bookingFeeStatus}</span> ({money(b.bookingFeeAmount)})</p>
@@ -561,7 +561,7 @@ export default function WhatsAppInboxSection({ initialConversationId }: { initia
                       {r.paymentType === "booking_fee" ? "Booking-fee receipt" : r.paymentType === "transport_fare" ? "Fare receipt" : "Receipt"}
                       <span className="font-normal text-gray-500"> · {r.channel}</span>
                     </p>
-                    <p className={r.status === "sent" ? "text-emerald-700" : r.status === "failed" || r.status === "blocked" ? "text-danger" : "text-gray-500"}>
+                    <p className={r.status === "sent" ? "text-green-700" : r.status === "failed" || r.status === "blocked" ? "text-danger" : "text-gray-500"}>
                       {r.status}{r.errorMessage ? ` · ${r.errorMessage}` : ""}{r.attempts ? ` · ${r.attempts} attempt${r.attempts === 1 ? "" : "s"}` : ""}
                       {r.sentAt ? ` · ${new Date(r.sentAt).toLocaleString()}` : ""}
                     </p>
@@ -585,11 +585,11 @@ export default function WhatsAppInboxSection({ initialConversationId }: { initia
                   <div key={m.id} className="mt-2 rounded-xl border border-gray-200 p-2 text-xs">
                     <p className="font-semibold text-gray-900">
                       {m.kind === "document" ? "📄" : "🖼"} {m.fileName}
-                      {m.isPaymentProof ? <span className="ml-1 rounded bg-emerald-100 px-1 text-[10px] text-emerald-800">payment proof</span> : null}
+                      {m.isPaymentProof ? <span className="ml-1 rounded bg-green-100 px-1 text-[10px] text-green-800">payment proof</span> : null}
                     </p>
                     <p className="text-gray-500">{humanSize(m.byteSize)} · {new Date(m.createdAt).toLocaleString()}</p>
                     {m.caption ? <p className="text-gray-600">“{m.caption}”</p> : null}
-                    <p className={m.status === "stored" ? "text-emerald-700" : m.status === "quarantined" || m.status === "failed" ? "text-danger" : "text-gray-500"}>
+                    <p className={m.status === "stored" ? "text-green-700" : m.status === "quarantined" || m.status === "failed" ? "text-danger" : "text-gray-500"}>
                       {m.status}{m.errorCode ? ` · ${m.errorCode}` : ""}
                     </p>
                     {m.status === "stored" ? (
@@ -621,7 +621,7 @@ export default function WhatsAppInboxSection({ initialConversationId }: { initia
                   <div key={m.id} className="mt-2 rounded-xl border border-gray-200 p-2 text-xs">
                     <p className="font-semibold text-gray-900">{m.kind === "document" ? "📄" : "🖼"} {m.fileName}</p>
                     <p className="text-gray-500">{humanSize(m.byteSize)} · {new Date(m.createdAt).toLocaleString()}{m.uploadedByName ? ` · ${m.uploadedByName}` : ""}</p>
-                    <p className={m.status === "sent" ? "text-emerald-700" : m.status === "failed" || m.status === "blocked" ? "text-danger" : "text-gray-500"}>
+                    <p className={m.status === "sent" ? "text-green-700" : m.status === "failed" || m.status === "blocked" ? "text-danger" : "text-gray-500"}>
                       {m.status}{m.errorCode ? ` · ${m.errorCode}` : ""}
                     </p>
                     <div className="mt-1 flex gap-3">

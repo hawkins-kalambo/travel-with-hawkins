@@ -62,10 +62,10 @@ export default function SiteFooter() {
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex min-h-14 items-center gap-3 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 transition hover:-translate-y-0.5 hover:border-emerald-300/60 hover:bg-emerald-500/20 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300/40"
+            className="group flex min-h-14 items-center gap-3 rounded-xl border border-green-400/30 bg-green-500/10 px-4 py-3 transition hover:-translate-y-0.5 hover:border-green-300/60 hover:bg-green-500/20 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-300/40"
             aria-label="Chat with Travel With Hawkins on WhatsApp"
           >
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#168c4b] text-white shadow-md shadow-emerald-950/25">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#168c4b] text-white shadow-md shadow-green-950/25">
               <IconWhatsApp className="h-5 w-5" />
             </span>
             <span>
@@ -106,7 +106,7 @@ export default function SiteFooter() {
         <div className="mx-auto grid max-w-7xl gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
           <div>
             <Link href="/" className="inline-flex items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/40">
-              <Image src="/logo.png" width={64} height={64} className="h-14 w-14 object-contain" alt="Travel With Hawkins logo" />
+              <Image src="/logo-white.png" width={64} height={64} className="h-14 w-14 object-contain" alt="Travel With Hawkins logo" />
               <span className="leading-tight">
                 <span className="block text-2xl font-extrabold">Travel</span>
                 <span className="block text-sm font-semibold text-muted-bluegray">with Hawkins</span>

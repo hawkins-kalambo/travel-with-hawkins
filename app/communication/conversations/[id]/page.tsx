@@ -109,7 +109,7 @@ export default function ConversationDetailPage() {
       <div className="mx-auto max-w-5xl space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#0a4d8c]">Conversation</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-navy">Conversation</p>
             <h1 className="text-3xl font-black text-slate-900">Message thread</h1>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -153,14 +153,14 @@ export default function ConversationDetailPage() {
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               rows={4}
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-[#0a4d8c] focus:ring-4 focus:ring-[#0a4d8c]/10"
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
               placeholder="Write your message..."
             />
             <button
               type="button"
               onClick={handleSend}
               disabled={sending || !draft.trim()}
-              className="inline-flex items-center justify-center rounded-2xl bg-[#0a4d8c] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#083a6b] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center justify-center rounded-2xl bg-navy px-5 py-3 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60"
             >
               {sending ? "Sending…" : "Send message"}
             </button>

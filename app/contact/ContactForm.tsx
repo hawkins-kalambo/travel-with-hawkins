@@ -110,7 +110,7 @@ export default function ContactForm() {
         <p
           className={`rounded-xl px-4 py-3 text-sm font-semibold ${
             status.type === "success"
-              ? "bg-emerald-50 text-emerald-800"
+              ? "bg-green-50 text-green-800"
               : "bg-red-50 text-red-800"
           }`}
           role="status"

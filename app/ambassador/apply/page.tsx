@@ -303,7 +303,7 @@ export default function AmbassadorApplyPage() {
       <main className="min-h-screen bg-[#F8FAFC] px-4 py-10 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl">
           <div className="rounded-[32px] border border-slate-200 bg-white p-10 text-center shadow-xl">
-            <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-emerald-50 text-5xl text-emerald-600">✓</div>
+            <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-green-50 text-5xl text-green-600">✓</div>
             <h1 className="text-3xl font-bold text-slate-900">Application submitted</h1>
             <p className="mt-4 text-slate-600">Thank you for your interest. Our team will review your application and contact you within 3–5 business days.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
@@ -317,41 +317,23 @@ export default function AmbassadorApplyPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F8FAFC] text-slate-900">
-      <nav className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="relative h-10 w-10 overflow-hidden rounded-2xl bg-slate-100 p-2">
-              <Image src="/logo.png" alt="Travel with Hawkins" fill className="object-contain" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-900">Travel with Hawkins</p>
-              <p className="text-xs text-slate-500">Campus Ambassador Program</p>
-            </div>
-          </div>
-          <div className="hidden items-center gap-4 md:flex">
-            <Link className="text-sm text-slate-600 hover:text-slate-900" href="/">Home</Link>
-            <Link className="text-sm text-slate-600 hover:text-slate-900" href="/book">Book</Link>
-            <Link className="text-sm text-slate-600 hover:text-slate-900" href="/about">About</Link>
-            <Link className="rounded-full border border-primary-700 bg-[#EDF7FF] px-4 py-2 text-sm font-semibold text-primary-700 transition hover:bg-primary-700 hover:text-white" href="/ambassador/apply">Apply</Link>
-          </div>
-        </div>
-      </nav>
+    <main className="min-h-screen bg-off-white text-slate-900">
+      {/* The shared site header (PublicChrome) is shown above this page. */}
 
       <header className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
           <div className="space-y-6">
-            <p className="inline-flex rounded-full bg-[#E8F1FF] px-4 py-2 text-sm font-semibold text-primary-700">Ambassador application</p>
+            <p className="inline-flex rounded-full bg-primary-50 px-4 py-2 text-sm font-semibold text-primary-700">Ambassador application</p>
             <h1 className="max-w-3xl text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">Join Malawi’s top student travel team with a simple four-step application.</h1>
             <p className="max-w-2xl text-lg leading-8 text-slate-600">Break the process into easy sections, review your details before submitting, and track your progress as you apply.</p>
             <div className="flex flex-wrap gap-3">
-              <span className="rounded-full bg-[#F1F5FF] px-4 py-2 text-sm font-semibold text-primary-700">Fast startup-style onboarding</span>
-              <span className="rounded-full bg-[#FFF4E5] px-4 py-2 text-sm font-semibold text-[#F7931E]">Designed for mobile-first applicants</span>
+              <span className="rounded-full bg-primary-50 px-4 py-2 text-sm font-semibold text-primary-700">Fast startup-style onboarding</span>
+              <span className="rounded-full bg-orange/10 px-4 py-2 text-sm font-semibold text-orange-text">Designed for mobile-first applicants</span>
             </div>
           </div>
           <div className="rounded-[32px] border border-slate-200 bg-white p-6 shadow-xl">
             <div className="grid gap-5">
-              <div className="rounded-3xl bg-[#F8FAFF] p-5">
+              <div className="rounded-3xl bg-off-white p-5">
                 <p className="text-sm uppercase tracking-[0.2em] text-primary-700">Application progress</p>
                 <p className="mt-3 text-2xl font-semibold text-slate-900">Step {step} of 4</p>
               </div>
@@ -363,7 +345,7 @@ export default function AmbassadorApplyPage() {
                     Submit your application and profile details.
                   </li>
                   <li className="flex gap-3">
-                    <span className="mt-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#F7931E] text-xs font-semibold text-white">2</span>
+                    <span className="mt-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-orange text-xs font-semibold text-navy">2</span>
                     Our team reviews your fit for the ambassador program.
                   </li>
                   <li className="flex gap-3">
@@ -542,14 +524,14 @@ export default function AmbassadorApplyPage() {
                           <p className="text-sm font-semibold text-slate-900">Profile photo</p>
                           <p className="text-sm text-slate-500">Upload a clear headshot for your ambassador profile.</p>
                         </div>
-                        <span className="rounded-full bg-[#EDF7FF] px-3 py-1 text-xs font-semibold text-primary-700">JPG, PNG, WebP • max 5MB</span>
+                        <span className="rounded-full bg-primary-50 px-3 py-1 text-xs font-semibold text-primary-700">JPG, PNG, WebP • max 5MB</span>
                       </div>
                       <div
                         onDragOver={handleDragOver}
                         onDragLeave={handleDragLeave}
                         onDrop={handleDrop}
                         className={`group relative rounded-[30px] border-2 ${
-                          dragActive ? "border-primary-700 bg-[#F1F5FF]" : "border-dashed border-slate-300 bg-slate-50"
+                          dragActive ? "border-primary-700 bg-primary-50" : "border-dashed border-slate-300 bg-slate-50"
                         } p-6 transition`}
                       >
                         <div className="flex flex-col items-center justify-center gap-4 text-center">
@@ -614,7 +596,7 @@ export default function AmbassadorApplyPage() {
                 {step === 4 && (
                   <div className="space-y-8">
                     <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-                      <div className="rounded-[28px] border border-slate-200 bg-[#F8FAFF] p-6">
+                      <div className="rounded-[28px] border border-slate-200 bg-off-white p-6">
                         <h2 className="text-lg font-semibold text-slate-900">Your ambassador profile</h2>
                         <p className="mt-3 text-sm text-slate-600">Confirm your details before sending your application.</p>
                         <div className="mt-6 flex items-center gap-4">
@@ -693,7 +675,7 @@ export default function AmbassadorApplyPage() {
                     type="submit"
                     disabled={loading}
                     className={`inline-flex h-12 items-center justify-center rounded-full px-6 text-sm font-semibold text-white transition ${
-                      loading ? "bg-slate-300" : "bg-gradient-to-r from-primary-700 to-[#155ea6] hover:from-primary-800 hover:to-[#0f4f87]"
+                      loading ? "bg-slate-300" : "bg-gradient-to-r from-primary-700 to-navy hover:from-primary-800 hover:to-navy-midnight"
                     }`}
                   >
                     {loading ? "Submitting…" : "Submit application"}
@@ -705,7 +687,7 @@ export default function AmbassadorApplyPage() {
 
           <aside className="hidden rounded-[32px] border border-slate-200 bg-white p-6 shadow-lg lg:block">
             <div className="space-y-6">
-              <div className="rounded-3xl bg-[#F5FAFF] p-6">
+              <div className="rounded-3xl bg-primary-50 p-6">
                 <p className="text-sm font-semibold uppercase tracking-[0.22em] text-primary-700">What you’ll build</p>
                 <p className="mt-4 text-sm leading-7 text-slate-700">The ambassador application is designed to feel fast, transparent, and organized. Each step is short, keeping you focused on the details that matter.</p>
               </div>
@@ -783,7 +765,7 @@ function ProgressStepper({ currentStep }: { currentStep: number }) {
                   isComplete
                     ? "border-primary-700 bg-primary-700 text-white"
                     : isActive
-                    ? "border-primary-700 bg-[#E8F1FF] text-primary-700"
+                    ? "border-primary-700 bg-primary-50 text-primary-700"
                     : "border-slate-200 bg-white text-slate-500"
                 }`}
               >
@@ -837,7 +819,7 @@ function SummarySection({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-[28px] border border-slate-200 bg-[#F8FAFF] p-6">
+    <div className="rounded-[28px] border border-slate-200 bg-off-white p-6">
       <h3 className="mb-4 text-base font-semibold text-slate-900">{title}</h3>
       <div className="space-y-3 text-sm text-slate-700">{children}</div>
     </div>

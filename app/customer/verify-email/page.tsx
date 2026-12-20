@@ -11,7 +11,7 @@ export default function CustomerVerifyEmailPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#0A4D8C] to-[#0f3f78]">
+        <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-navy to-navy">
           <div className="text-white">Loading...</div>
         </div>
       }
@@ -108,16 +108,16 @@ function CustomerVerifyEmailContent() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0A4D8C] to-[#0f3f78] px-4 py-8 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gradient-to-br from-navy to-navy px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto flex min-h-[80vh] max-w-md items-center justify-center">
         <div className="w-full rounded-[28px] border border-white/20 bg-white p-6 shadow-2xl sm:p-8">
           <Link href="/" className="mb-6 inline-flex items-center gap-3">
             <Image src="/logo.png" width={40} height={40} className="rounded-full object-cover" alt="Travel with Hawkins logo" />
-            <span className="text-lg font-black text-[#0A4D8C]">Travel with Hawkins</span>
+            <span className="text-lg font-black text-navy">Travel with Hawkins</span>
           </Link>
 
           <div className="mb-6 text-center">
-            <h2 className="text-2xl font-black text-slate-900">Verify your account</h2>
+            <h1 className="text-2xl font-black text-slate-900">Verify your account</h1>
             <p className="mt-2 text-sm text-slate-600">
               We sent a 6-digit code to your {activeChannel === "sms" ? "phone number" : "email address"}. Enter it below to activate your account.
             </p>
@@ -145,7 +145,7 @@ function CustomerVerifyEmailContent() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
                 required
-                className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
               />
             </div>
 
@@ -162,14 +162,14 @@ function CustomerVerifyEmailContent() {
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
                 placeholder="123456"
                 required
-                className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-center text-2xl font-black tracking-[0.5em] outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-center text-2xl font-black tracking-[0.5em] outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading || code.length !== 6}
-              className="w-full rounded-2xl bg-[#0A4D8C] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#083a6b] disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-2xl bg-navy px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? "Verifying..." : "Verify Email"}
             </button>
@@ -180,7 +180,7 @@ function CustomerVerifyEmailContent() {
               type="button"
               onClick={() => handleResend()}
               disabled={resending || cooldown > 0}
-              className="text-sm font-semibold text-[#0A4D8C] hover:text-[#083a6b] disabled:cursor-not-allowed disabled:text-slate-400"
+              className="text-sm font-semibold text-navy hover:text-navy-midnight disabled:cursor-not-allowed disabled:text-slate-400"
             >
               {cooldown > 0 ? `Resend code in ${cooldown}s` : resending ? "Resending..." : "Didn't get a code? Resend"}
             </button>
@@ -197,7 +197,7 @@ function CustomerVerifyEmailContent() {
           <div className="mt-6 text-center">
             <p className="text-sm text-slate-600">
               Already verified?{" "}
-              <Link href="/customer/login" className="font-semibold text-[#0A4D8C] hover:text-[#083a6b]">
+              <Link href="/customer/login" className="font-semibold text-navy hover:text-navy-midnight">
                 Sign in here
               </Link>
             </p>

@@ -189,14 +189,14 @@ export default function AdminTripsPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search trips..."
-                className="w-full pl-9 pr-3 py-2 border border-[#d7ebff] rounded-xl text-sm bg-[#eef6ff] text-[#101815] placeholder:text-[#64748b] focus:outline-none focus:ring-4 focus:ring-[#0f3f78]/20 focus:border-[#0f3f78]"
+                className="w-full pl-9 pr-3 py-2 border border-primary-100 rounded-xl text-sm bg-primary-50 text-[#101815] placeholder:text-[#64748b] focus:outline-none focus:ring-4 focus:ring-navy/20 focus:border-navy"
               />
             </div>
             {universities.length > 0 && (
               <select
                 value={universityFilter}
                 onChange={(e) => setUniversityFilter(e.target.value)}
-                className="rounded-xl border border-[#d7ebff] bg-[#eef6ff] px-3 py-2 text-sm text-[#101815] focus:outline-none focus:ring-4 focus:ring-[#0f3f78]/20 focus:border-[#0f3f78]"
+                className="rounded-xl border border-primary-100 bg-primary-50 px-3 py-2 text-sm text-[#101815] focus:outline-none focus:ring-4 focus:ring-navy/20 focus:border-navy"
               >
                 <option value="all">All campuses</option>
                 {universities.map((u) => (
@@ -213,7 +213,7 @@ export default function AdminTripsPage() {
       {loading ? (
         <LoadingState label="Loading trips…" />
       ) : Object.keys(tripGroups).length === 0 ? (
-        <div className="bg-white border border-[#d7ebff] rounded-xl shadow-sm p-8 text-center">
+        <div className="bg-white border border-primary-100 rounded-xl shadow-sm p-8 text-center">
           <p className="text-slate-700 font-semibold text-lg">No trips found</p>
           <p className="text-sm text-slate-500 mt-1">Create a booking to generate a trip.</p>
         </div>
@@ -237,7 +237,7 @@ export default function AdminTripsPage() {
             return (
               <div
                 key={tripId}
-                className="rounded-2xl border border-[#d7ebff] bg-[#eef6ff] p-4 shadow-sm transition hover:border-[#0f3f78]/30 hover:shadow-lg sm:p-5"
+                className="rounded-2xl border border-primary-100 bg-primary-50 p-4 shadow-sm transition hover:border-navy-midnight/30 hover:shadow-lg sm:p-5"
               >
                 <div className="flex justify-between items-start mb-3 gap-2">
                   <div className="min-w-0 flex-1">
@@ -260,7 +260,7 @@ export default function AdminTripsPage() {
                   <div className="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
                     <div
                       className={`h-2.5 rounded-full transition-all duration-500 ${
-                        fillPercent >= 100 ? "bg-red-500" : fillPercent >= 80 ? "bg-orange-500" : "bg-[#006B3F]"
+                        fillPercent >= 100 ? "bg-red-500" : fillPercent >= 80 ? "bg-orange-500" : "bg-green-700"
                       }`}
                       style={{ width: `${fillPercent}%` }}
                     />
@@ -297,7 +297,7 @@ export default function AdminTripsPage() {
                   </summary>
                   <div className="mt-2 space-y-1 max-h-40 overflow-y-auto">
                     {passengers.map((p, i) => (
-                      <div key={i} className="flex justify-between items-center py-1 border-b border-[#d7ebff] last:border-0">
+                      <div key={i} className="flex justify-between items-center py-1 border-b border-primary-100 last:border-0">
                         <span className="text-slate-700 break-words-force">{p.name || "—"}</span>
                         <span className="text-slate-400">
                           {p.seats || 1} seat{p.seats !== 1 ? "s" : ""}

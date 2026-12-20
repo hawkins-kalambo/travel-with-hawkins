@@ -6,7 +6,7 @@ import { loadBusinessSettings, saveBusinessSettings } from "@/app/admin/(sub)/bu
 
 const defaultSystemPreferences = {
   defaultLanguage: "en",
-  timezone: "UTC",
+  timezone: "Africa/Blantyre",
   enableMaintenanceMode: false,
   allowNewRegistrations: true,
 };
@@ -68,7 +68,7 @@ export default function SystemPreferencesPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#0f3f78]">System Preferences</p>
+              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-navy">System Preferences</p>
               <h1 className="text-3xl font-black text-slate-900">Configure core system defaults</h1>
               <p className="mt-2 text-sm text-slate-500">Control language, timezone, registration, and maintenance mode options.</p>
             </div>
@@ -81,7 +81,7 @@ export default function SystemPreferencesPage() {
           </div>
         </div>
 
-        {message && <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">{message}</div>}
+        {message && <div className="rounded-2xl border border-green-200 bg-green-50 p-4 text-sm text-green-900">{message}</div>}
         {error && <div className="rounded-2xl border border-danger/20 bg-danger/10 p-4 text-sm text-danger">{error}</div>}
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -98,7 +98,7 @@ export default function SystemPreferencesPage() {
             <label className="grid gap-2 text-sm text-slate-700">
               <span className="font-semibold">Timezone</span>
               <input
-                value={String(systemPreferences.timezone ?? "UTC")}
+                value={String(systemPreferences.timezone ?? "Africa/Blantyre")}
                 onChange={(e) => updateField("timezone", e.target.value)}
                 className="input-field w-full"
               />
@@ -133,7 +133,7 @@ export default function SystemPreferencesPage() {
             <button
               onClick={save}
               disabled={saving}
-              className="rounded-lg bg-[#0f3f78] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0a2d56] disabled:opacity-60"
+              className="rounded-lg bg-navy px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-navy-midnight disabled:opacity-60"
             >
               {saving ? "Saving…" : "Save system preferences"}
             </button>

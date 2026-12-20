@@ -483,7 +483,7 @@ export default function AdminAmbassadorProfilePage() {
                   <span className="mb-2 block font-semibold text-gray-700">Upload profile photo</span>
                   <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleImageSelection} className="block w-full text-sm" />
                 </label>
-                {profileImageBase64 && <p className="text-sm text-emerald-700">New photo selected and will be uploaded on save.</p>}
+                {profileImageBase64 && <p className="text-sm text-green-700">New photo selected and will be uploaded on save.</p>}
                 <input value={form.university} onChange={(event) => setForm((current) => ({ ...current, university: event.target.value }))} placeholder="University" className="input-field" />
                 <input value={form.faculty} onChange={(event) => setForm((current) => ({ ...current, faculty: event.target.value }))} placeholder="Faculty" className="input-field" />
                 <input value={form.program} onChange={(event) => setForm((current) => ({ ...current, program: event.target.value }))} placeholder="Programme" className="input-field" />
