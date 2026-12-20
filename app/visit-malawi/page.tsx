@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { formatMwk } from "@/lib/currency";
-import { approxUsd } from "@/lib/visitorBooking";
+import VisitorOfferCard from "../components/services/VisitorOfferCard";
 import { buildWhatsAppLink } from "@/lib/whatsappLink";
 import { getUsdExchangeRate, listVisitorTransfers, type VisitorTransferOffer } from "@/lib/visitorTransfers";
 import { isFeatureEnabled } from "@/lib/featureFlags";
@@ -28,51 +26,6 @@ async function loadOffers(): Promise<{ offers: VisitorTransferOffer[]; usdRate: 
   }
 }
 
-function OfferCard({ offer, usdRate }: { offer: VisitorTransferOffer; usdRate: number | null }) {
-  const photo = offer.vehicle?.photos[0];
-  const usd = approxUsd(offer.price, usdRate);
-  return (
-    <article className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      {photo ? (
-        // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from a private bucket
-        <img src={photo} alt={offer.vehicle?.name ?? "Vehicle"} className="h-40 w-full object-cover" />
-      ) : (
-        <div className="grid h-40 place-items-center bg-navy px-4 text-center text-sm font-black text-white">
-          {offer.from}
-          <span className="mx-1 text-orange-300">→</span>
-          {offer.to}
-        </div>
-      )}
-      <div className="flex flex-1 flex-col p-4">
-        <h3 className="font-bold text-slate-900">
-          {offer.from} <span className="text-navy">→</span> {offer.to}
-        </h3>
-        <p className="mt-1 text-sm text-slate-600">
-          {[
-            offer.operator.name,
-            offer.vehicle?.name,
-            offer.maxPassengers ? `up to ${offer.maxPassengers} people` : "",
-            offer.maxBags !== null && offer.maxBags !== undefined ? `${offer.maxBags} bags` : "",
-            offer.travelMinutes ? `about ${offer.travelMinutes >= 90 ? `${Math.round(offer.travelMinutes / 30) / 2} h` : `${offer.travelMinutes} min`}` : "",
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-        {offer.description && <p className="mt-2 text-sm text-slate-500">{offer.description}</p>}
-        <div className="mt-auto flex items-end justify-between gap-3 pt-4">
-          <div>
-            <p className="text-lg font-black text-slate-900">{formatMwk(offer.price)}</p>
-            <p className="text-xs text-slate-500">{usd ? `${usd} · ` : ""}whole vehicle</p>
-          </div>
-          <Link href={`/visit-malawi/book/${offer.id}`} className="rounded-xl bg-navy px-4 py-2 text-sm font-semibold text-white transition hover:bg-navy-midnight">
-            Book
-          </Link>
-        </div>
-      </div>
-    </article>
-  );
-}
-
 function Section({ id, title, intro, offers, usdRate }: { id: string; title: string; intro: string; offers: VisitorTransferOffer[]; usdRate: number | null }) {
   if (!offers.length) return null;
   return (
@@ -81,7 +34,7 @@ function Section({ id, title, intro, offers, usdRate }: { id: string; title: str
       <p className="mt-1 text-slate-600">{intro}</p>
       <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {offers.map((offer) => (
-          <OfferCard key={offer.id} offer={offer} usdRate={usdRate} />
+          <VisitorOfferCard key={offer.id} offer={offer} usdRate={usdRate} />
         ))}
       </div>
     </section>

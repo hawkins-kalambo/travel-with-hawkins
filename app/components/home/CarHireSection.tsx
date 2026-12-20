@@ -6,15 +6,8 @@ import { buildWhatsAppLink } from "@/lib/whatsappLink";
 
 const carHireEnquiryUrl = buildWhatsAppLink("Hello Travel With Hawkins, I would like to hire a car");
 
-export type CarHireListing = {
-  id: string;
-  dailyRate: number;
-  driverIncluded: boolean;
-  operatorId: string;
-  operatorDisplayName: string;
-  vehicleLabel: string;
-  capacity: number | null;
-};
+export type { CarHireListing } from "@/lib/serviceListings";
+import type { CarHireListing } from "@/lib/serviceListings";
 
 type CarHireSectionProps = {
   onBookListing: (listing: CarHireListing) => void;

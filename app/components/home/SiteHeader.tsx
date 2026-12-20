@@ -18,9 +18,9 @@ type NavLink = {
 
 const SERVICE_LINKS: NavLink[] = [
   { label: "Bus tickets", href: "/trips", match: ["/trips", "/book", "/routes"] },
-  { label: "Car hire", href: "/#car-hire", match: [] },
-  { label: "Airport & taxi", href: "/visit-malawi#airport", match: ["/visit-malawi"] },
-  { label: "Tours", href: "/visit-malawi#tours", match: [] },
+  { label: "Car hire", href: "/car-hire", match: ["/car-hire"] },
+  { label: "Airport & taxi", href: "/airport-taxi", match: ["/airport-taxi", "/visit-malawi"] },
+  { label: "Tours", href: "/tours", match: ["/tours"] },
 ];
 
 const focusRing = "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/30";

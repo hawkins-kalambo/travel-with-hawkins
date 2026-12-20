@@ -11,9 +11,10 @@ const CONTACT_PHONES = [
 
 const BOOK_LINKS: Array<[string, string]> = [
   ["Bus tickets", "/trips"],
-  ["Car hire", "/#car-hire"],
-  ["Airport & taxi", "/visit-malawi#airport"],
-  ["Tours", "/visit-malawi#tours"],
+  ["Car hire", "/car-hire"],
+  ["Airport & taxi", "/airport-taxi"],
+  ["Tours", "/tours"],
+  ["Visiting Malawi", "/visit-malawi"],
   ["All routes", "/routes"],
 ];
 

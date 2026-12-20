@@ -7,6 +7,9 @@
 // a new public page has to be added on purpose.
 export const PUBLIC_PREFIXES = [
   "/trips",
+  "/car-hire",
+  "/airport-taxi",
+  "/tours",
   "/book",
   "/routes",
   "/visit-malawi",

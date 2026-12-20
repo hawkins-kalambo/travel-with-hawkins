@@ -4,11 +4,12 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import Link from "next/link";
 import { formatMwk } from "@/lib/currency";
 import { buildWhatsAppLink } from "@/lib/whatsappLink";
-import { MALAWI_TOWNS } from "@/lib/tripSearchData";
 import type { VisitorTransferOffer } from "@/lib/visitorTransfers";
+import { isCityTaxi } from "@/lib/serviceKinds";
 import { IconBus, IconCar, IconChevronRight, IconCompass, IconPlane, IconWhatsApp } from "../Icon";
 import type { CarHireListing } from "./CarHireSection";
 import type { TaxiFare } from "./TaxiSection";
+import CarRequestForm from "../services/CarRequestForm";
 
 export type ServiceTab = "bus" | "car" | "airport" | "tours";
 type TabId = ServiceTab;
@@ -145,7 +146,7 @@ function useListings(enabled: boolean): Listings {
     ]).then(([cars, taxi, transfers]) => {
       setData({
         cars,
-        taxi,
+        taxi: taxi.filter(isCityTaxi),
         airport: transfers.filter((offer) => offer.tripKind === "airport_pickup" || offer.tripKind === "airport_dropoff"),
         tours: transfers.filter((offer) => offer.tripKind === "destination_trip"),
       });
@@ -206,10 +207,6 @@ function WhatsAppButton({ message, children }: { message: string; children: Reac
 }
 
 function CarPanel({ listings, onBook }: { listings: CarHireListing[] | null; onBook: (listing: CarHireListing) => void }) {
-  const [town, setTown] = useState("Lilongwe");
-  const [days, setDays] = useState(1);
-  const [driver, setDriver] = useState<"with" | "without">("with");
-
   if (!listings) return <Loading />;
 
   if (listings.length > 0) {
@@ -232,50 +229,15 @@ function CarPanel({ listings, onBook }: { listings: CarHireListing[] | null; onB
             />
           ))}
         </ul>
-        {listings.length > 3 && <MoreLink href="#car-hire">See all {listings.length} cars</MoreLink>}
+        <MoreLink href="/car-hire">{listings.length > 3 ? `See all ${listings.length} cars` : "More about car hire"}</MoreLink>
       </div>
     );
   }
 
-  const message = `Hello Travel With Hawkins, I would like to hire a car ${driver === "with" ? "with a driver" : "without a driver"} in ${town} for ${days} day${days === 1 ? "" : "s"}.`;
   return (
     <div>
       <p className="mb-3 text-sm text-slate-text">Tell us what you need and we&apos;ll find a car from a trusted partner.</p>
-      <div className="grid gap-3 sm:grid-cols-[1fr_0.6fr_1fr_auto] sm:items-end">
-        <label className="block text-xs font-bold text-navy">
-          <span className="mb-1.5 block">Pickup town</span>
-          <select className="template-input" value={town} onChange={(event) => setTown(event.target.value)}>
-            {MALAWI_TOWNS.map((name) => (
-              <option key={name} value={name}>{name}</option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-xs font-bold text-navy">
-          <span className="mb-1.5 block">Days</span>
-          <select className="template-input" value={days} onChange={(event) => setDays(Number(event.target.value))}>
-            {Array.from({ length: 14 }, (_, index) => index + 1).map((count) => (
-              <option key={count} value={count}>{count}</option>
-            ))}
-          </select>
-        </label>
-        <fieldset className="text-xs font-bold text-navy">
-          <legend className="mb-1.5">Driver</legend>
-          <div className="grid grid-cols-2 gap-2">
-            {(["with", "without"] as const).map((option) => (
-              <label
-                key={option}
-                className={`flex min-h-12 cursor-pointer items-center justify-center rounded-lg border px-2 text-sm font-semibold ${
-                  driver === option ? "border-navy bg-sky-50 text-navy" : "border-slate-300 text-slate-700"
-                }`}
-              >
-                <input type="radio" name="car-driver" className="sr-only" checked={driver === option} onChange={() => setDriver(option)} />
-                {option === "with" ? "With driver" : "Self-drive"}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <WhatsAppButton message={message}>Request a car</WhatsAppButton>
-      </div>
+      <CarRequestForm />
     </div>
   );
 }
@@ -325,7 +287,7 @@ function AirportPanel({ offers, fares, onBookTaxi }: { offers: VisitorTransferOf
           <WhatsAppButton message="Hello Travel With Hawkins, I need an airport pickup. My flight number is ">Request a pickup</WhatsAppButton>
         </div>
       )}
-      <MoreLink href="/visit-malawi#airport">Airport pickups and drop-offs</MoreLink>
+      <MoreLink href="/airport-taxi">Airport pickups and taxis</MoreLink>
     </div>
   );
 }
@@ -361,7 +323,7 @@ function ToursPanel({ offers }: { offers: VisitorTransferOffer[] | null }) {
           <WhatsAppButton message="Hello Travel With Hawkins, I would like to plan a trip to ">Plan a trip</WhatsAppButton>
         </div>
       )}
-      <MoreLink href="/visit-malawi#tours">All trips to tourist places</MoreLink>
+      <MoreLink href="/tours">All tours and trips</MoreLink>
     </div>
   );
 }

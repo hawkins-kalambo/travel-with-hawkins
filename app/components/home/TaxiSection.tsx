@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { formatMwk } from "@/lib/currency";
 import { IconArrowRight } from "../Icon";
+import { isCityTaxi } from "@/lib/serviceKinds";
 
 export type TaxiFare = {
   id: string;
@@ -11,6 +12,7 @@ export type TaxiFare = {
   fare: number;
   operatorId: string;
   operatorDisplayName: string;
+  tripKind?: string;
 };
 
 type TaxiSectionProps = {
@@ -26,7 +28,7 @@ export default function TaxiSection({ onBookFare }: TaxiSectionProps) {
       try {
         const res = await fetch("/api/taxi-fares", { cache: "no-store" });
         const data = await res.json();
-        if (data?.success) setFares(data.taxiFares);
+        if (data?.success) setFares((data.taxiFares as TaxiFare[]).filter(isCityTaxi));
       } catch {
         // No taxi fares yet is a normal state, not an error worth surfacing.
       } finally {
