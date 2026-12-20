@@ -12,6 +12,7 @@ const NAV_LINKS = [
   { href: "/admin/bookings", label: "Bookings" },
   { href: "/admin/students", label: "Students" },
   { href: "/admin/operators", label: "Operators" },
+  { href: "/admin/route-reviews", label: "Route reviews" },
   { href: "/admin/applications", label: "Applications" },
   { href: "/admin/ambassadors", label: "Ambassadors" },
   { href: "/admin/referral-bookings", label: "Referral bookings" },

@@ -75,5 +75,7 @@ test("approved routes are locked; drafts and sent-back routes can be edited", ()
   assert.equal(operatorCanEditRoute("draft"), true);
   assert.equal(operatorCanEditRoute("changes_requested"), true);
   assert.equal(operatorCanEditRoute("submitted"), true);
-  assert.equal(operatorCanEditRoute("approved"), false);
+  assert.equal(operatorCanEditRoute("approved", true), false);
+  // Approved but not on sale (e.g. set up by Travel with Hawkins before): editable, goes back to review.
+  assert.equal(operatorCanEditRoute("approved", false), true);
 });

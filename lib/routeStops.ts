@@ -113,7 +113,13 @@ export function expandWeeklyDates(startDate: string, days: number[], weeks: numb
 
 export type ReviewStatus = "draft" | "submitted" | "approved" | "changes_requested";
 
-/** Whether an operator may still change a route's towns, stops and fare directly. */
-export function operatorCanEditRoute(reviewStatus: string): boolean {
-  return reviewStatus === "draft" || reviewStatus === "changes_requested" || reviewStatus === "submitted";
+/**
+ * Whether an operator may still change a route's towns, stops and fare
+ * directly. A route on sale can only have its fare changed (through a
+ * review). An approved route that is not on sale, such as one set up before
+ * operators managed their own routes, can be edited and sent back for review.
+ */
+export function operatorCanEditRoute(reviewStatus: string, live = false): boolean {
+  if (reviewStatus === "draft" || reviewStatus === "changes_requested" || reviewStatus === "submitted") return true;
+  return reviewStatus === "approved" && !live;
 }

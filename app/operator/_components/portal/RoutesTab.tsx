@@ -3,12 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth";
 import { formatMwk } from "@/lib/currency";
-import { formatDuration } from "@/lib/routeStops";
+import { formatDuration, operatorCanEditRoute } from "@/lib/routeStops";
 import RouteEditor from "./RouteEditor";
 import type { OperatorRoute } from "./types";
 import { buttonPrimary, buttonSecondary, Card, inputClass, Notice, PageHeading, Pill, routeStatus } from "./ui";
 
-const EDITABLE = new Set(["draft", "changes_requested", "submitted"]);
 
 function FareChange({ route, onDone }: { route: OperatorRoute; onDone: (message: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -158,7 +157,7 @@ export default function RoutesTab({ canManage, onChanged }: { canManage: boolean
         <ul className="space-y-3">
           {routes.map((route) => {
             const status = routeStatus(route);
-            const editable = canManage && EDITABLE.has(route.reviewStatus);
+            const editable = canManage && operatorCanEditRoute(route.reviewStatus, route.live);
             return (
               <li key={route.id}>
                 <Card>
@@ -187,14 +186,14 @@ export default function RoutesTab({ canManage, onChanged }: { canManage: boolean
                     <p className="mt-3 text-sm text-slate-600"><span className="font-semibold">Note from Travel with Hawkins: </span>{route.reviewNote}</p>
                   )}
                   {route.reviewStatus === "approved" && !route.live && (
-                    <p className="mt-3 text-sm text-slate-600">Approved. Travel with Hawkins will put it on sale; message us if you&apos;re waiting.</p>
+                    <p className="mt-3 text-sm text-slate-600">Not on sale yet. {route.stops.length === 0 ? "Add where passengers board and send it for review; " : ""}Travel with Hawkins puts it on sale when it&apos;s approved.</p>
                   )}
 
                   {canManage && (
                     <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
                       {editable && (
                         <button type="button" onClick={() => { setMessage(""); setEditing(route); }} className={buttonSecondary}>
-                          {route.reviewStatus === "changes_requested" ? "Fix and resend" : "Edit"}
+                          {route.reviewStatus === "changes_requested" ? "Fix and resend" : route.reviewStatus === "approved" ? "Add stops or edit" : "Edit"}
                         </button>
                       )}
                       {route.reviewStatus === "draft" && (
@@ -202,7 +201,7 @@ export default function RoutesTab({ canManage, onChanged }: { canManage: boolean
                           {deleting === route.id ? "Deleting…" : "Delete draft"}
                         </button>
                       )}
-                      {route.reviewStatus === "approved" && <FareChange route={route} onDone={done} />}
+                      {route.reviewStatus === "approved" && route.live && <FareChange route={route} onDone={done} />}
                     </div>
                   )}
                 </Card>

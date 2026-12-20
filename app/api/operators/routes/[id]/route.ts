@@ -35,7 +35,7 @@ export async function PATCH(request: NextRequest, context: Context) {
   const now = new Date().toISOString();
 
   // A live route: only its fare can change, and only through a review.
-  if (!operatorCanEditRoute(existing.review_status)) {
+  if (!operatorCanEditRoute(existing.review_status, existing.status === "active")) {
     if (body.pendingFare === null) {
       const { error } = await supabaseAdmin.from("routes").update({ pending_fare: null }).eq("id", id);
       if (error) return jsonError("Unable to withdraw the fare change", 500);
@@ -54,7 +54,9 @@ export async function PATCH(request: NextRequest, context: Context) {
       .from("routes")
       .update({
         ...routeFields(parsed.route),
-        review_status: submit ? "submitted" : existing.review_status === "submitted" ? "submitted" : existing.review_status,
+        // An approved route that is not on sale goes back to draft when edited,
+        // so a change never skips review.
+        review_status: submit ? "submitted" : existing.review_status === "approved" ? "draft" : existing.review_status,
         submitted_at: submit ? now : existing.submitted_at,
       })
       .eq("id", id);

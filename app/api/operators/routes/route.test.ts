@@ -153,3 +153,31 @@ test("a draft can be deleted; a live route can't", async () => {
   await reviews.PATCH(req({ routeId: live.route.id, decision: "approve" }, "PATCH"));
   assert.equal((await routeById.DELETE(req(undefined, "DELETE"), { params: Promise.resolve({ id: live.route.id }) })).status, 409);
 });
+
+test("an older approved route that isn't on sale gets stops and goes back through review", async () => {
+  db.tables.routes.push({
+    id: "old-1", operator_id: "op-1", route_type: "general", direction: "general", status: "inactive", review_status: "approved",
+    origin_district: "Mzuzu City", destination_district: "Karonga", fare: 45000, pending_fare: null, arrival_minutes: null,
+    review_note: null, submitted_at: null, reviewed_at: null, created_at: "2026-11-01T00:00:00Z",
+  });
+  const params = { params: Promise.resolve({ id: "old-1" }) };
+  const body = { origin: "Mzuzu City", destination: "Karonga", fare: 45000, arrivalMinutes: 240, stops: [{ label: "Mzuzu depot" }, { label: "Rumphi", minutesAfterStart: 60 }] };
+
+  // Saving a draft takes it out of "approved", so a change never skips review.
+  assert.equal((await routeById.PATCH(req(body, "PATCH"), params)).status, 200);
+  assert.equal(db.tables.routes[0].review_status, "draft");
+  assert.equal(db.tables.route_stops.length, 2);
+
+  await routeById.PATCH(req({ ...body, submit: true }, "PATCH"), params);
+  assert.equal(db.tables.routes[0].review_status, "submitted");
+  assert.equal(db.tables.routes[0].status, "inactive");
+});
+
+test("a route on sale only takes a fare change", async () => {
+  const live = await (await routes.POST(req({ ...karonga, submit: true }))).json();
+  await reviews.PATCH(req({ routeId: live.route.id, decision: "approve" }, "PATCH"));
+  const params = { params: Promise.resolve({ id: live.route.id }) };
+  const res = await routeById.PATCH(req({ ...karonga, origin: "Chitipa" }, "PATCH"), params);
+  assert.equal(res.status, 400);
+  assert.equal(db.tables.routes[0].origin_district, "Karonga");
+});
