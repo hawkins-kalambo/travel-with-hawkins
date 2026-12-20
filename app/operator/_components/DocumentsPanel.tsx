@@ -148,15 +148,15 @@ export default function DocumentsPanel({ operatorId }: { operatorId: string }) {
   };
 
   return (
-    <div className="mt-6 rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-      <h2 className="text-lg font-bold text-slate-900">Documents</h2>
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+      <h2 className="text-base font-semibold text-slate-900">Documents</h2>
       <p className="mt-1 text-sm text-slate-600">Upload paperwork for your business, a vehicle, or a driver.</p>
 
       {error && <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-center">
         <select
-          className="input-field w-full sm:w-auto"
+          className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 w-full sm:w-auto"
           value={selectedSubjectIndex}
           onChange={(e) => setSelectedSubjectIndex(Number(e.target.value))}
         >
@@ -166,7 +166,7 @@ export default function DocumentsPanel({ operatorId }: { operatorId: string }) {
             </option>
           ))}
         </select>
-        <select className="input-field w-full sm:w-auto" value={documentType} onChange={(e) => setDocumentType(e.target.value)}>
+        <select className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 w-full sm:w-auto" value={documentType} onChange={(e) => setDocumentType(e.target.value)}>
           {DOCUMENT_TYPES.map((type) => (
             <option key={type.value} value={type.value}>
               {type.label}
@@ -177,13 +177,13 @@ export default function DocumentsPanel({ operatorId }: { operatorId: string }) {
           Expiry date (leave empty if it never expires)
           <input
             type="date"
-            className="input-field mt-1"
+            className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 mt-1"
             min={malawiToday()}
             value={expiresAt}
             onChange={(e) => setExpiresAt(e.target.value)}
           />
         </label>
-        <label className="btn-secondary w-full cursor-pointer text-center sm:w-auto">
+        <label className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-navy transition hover:border-navy/40 disabled:cursor-not-allowed disabled:opacity-60 w-full cursor-pointer text-center sm:w-auto">
           {uploading ? "Uploading…" : "Choose file"}
           <input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" className="hidden" onChange={handleFileChange} disabled={uploading} />
         </label>

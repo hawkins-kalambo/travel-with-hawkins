@@ -21,6 +21,10 @@ let carHireListingRow: RouteRow = null;
 // Set by the fare-per-seat test: lets a booking go all the way to being saved.
 let insertedBooking: Record<string, unknown> | null = null;
 let allowInsert = false;
+// Set by the boarding-stop tests: the chosen trip and the stop asked for.
+let departureRow: Record<string, unknown> | null = null;
+let stopRow: Record<string, unknown> | null = null;
+let rpcPickup: unknown = null;
 
 // settings is the only table read before the branch dispatch (see
 // app/api/bookings/route.ts's unconditional `.from("settings")...` call
@@ -64,6 +68,14 @@ function fromImpl(table: string): unknown {
     return builder;
   }
   if (table === "routes" && routesRow) return makeRoutesBuilder();
+  if (table === "route_departures" && departureRow) {
+    const builder = { select: () => builder, eq: () => builder, maybeSingle: async () => ({ data: departureRow, error: null }) };
+    return builder;
+  }
+  if (table === "route_stops") {
+    const builder = { select: () => builder, eq: () => builder, maybeSingle: async () => ({ data: stopRow, error: null }) };
+    return builder;
+  }
   if (table === "car_hire_listings" && carHireListingRow) {
     const builder = {
       select: () => builder,
@@ -79,7 +91,8 @@ mock.module("@/lib/supabaseAdmin", {
   exports: {
     supabaseAdmin: {
       from: (table: string) => fromImpl(table),
-      rpc: async (name: string) => {
+      rpc: async (name: string, args?: Record<string, unknown>) => {
+        if (name === "create_capacity_checked_booking") rpcPickup = args?.p_pickup;
         // A dedupe outage fails open (see the route), which is all the
         // fare-per-seat test needs to reach the insert.
         if (allowInsert && name === "claim_booking_dedupe") return { data: null, error: { message: "not in this test" } };
@@ -117,6 +130,41 @@ test.beforeEach(() => {
   carHireListingRow = null;
   insertedBooking = null;
   allowInsert = false;
+  departureRow = null;
+  stopRow = null;
+  rpcPickup = null;
+});
+
+function generalRoute() {
+  return {
+    id: "route-1", fare: 35000, status: "active", operator_id: "op-1", university_id: null, route_type: "general",
+    destination_district: "Mzuzu City", pickup_point_id: null, district_pickup_point_id: null, origin_district: "Karonga",
+    direction: null, commission_amount: 0, commission_type: "fixed", operator: { status: "active" }, university: null,
+    pickupPoint: null, districtPickupPoint: null,
+  };
+}
+
+test("POST saves the boarding stop and builds the pickup time from the trip", async () => {
+  flagState.public_intercity_enabled = true;
+  allowInsert = true;
+  routesRow = generalRoute();
+  departureRow = { id: "11111111-1111-1111-1111-111111111111", route_id: "route-1", travel_date: "2027-01-15", departure_time: "05:00:00", status: "published" };
+  stopRow = { id: "stop-2", route_id: "route-1", label: "Uliwa", minutes_after_start: 40 };
+  const res = await POST(makeRequest({ ...baseBody, travelDate: "2027-01-15", routeId: "route-1", departureId: departureRow.id, boardingStopId: "stop-2", pickup: "anything the browser says" }));
+  assert.ok(insertedBooking, `booking was not saved (status ${res.status}: ${JSON.stringify(await res.clone().json())})`);
+  assert.equal(insertedBooking.boarding_stop_id, "stop-2");
+  assert.equal(rpcPickup, "Uliwa, 05:40");
+});
+
+test("POST refuses a boarding stop from another route", async () => {
+  flagState.public_intercity_enabled = true;
+  allowInsert = true;
+  routesRow = generalRoute();
+  departureRow = { id: "11111111-1111-1111-1111-111111111111", route_id: "route-1", travel_date: "2027-01-15", departure_time: "05:00:00", status: "published" };
+  stopRow = { id: "stop-x", route_id: "some-other-route", label: "Elsewhere", minutes_after_start: 10 };
+  const res = await POST(makeRequest({ ...baseBody, travelDate: "2027-01-15", routeId: "route-1", departureId: departureRow.id, boardingStopId: "stop-x" }));
+  assert.equal(res.status, 400);
+  assert.equal(insertedBooking, null);
 });
 
 test("POST stores the per-seat fare, and payment charges it for every seat", async () => {

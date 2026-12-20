@@ -141,3 +141,32 @@ export async function notifyAdminOfDocumentExpiry(
     logError("Failed to send admin document-expiry summary", { error: error instanceof Error ? error.message : String(error) });
   }
 }
+
+// A route the operator sent for review was approved, or sent back with the
+// admin's note. Best-effort, like the others.
+export async function notifyOperatorOfRouteReview(
+  operatorId: string,
+  review: { routeLabel: string; approved: boolean; kind: "route" | "fare"; note?: string | null }
+): Promise<void> {
+  const operator = await loadOperatorContact(operatorId);
+  if (!operator?.contact_email) return;
+  const what = review.kind === "fare" ? "fare change" : "route";
+  const outcome = review.approved ? "approved" : "needs a change";
+  try {
+    await sendEmail({
+      to: operator.contact_email,
+      subject: `Your ${what} ${review.routeLabel} ${outcome}`,
+      html: `
+        <div style="font-family: Arial; padding: 20px;">
+          <h2 style="color:#0D2655;">${review.approved ? "Approved" : "A change is needed"}</h2>
+          <p>Hello <b>${escapeHtml(operator.display_name)}</b>,</p>
+          <p>Your ${what} <b>${escapeHtml(review.routeLabel)}</b> ${outcome}.</p>
+          ${review.note ? `<p><b>Note from Travel with Hawkins:</b> ${escapeHtml(review.note)}</p>` : ""}
+          <p>${review.approved && review.kind === "route" ? "You can now add trips to it in your operator portal under Timetable." : "Open your operator portal to see it."}</p>
+        </div>
+      `,
+    });
+  } catch (error) {
+    logError("Failed to send route review notification", { operatorId, error: error instanceof Error ? error.message : String(error) });
+  }
+}

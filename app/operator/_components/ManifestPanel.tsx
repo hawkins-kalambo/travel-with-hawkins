@@ -20,6 +20,7 @@ type Booking = {
   departureId?: string;
   status?: string;
   paymentStatus?: string;
+  pickup?: string;
 };
 
 type DepartureGroup = {
@@ -32,6 +33,7 @@ type DepartureGroup = {
 type Manifest = {
   departure: { capacity: number; travelDate: string; departureTime: string | null; destination: string; direction: string | null };
   passengers: Booking[];
+  stops?: { id: string; label: string; time: string | null; seats: number }[];
   seatsFilled: number;
 };
 
@@ -221,13 +223,13 @@ export default function ManifestPanel({
   };
 
   return (
-    <div className="mt-6 rounded-[28px] border border-slate-200 bg-white p-6 sm:p-8">
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
       <style>{`
         @media print {
           .no-print { display: none !important; }
         }
       `}</style>
-      <h2 className="text-lg font-bold text-slate-900">Manifests</h2>
+      <h2 className="text-base font-semibold text-slate-900">Manifests</h2>
       <p className="mt-1 text-sm text-slate-500">Boarding-day passenger lists for your scheduled intercity departures.</p>
 
       {error && <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
@@ -244,7 +246,7 @@ export default function ManifestPanel({
                   {group.travelDate} &middot; {group.passengerCount} passenger{group.passengerCount === 1 ? "" : "s"}
                 </p>
               </div>
-              <button onClick={() => void viewManifest(group.departureId)} className="btn-secondary px-3 py-1.5 text-xs">
+              <button onClick={() => void viewManifest(group.departureId)} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-navy transition hover:border-navy/40 disabled:cursor-not-allowed disabled:opacity-60 px-3 py-1.5 text-xs">
                 View manifest
               </button>
             </div>
@@ -272,7 +274,7 @@ export default function ManifestPanel({
                     key={status}
                     onClick={() => void updateJourneyStatus(status)}
                     disabled={statusUpdating !== null}
-                    className="btn-primary px-3 py-1.5 text-xs disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl bg-navy px-4 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60 px-3 py-1.5 text-xs disabled:opacity-50"
                   >
                     {statusUpdating === status ? "Saving…" : `Mark ${status}`}
                   </button>
@@ -286,10 +288,10 @@ export default function ManifestPanel({
                   {statusUpdating === "cancel:departure" ? "Cancelling…" : "Cancel departure"}
                 </button>
               )}
-              <button onClick={() => window.print()} className="btn-secondary px-3 py-1.5 text-xs">
+              <button onClick={() => window.print()} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-navy transition hover:border-navy/40 disabled:cursor-not-allowed disabled:opacity-60 px-3 py-1.5 text-xs">
                 Print
               </button>
-              <button onClick={exportCsv} className="btn-secondary px-3 py-1.5 text-xs">
+              <button onClick={exportCsv} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-navy transition hover:border-navy/40 disabled:cursor-not-allowed disabled:opacity-60 px-3 py-1.5 text-xs">
                 Export CSV
               </button>
             </div>
@@ -297,6 +299,17 @@ export default function ManifestPanel({
 
           {statusMessage && (
             <p className="no-print mt-4 rounded-xl bg-green-50 px-4 py-3 text-sm text-green-700">{statusMessage}</p>
+          )}
+
+          {manifest.stops && manifest.stops.length > 1 && (
+            <ul className="mt-4 flex flex-wrap gap-2" aria-label="Seats by boarding stop">
+              {manifest.stops.map((stop) => (
+                <li key={stop.id} className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700">
+                  {stop.label}
+                  {stop.time ? ` · ${stop.time}` : ""} · {stop.seats} {stop.seats === 1 ? "seat" : "seats"}
+                </li>
+              ))}
+            </ul>
           )}
 
           {manifest.passengers.length === 0 ? (
@@ -307,6 +320,7 @@ export default function ManifestPanel({
                 <thead>
                   <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-400">
                     <th className="pb-2 pr-4">Passenger</th>
+                    <th className="pb-2 pr-4">Boards at</th>
                     <th className="pb-2 pr-4">Phone</th>
                     <th className="pb-2 pr-4">Seats</th>
                     <th className="pb-2 pr-4">Status</th>
@@ -318,6 +332,7 @@ export default function ManifestPanel({
                   {manifest.passengers.map((passenger) => (
                     <tr key={passenger.bookingId} className="border-b border-slate-100">
                       <td className="py-3 pr-4 font-semibold text-slate-900">{passenger.name}</td>
+                      <td className="py-3 pr-4 text-slate-700">{passenger.pickup || "—"}</td>
                       <td className="py-3 pr-4 text-slate-700">{passenger.phone}</td>
                       <td className="py-3 pr-4 text-slate-700">{passenger.seats}</td>
                       <td className="py-3 pr-4 capitalize text-slate-700">{passenger.status}</td>

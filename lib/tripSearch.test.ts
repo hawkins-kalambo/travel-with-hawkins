@@ -27,6 +27,8 @@ function bus(id: string, time: string, fare: number, seatsLeft: number): BusOpti
     available: seatsLeft > 0,
     operator: { name: "Op", logoUrl: null },
     vehicle: null,
+    stops: [],
+    arrivalTime: null,
   };
 }
 

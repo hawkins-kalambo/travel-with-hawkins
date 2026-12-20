@@ -137,15 +137,15 @@ export default function CarHirePanel() {
   if (!loaded) return null;
 
   return (
-    <div className="mt-6 rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-      <h2 className="text-lg font-bold text-slate-900">Car hire</h2>
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+      <h2 className="text-base font-semibold text-slate-900">Car hire</h2>
 
       {error && <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
       {!approval && (
         <div className="mt-3">
           <p className="text-sm text-slate-600">You haven&apos;t applied to offer car hire yet.</p>
-          <button onClick={requestCarHireService} className="btn-primary mt-3">
+          <button onClick={requestCarHireService} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-navy px-4 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60 mt-3">
             Request car hire service
           </button>
         </div>
@@ -169,7 +169,7 @@ export default function CarHirePanel() {
 
           <form onSubmit={addListing} className="mt-3 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-end">
             <select
-              className="input-field w-full sm:w-auto"
+              className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 w-full sm:w-auto"
               required
               value={listingForm.vehicleId}
               onChange={(e) => setListingForm({ ...listingForm, vehicleId: e.target.value })}
@@ -182,7 +182,7 @@ export default function CarHirePanel() {
               ))}
             </select>
             <input
-              className="input-field w-full sm:w-32"
+              className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 w-full sm:w-32"
               placeholder="Daily rate (MWK)"
               type="number"
               min={1}
@@ -198,7 +198,7 @@ export default function CarHirePanel() {
               />
               Driver included
             </label>
-            <button type="submit" className="btn-primary w-full sm:w-auto" disabled={eligibleVehicles.length === 0}>
+            <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-navy px-4 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60 w-full sm:w-auto" disabled={eligibleVehicles.length === 0}>
               Add listing
             </button>
           </form>
@@ -222,10 +222,10 @@ export default function CarHirePanel() {
                   <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${listing.status === "active" ? "bg-green-50 text-green-800" : "bg-gray-100 text-gray-700"}`}>
                     {listing.status}
                   </span>
-                  <button onClick={() => toggleListingStatus(listing)} className="btn-secondary px-3 py-1 text-xs">
+                  <button onClick={() => toggleListingStatus(listing)} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-navy transition hover:border-navy/40 disabled:cursor-not-allowed disabled:opacity-60 px-3 py-1 text-xs">
                     {listing.status === "active" ? "Deactivate" : "Activate"}
                   </button>
-                  <button onClick={() => removeListing(listing.id)} className="btn-secondary px-3 py-1 text-xs">
+                  <button onClick={() => removeListing(listing.id)} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-navy transition hover:border-navy/40 disabled:cursor-not-allowed disabled:opacity-60 px-3 py-1 text-xs">
                     Remove
                   </button>
                 </div>

@@ -61,8 +61,8 @@ export default function BookingsPanel() {
   }, []);
 
   return (
-    <div className="mt-6 rounded-[28px] border border-slate-200 bg-white p-6 sm:p-8">
-      <h2 className="text-lg font-bold text-slate-900">Bookings</h2>
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+      <h2 className="text-base font-semibold text-slate-900">Bookings</h2>
       <p className="mt-1 text-sm text-slate-500">Customers who have booked against your routes, taxi fares, or car-hire listings.</p>
 
       {error && <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}

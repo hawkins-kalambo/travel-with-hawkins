@@ -120,11 +120,11 @@ export default function VehicleMediaEditor({ vehicle, onChanged }: { vehicle: Ve
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <label className="text-xs text-slate-500">
           Bus name / type (shown to travellers)
-          <input className="input-field mt-1" maxLength={60} placeholder="e.g. Coaster 30-seater" value={name} onChange={(e) => setName(e.target.value)} />
+          <input className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 mt-1" maxLength={60} placeholder="e.g. Coaster 30-seater" value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <label className="text-xs text-slate-500">
           Seats
-          <input className="input-field mt-1" type="number" min={1} value={seats} onChange={(e) => setSeats(e.target.value)} />
+          <input className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 mt-1" type="number" min={1} value={seats} onChange={(e) => setSeats(e.target.value)} />
         </label>
       </div>
 
@@ -148,7 +148,7 @@ export default function VehicleMediaEditor({ vehicle, onChanged }: { vehicle: Ve
         })}
       </div>
 
-      <button onClick={() => void saveDetails()} disabled={busy} className="btn-secondary mt-3 px-3 py-1.5 text-xs disabled:opacity-50">
+      <button onClick={() => void saveDetails()} disabled={busy} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-navy transition hover:border-navy/40 disabled:cursor-not-allowed disabled:opacity-60 mt-3 px-3 py-1.5 text-xs disabled:opacity-50">
         Save details
       </button>
 

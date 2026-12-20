@@ -104,9 +104,9 @@ export default function VisitorBookingsPanel({ canManage }: { canManage: boolean
   const waiting = bookings.filter((booking) => booking.partnerStatus === "pending" && !booking.refunded).length;
 
   return (
-    <div className="mt-6 rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-bold text-slate-900">Visitor transfers</h2>
+        <h2 className="text-base font-semibold text-slate-900">Visitor transfers</h2>
         {waiting > 0 && <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">{waiting} waiting for you</span>}
       </div>
       <p className="mt-1 text-sm text-slate-600">
@@ -161,7 +161,7 @@ export default function VisitorBookingsPanel({ canManage }: { canManage: boolean
                   <label className="text-xs font-semibold text-slate-600">
                     Driver
                     <select
-                      className="input-field mt-1"
+                      className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 mt-1"
                       value={current.driverId}
                       onChange={(e) => setChoice({ ...choice, [booking.bookingId]: { ...current, driverId: e.target.value } })}
                     >
@@ -176,7 +176,7 @@ export default function VisitorBookingsPanel({ canManage }: { canManage: boolean
                   <label className="text-xs font-semibold text-slate-600">
                     Vehicle
                     <select
-                      className="input-field mt-1"
+                      className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15 mt-1"
                       value={current.vehicleId}
                       onChange={(e) => setChoice({ ...choice, [booking.bookingId]: { ...current, vehicleId: e.target.value } })}
                     >
@@ -191,11 +191,11 @@ export default function VisitorBookingsPanel({ canManage }: { canManage: boolean
                   <button
                     onClick={() => respond(booking, { action: "accept", ...current })}
                     disabled={busy === booking.bookingId || !current.driverId || !current.vehicleId}
-                    className="btn-primary px-4 py-2 text-sm disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl bg-navy px-4 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60 px-4 py-2 text-sm disabled:opacity-50"
                   >
                     {booking.partnerStatus === "accepted" ? "Update driver" : "Accept"}
                   </button>
-                  <button onClick={() => decline(booking)} disabled={busy === booking.bookingId} className="btn-secondary px-4 py-2 text-sm">
+                  <button onClick={() => decline(booking)} disabled={busy === booking.bookingId} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-navy transition hover:border-navy/40 disabled:cursor-not-allowed disabled:opacity-60 px-4 py-2 text-sm">
                     Decline
                   </button>
                 </div>

@@ -14,6 +14,9 @@ export type BusOption = {
   available: boolean;
   operator: { name: string; logoUrl: string | null };
   vehicle: { name: string; features: string[]; photos: string[] } | null;
+  /** Boarding stops with their times on this trip; empty on older routes (board at the starting town). */
+  stops: { id: string; label: string; time: string }[];
+  arrivalTime: string | null;
 };
 
 export type BusSort = "earliest" | "cheapest";
@@ -67,6 +70,16 @@ export function parseBusesResponse(data: unknown): BusOption[] {
             photos: Array.isArray(vehicle.photos) ? vehicle.photos.map(String) : [],
           }
         : null,
+      stops: Array.isArray(row.stops)
+        ? row.stops.flatMap((rawStop) => {
+            const stop = (rawStop ?? {}) as Record<string, unknown>;
+            const id = String(stop.id ?? "");
+            const label = typeof stop.label === "string" ? stop.label.trim() : "";
+            const time = String(stop.time ?? "");
+            return id && label && /^\d{2}:\d{2}$/.test(time) ? [{ id, label, time }] : [];
+          })
+        : [],
+      arrivalTime: typeof row.arrivalTime === "string" && /^\d{2}:\d{2}$/.test(row.arrivalTime) ? row.arrivalTime : null,
     }];
   });
 }
@@ -165,6 +178,8 @@ export type BookingPayloadInput = {
   routeId?: string;
   departureId?: string;
   referralCode?: string;
+  /** The stop the passenger boards at, when the chosen bus lists stops. */
+  boardingStop?: { id: string; label: string; time: string } | null;
 };
 
 /**
@@ -188,13 +203,16 @@ export function buildBookingPayload(input: BookingPayloadInput): Record<string, 
     travelDate: input.travelDate,
     referralCode: input.referralCode?.trim() || undefined,
     destination,
-    pickup: isCampus && trip.direction === "from_university" ? trip.university : isCampus ? trip.homeDistrict : trip.origin,
+    pickup: input.boardingStop
+      ? `${input.boardingStop.label}, ${input.boardingStop.time}`
+      : isCampus && trip.direction === "from_university" ? trip.university : isCampus ? trip.homeDistrict : trip.origin,
     location: isCampus ? (trip.direction === "from_university" ? "University" : "Home district") : "Pickup point",
     bookingType: "custom",
     routeId: input.routeId || undefined,
     departureId: input.routeId && input.departureId ? input.departureId : undefined,
     universityId: isCampus ? trip.universityId : undefined,
     journeyDirection: isCampus ? trip.direction : undefined,
+    ...(input.boardingStop && input.routeId && input.departureId ? { boardingStopId: input.boardingStop.id } : {}),
     homeDistrict: isCampus ? trip.homeDistrict : trip.origin,
   };
 }
