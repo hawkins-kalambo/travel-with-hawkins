@@ -7,6 +7,8 @@ import { getClientIp } from "@/lib/clientIp";
 import { countReservedSeats, seatsLeft } from "@/lib/seatAvailability";
 import { isDepartureInPast } from "@/lib/departureSchedule";
 import { signOperatorImages } from "@/lib/operatorMedia";
+import { loadStops } from "@/lib/operatorRoutes";
+import { addMinutesToTime } from "@/lib/routeStops";
 import { featureLabel } from "@/lib/vehicleFeatures";
 
 // Bus choice part 3: the scheduled buses a traveller can pick for their
@@ -23,6 +25,7 @@ type RouteRow = {
   id: string;
   fare: number | null;
   status: string;
+  arrival_minutes: number | null;
   operator?: { id?: string; display_name?: string | null; status?: string | null; logo_path?: string | null } | null;
 };
 
@@ -41,7 +44,7 @@ export async function GET(request: NextRequest) {
 
   const { data: routeRows, error: routeError } = await supabaseAdmin
     .from("routes")
-    .select("id, fare, status, operator:operators(id, display_name, status, logo_path)")
+    .select("id, fare, status, arrival_minutes, operator:operators(id, display_name, status, logo_path)")
     .in("id", routeIds);
   if (routeError) return jsonError("Unable to load buses right now", 500);
 
@@ -73,6 +76,9 @@ export async function GET(request: NextRequest) {
   if (linksRes.error || bookingsRes.error) return jsonError("Unable to load buses right now", 500);
 
   const vehicleByDeparture = new Map((linksRes.data ?? []).map((link) => [String(link.departure_id), String(link.vehicle_id)]));
+  // Boarding stops the operator set for each route (none on older routes:
+  // the bus then boards at the route's starting town).
+  const stopRows = await loadStops(routes.map((route) => route.id));
   const vehicleIds = Array.from(new Set(vehicleByDeparture.values()));
 
   const [vehiclesRes, photosRes] = vehicleIds.length
@@ -115,10 +121,16 @@ export async function GET(request: NextRequest) {
       const left = seatsLeft(capacity, held);
       const logoPath = route.operator?.logo_path;
 
+      const departureTime = String(row.departure_time).slice(0, 5);
       return {
         departureId: row.id,
         routeId: route.id,
-        departureTime: String(row.departure_time).slice(0, 5),
+        departureTime,
+        stops: stopRows
+          .filter((stop) => stop.route_id === route.id)
+          .sort((a, b) => a.position - b.position)
+          .map((stop) => ({ id: stop.id, label: stop.label, time: addMinutesToTime(departureTime, stop.minutes_after_start) })),
+        arrivalTime: route.arrival_minutes ? addMinutesToTime(departureTime, route.arrival_minutes) : null,
         fare: route.fare,
         capacity,
         seatsLeft: left,

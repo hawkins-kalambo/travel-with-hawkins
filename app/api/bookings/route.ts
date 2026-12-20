@@ -11,6 +11,7 @@ import { buildJourneyName, getJourneyEndpoints, getJourneyPickupLabel, isJourney
 import { resolveActiveUniversity } from "@/lib/universityResolver";
 import { resolveDefaultOperatorId } from "@/lib/defaultOperator";
 import { isChosenDepartureBookable } from "@/lib/departureSchedule";
+import { addMinutesToTime } from "@/lib/routeStops";
 import { jsonError } from "@/lib/apiResponse";
 import { isFeatureEnabled } from "@/lib/featureFlags";
 import {
@@ -226,6 +227,7 @@ export async function POST(req: Request) {
     // as the "does capacity enforcement apply" flag further down: never set
     // for taxi/car-hire/legacy-university/freeform bookings.
     let resolvedRouteId: string | undefined;
+    let resolvedBoardingStopId: string | undefined;
     let resolvedOperatorId: string | undefined;
     let resolvedServiceType: "intercity" | "taxi" | "car_hire" = "intercity";
     let resolvedRentalEndDate: string | undefined;
@@ -713,6 +715,25 @@ export async function POST(req: Request) {
           return jsonError("That bus is no longer available. Please choose another bus or date.", 400);
         }
         departure = { outcome: "ready", departure_id: String(chosen.id) };
+
+        // The stop the traveller boards at, when the operator listed stops.
+        // It must belong to this route; the pickup text is rebuilt here from
+        // the stop and the trip's time rather than trusted from the browser.
+        const requestedStopId = getNonEmptyString(payload.boardingStopId);
+        if (requestedStopId) {
+          const { data: stop } = await supabase
+            .from("route_stops")
+            .select("id, route_id, label, minutes_after_start")
+            .eq("id", requestedStopId)
+            .maybeSingle();
+          if (!stop || stop.route_id !== resolvedRouteId) {
+            await releaseDedupeClaim();
+            return jsonError("That stop isn't on this bus's route. Please choose your stop again.", 400);
+          }
+          resolvedBoardingStopId = String(stop.id);
+          const time = chosen.departure_time ? addMinutesToTime(String(chosen.departure_time), Number(stop.minutes_after_start) || 0) : "";
+          pickup = time ? `${stop.label}, ${time}` : String(stop.label);
+        }
       } else {
         const defaultCapacity = getPositiveNumber((settingsData as Record<string, unknown> | null)?.max_seats);
 
@@ -782,6 +803,7 @@ export async function POST(req: Request) {
           .update({
             operator_id: resolvedOperatorId,
             service_type: resolvedServiceType,
+            boarding_stop_id: resolvedBoardingStopId,
             district_pickup_point_id: resolvedDistrictPickupPointId,
             university_pickup_point_id: resolvedUniversityPickupPointId,
             journey_direction: journeyDirection,

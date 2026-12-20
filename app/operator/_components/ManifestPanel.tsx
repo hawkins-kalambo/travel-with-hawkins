@@ -20,6 +20,7 @@ type Booking = {
   departureId?: string;
   status?: string;
   paymentStatus?: string;
+  pickup?: string;
 };
 
 type DepartureGroup = {
@@ -32,6 +33,7 @@ type DepartureGroup = {
 type Manifest = {
   departure: { capacity: number; travelDate: string; departureTime: string | null; destination: string; direction: string | null };
   passengers: Booking[];
+  stops?: { id: string; label: string; time: string | null; seats: number }[];
   seatsFilled: number;
 };
 
@@ -299,6 +301,17 @@ export default function ManifestPanel({
             <p className="no-print mt-4 rounded-xl bg-green-50 px-4 py-3 text-sm text-green-700">{statusMessage}</p>
           )}
 
+          {manifest.stops && manifest.stops.length > 1 && (
+            <ul className="mt-4 flex flex-wrap gap-2" aria-label="Seats by boarding stop">
+              {manifest.stops.map((stop) => (
+                <li key={stop.id} className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700">
+                  {stop.label}
+                  {stop.time ? ` · ${stop.time}` : ""} · {stop.seats} {stop.seats === 1 ? "seat" : "seats"}
+                </li>
+              ))}
+            </ul>
+          )}
+
           {manifest.passengers.length === 0 ? (
             <p className="mt-4 text-sm text-slate-500">No passengers booked yet.</p>
           ) : (
@@ -307,6 +320,7 @@ export default function ManifestPanel({
                 <thead>
                   <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-400">
                     <th className="pb-2 pr-4">Passenger</th>
+                    <th className="pb-2 pr-4">Boards at</th>
                     <th className="pb-2 pr-4">Phone</th>
                     <th className="pb-2 pr-4">Seats</th>
                     <th className="pb-2 pr-4">Status</th>
@@ -318,6 +332,7 @@ export default function ManifestPanel({
                   {manifest.passengers.map((passenger) => (
                     <tr key={passenger.bookingId} className="border-b border-slate-100">
                       <td className="py-3 pr-4 font-semibold text-slate-900">{passenger.name}</td>
+                      <td className="py-3 pr-4 text-slate-700">{passenger.pickup || "—"}</td>
                       <td className="py-3 pr-4 text-slate-700">{passenger.phone}</td>
                       <td className="py-3 pr-4 text-slate-700">{passenger.seats}</td>
                       <td className="py-3 pr-4 capitalize text-slate-700">{passenger.status}</td>

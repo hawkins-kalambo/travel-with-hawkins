@@ -35,7 +35,12 @@ function makeBookingsBuilder() {
 mock.module("@/lib/supabaseAdmin", {
   exports: {
     supabaseAdmin: {
-      from: (table: string) => (table === "route_departures" ? makeDepartureBuilder() : makeBookingsBuilder()),
+      from: (table: string) =>
+        table === "route_departures"
+          ? makeDepartureBuilder()
+          : table === "route_stops"
+            ? { select: () => ({ in: async () => ({ data: [], error: null }) }) }
+            : makeBookingsBuilder(),
     },
   },
 });

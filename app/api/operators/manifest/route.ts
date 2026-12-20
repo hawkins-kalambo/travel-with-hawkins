@@ -3,6 +3,8 @@ import type { NextRequest } from "next/server";
 import { jsonError } from "@/lib/apiResponse";
 import { requireOperatorUser } from "@/lib/operatorAuth";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { loadStops } from "@/lib/operatorRoutes";
+import { addMinutesToTime } from "@/lib/routeStops";
 import { normalizeBookingRecord } from "@/lib/bookingServerUtils";
 import { canTransitionJourneyStatus, parseJourneyStatus } from "@/lib/bookingLifecycle";
 import type { JourneyStatus } from "@/lib/bookingTypes";
@@ -24,7 +26,7 @@ export async function GET(request: NextRequest) {
   const { data: departureRow, error: departureError } = await supabaseAdmin
     .from("route_departures")
     .select(
-      "id, capacity, travel_date, departure_time, route:routes(operator_id, origin_district, destination_district, direction, university_id, university:universities(name))"
+      "id, route_id, capacity, travel_date, departure_time, route:routes(operator_id, origin_district, destination_district, direction, university_id, university:universities(name))"
     )
     .eq("id", departureId)
     .maybeSingle();
@@ -57,7 +59,29 @@ export async function GET(request: NextRequest) {
 
   if (bookingsError) return jsonError("Unable to load passengers", 500);
 
-  const passengers = (bookingRows ?? []).map((row) => normalizeBookingRecord(row as Record<string, unknown>));
+  // Boarding stops, when the operator listed them: passengers come in stop
+  // order, so the conductor works down the list as the bus moves.
+  const stopRows = await loadStops([String(departureRow.route_id)]);
+  const stopOrder = new Map(stopRows.map((stop) => [stop.id, stop.position]));
+  const departureTime = departureRow.departure_time ? String(departureRow.departure_time).slice(0, 5) : "";
+  const passengers = (bookingRows ?? [])
+    .map((row) => ({
+      ...normalizeBookingRecord(row as Record<string, unknown>),
+      boardingStopId: typeof row.boarding_stop_id === "string" ? row.boarding_stop_id : null,
+    }))
+    .sort((a, b) => (stopOrder.get(a.boardingStopId ?? "") ?? 0) - (stopOrder.get(b.boardingStopId ?? "") ?? 0));
+  const stops = stopRows
+    .sort((a, b) => a.position - b.position)
+    .map((stop, index) => {
+      const here = passengers.filter((p) => p.boardingStopId === stop.id || (index === 0 && !p.boardingStopId));
+      const live = here.filter((p) => p.status !== "Cancelled" && p.status !== "Expired");
+      return {
+        id: stop.id,
+        label: stop.label,
+        time: departureTime ? addMinutesToTime(departureTime, stop.minutes_after_start) : null,
+        seats: live.reduce((total, p) => total + (p.seats ?? 0), 0),
+      };
+    });
 
   // A display approximation of the capacity RPC's own live reservation
   // accounting (db/migrations/2026_08_19_web_capacity_and_booking_expiry.sql),
@@ -82,6 +106,7 @@ export async function GET(request: NextRequest) {
       direction: route.direction,
     },
     passengers,
+    stops,
     seatsFilled,
   });
 }

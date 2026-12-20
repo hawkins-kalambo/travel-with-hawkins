@@ -65,6 +65,7 @@ export default function BookClient({
   const [seats, setSeats] = useState(initialSeats);
   const [routeId, setRouteId] = useState(initialRouteId);
   const [busId, setBusId] = useState(initialBusId);
+  const [stopId, setStopId] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -160,11 +161,15 @@ export default function BookClient({
   const fullyBooked = Boolean(buses && buses.length > 0 && !buses.some((bus) => bus.available));
   const maxSeats = chosenBus ? Math.max(1, Math.min(10, chosenBus.seatsLeft)) : 10;
   const farePerSeat = chosenBus?.fare || routeChoice?.fare || 0;
+  // The bus's own stops, when its operator listed them; the first is the default.
+  const busStops = chosenBus?.stops ?? [];
+  const boardingStop = busStops.find((stop) => stop.id === stopId) ?? busStops[0] ?? null;
   const isCampus = trip?.kind === "campus";
 
   const changeDate = (value: string) => {
     setTravelDate(value);
     setBusId("");
+    setStopId("");
   };
 
   const checkReferral = async (code: string): Promise<boolean> => {
@@ -241,6 +246,7 @@ export default function BookClient({
             routeId: routeChoice?.id,
             departureId: chosenBus?.departureId,
             referralCode: code,
+            boardingStop,
           })
         ),
       });
@@ -351,6 +357,7 @@ export default function BookClient({
                           disabled={!bus.available}
                           onChange={() => {
                             setBusId(bus.departureId);
+                            setStopId("");
                             setRouteId(bus.routeId);
                             if (seats > bus.seatsLeft) setSeats(Math.max(1, bus.seatsLeft));
                           }}
@@ -434,6 +441,15 @@ export default function BookClient({
                 <Field label="Email (optional)">
                   <input className="template-input" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
                 </Field>
+                {busStops.length > 1 && (
+                  <Field label="Where will you board?">
+                    <select className="template-input" value={boardingStop?.id ?? ""} onChange={(event) => setStopId(event.target.value)}>
+                      {busStops.map((stop) => (
+                        <option key={stop.id} value={stop.id}>{stop.label} · {stop.time}</option>
+                      ))}
+                    </select>
+                  </Field>
+                )}
                 <Field label="Passengers">
                   <select className="template-input" value={Math.min(seats, maxSeats)} onChange={(event) => setSeats(Number(event.target.value))}>
                     {Array.from({ length: maxSeats }, (_, index) => index + 1).map((count) => (
@@ -505,7 +521,7 @@ export default function BookClient({
           seats={booked ? seats : Math.min(seats, maxSeats)}
           bus={chosenBus}
           operator={booked?.operator || chosenBus?.operator.name || routeChoice?.operatorName || null}
-          pickup={routeChoice?.pickupLabel || null}
+          pickup={boardingStop ? `${boardingStop.label}, ${boardingStop.time}` : routeChoice?.pickupLabel || null}
           farePerSeat={booked?.fare ?? farePerSeat}
           bookingFee={booked?.bookingFeeAmount ?? bookingFee}
         />
