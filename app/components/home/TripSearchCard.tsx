@@ -96,7 +96,7 @@ export default function TripSearchCard({
           <button
             type="submit"
             disabled={!ready}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-orange px-5 text-sm font-black text-white transition hover:bg-orange-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/30 disabled:cursor-not-allowed disabled:bg-slate-300 md:col-span-2 lg:col-span-1"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-orange px-5 text-sm font-black text-navy transition hover:bg-orange-bright focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/30 disabled:cursor-not-allowed disabled:bg-slate-300 md:col-span-2 lg:col-span-1"
           >
             <IconSearch className="h-4 w-4" />
             Search Trips

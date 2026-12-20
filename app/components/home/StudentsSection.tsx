@@ -17,7 +17,7 @@ export default function StudentsSection() {
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Link
               href="/trips"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-orange px-6 text-sm font-black text-white transition hover:bg-orange-hover"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-orange px-6 text-sm font-black text-navy transition hover:bg-orange-bright"
             >
               Find a campus trip <IconArrowRight className="h-4 w-4" />
             </Link>

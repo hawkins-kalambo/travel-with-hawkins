@@ -1,10 +1,8 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import WhatsAppButton from "../components/WhatsAppButton";
 import { IconRoute, IconSearch } from "../components/Icon";
 import PlaceSelect from "../components/PlaceSelect";
 import { planTrip } from "@/lib/places";
@@ -26,7 +24,6 @@ type SearchedTrip = {
 
 export default function TripsClient({ initialFrom, initialTo, initialDate, initialSeats, universities }: TripsClientProps) {
   const router = useRouter();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
   const [travelDate, setTravelDate] = useState(initialDate);
@@ -77,65 +74,8 @@ export default function TripsClient({ initialFrom, initialTo, initialDate, initi
 
   return (
     <main className="min-h-screen bg-[#f4f8fd] text-[#101815]">
-      <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-[74px] max-w-7xl items-center justify-between px-4 sm:px-8">
-          <Link href="/" className="flex items-center gap-2">
-            <Image src="/logo.png" width={54} height={54} className="h-12 w-12 object-contain" alt="Travel With Hawkins logo" />
-            <div>
-              <div className="text-2xl font-black leading-none text-[#0f3f78]">Travel</div>
-              <div className="text-xs font-semibold leading-none">with Hawkins</div>
-            </div>
-          </Link>
 
-          <div className="flex items-center gap-3">
-            <nav className="hidden items-center gap-6 text-sm font-bold lg:flex" aria-label="Primary navigation">
-              <Link href="/" className="text-slate-700 transition hover:text-[#0f3f78]">Home</Link>
-              <Link href="/trips" aria-current="page" className="text-[#0f3f78]">Trips</Link>
-              <Link href="/#routes" className="text-slate-700 transition hover:text-[#0f3f78]">Routes</Link>
-              <Link href="/#help-center" className="text-slate-700 transition hover:text-[#0f3f78]">Support</Link>
-            </nav>
-            <Link href="/book" className="rounded-full bg-[#0f3f78] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#0a2d56]">
-              Book Trip
-            </Link>
-            <button
-              type="button"
-              onClick={() => setMenuOpen((current) => !current)}
-              className="grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-white lg:hidden"
-              aria-label="Toggle navigation menu"
-              aria-expanded={menuOpen}
-            >
-              <span className="flex w-5 flex-col gap-1">
-                <span className="h-0.5 rounded bg-[#101815]" />
-                <span className="h-0.5 rounded bg-[#101815]" />
-                <span className="h-0.5 rounded bg-[#101815]" />
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {menuOpen && (
-          <nav className="border-t border-slate-100 bg-white px-4 py-3 lg:hidden" aria-label="Mobile navigation">
-            {[
-              ["Home", "/"],
-              ["Trips", "/trips"],
-              ["Routes", "/#routes"],
-              ["Support", "/#help-center"],
-            ].map(([label, href]) => (
-              <Link
-                key={label}
-                href={href}
-                onClick={() => setMenuOpen(false)}
-                aria-current={label === "Trips" ? "page" : undefined}
-                className={`block rounded-md px-3 py-2 text-sm font-bold ${label === "Trips" ? "bg-blue-50 text-[#0f3f78]" : "text-slate-700 hover:bg-blue-50"}`}
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
-        )}
-      </header>
-
-      <section className="bg-[#071f3d] px-4 py-14 text-white sm:px-8 sm:py-20">
+      <section className="bg-navy-midnight px-4 py-14 text-white sm:px-8 sm:py-20">
         <div className="mx-auto max-w-6xl">
           <p className="text-xs font-black uppercase tracking-[0.24em] text-sky-300">Trips</p>
           <h1 className="mt-3 max-w-3xl text-[clamp(2.4rem,6vw,4.5rem)] font-black leading-[1.04] tracking-[-0.035em]">
@@ -160,7 +100,7 @@ export default function TripsClient({ initialFrom, initialTo, initialDate, initi
               <label className="block text-sm font-bold text-slate-700">
                 <span className="mb-2 flex items-center justify-between">
                   To
-                  <button type="button" onClick={swap} className="text-xs font-black text-[#0f3f78]">
+                  <button type="button" onClick={swap} className="text-xs font-black text-navy">
                     ⇄ Swap
                   </button>
                 </span>
@@ -184,7 +124,7 @@ export default function TripsClient({ initialFrom, initialTo, initialDate, initi
               <button
                 type="submit"
                 disabled={!searchReady}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-[#0f3f78] px-6 text-sm font-black text-white transition hover:bg-[#0a2d56] disabled:cursor-not-allowed disabled:bg-slate-300"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-navy px-6 text-sm font-black text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:bg-slate-300"
               >
                 <IconSearch className="h-4 w-4" />
                 Search Trips
@@ -200,11 +140,11 @@ export default function TripsClient({ initialFrom, initialTo, initialDate, initi
           {searchedTrip && (
             <article className="mt-8 overflow-hidden rounded-3xl border border-blue-100 bg-white shadow-sm">
               <div className="grid gap-6 p-6 md:grid-cols-[auto_1fr_auto] md:items-center md:p-8">
-                <div className="grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-[#0f3f78]">
+                <div className="grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-navy">
                   <IconRoute className="h-7 w-7" title="Your trip" />
                 </div>
                 <div>
-                  <p className="text-xs font-black uppercase tracking-[0.18em] text-[#0f3f78]">Your trip</p>
+                  <p className="text-xs font-black uppercase tracking-[0.18em] text-navy">Your trip</p>
                   <h2 className="mt-1 text-xl font-black text-slate-900">
                     {searchedTrip.from} to {searchedTrip.to}
                   </h2>
@@ -215,7 +155,7 @@ export default function TripsClient({ initialFrom, initialTo, initialDate, initi
                 </div>
                 <Link
                   href={`/book?${bookingParams}`}
-                  className="rounded-full bg-[#0f3f78] px-6 py-3 text-center text-sm font-black text-white transition hover:bg-[#0a2d56]"
+                  className="rounded-full bg-navy px-6 py-3 text-center text-sm font-black text-white transition hover:bg-navy-midnight"
                 >
                   Book this trip
                 </Link>
@@ -225,7 +165,6 @@ export default function TripsClient({ initialFrom, initialTo, initialDate, initi
         </div>
       </section>
 
-      <WhatsAppButton />
     </main>
   );
 }

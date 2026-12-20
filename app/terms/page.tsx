@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import WhatsAppButton from "../components/WhatsAppButton";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
@@ -138,7 +137,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
       <p>
         For booking support, payment queries, cancellations, or general questions, you can reach us through the
         WhatsApp button on this site, by email at{" "}
-        <a href="mailto:contact@travelwithhawkins.com" className="font-semibold text-[#0f3f78] hover:underline">
+        <a href="mailto:contact@travelwithhawkins.com" className="font-semibold text-navy hover:underline">
           contact@travelwithhawkins.com
         </a>
         , or by phone. We aim to respond as quickly as possible during business hours.
@@ -171,7 +170,7 @@ export default function TermsPage() {
   return (
     <main className="min-h-screen bg-off-white px-4 py-12 sm:px-6 sm:py-16">
       <div className="mx-auto max-w-3xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
-        <span className="inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-[#0f3f78]">
+        <span className="inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-navy">
           Last updated: August 1, 2026
         </span>
         <h1 className="mt-4 text-3xl font-black text-slate-900 sm:text-4xl">Terms of Service</h1>
@@ -191,7 +190,6 @@ export default function TermsPage() {
           ))}
         </div>
       </div>
-      <WhatsAppButton />
     </main>
   );
 }

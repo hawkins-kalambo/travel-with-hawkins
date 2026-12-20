@@ -60,7 +60,7 @@ export default function TaxiSection({ onBookFare }: TaxiSectionProps) {
               </div>
               <button
                 onClick={() => onBookFare(fare)}
-                className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg border border-navy/25 px-3 py-2 text-xs font-black text-navy transition hover:bg-orange hover:border-orange hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/30"
+                className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg border border-navy/25 px-3 py-2 text-xs font-black text-navy transition hover:bg-orange hover:border-orange hover:text-navy focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/30"
               >
                 Book Now
               </button>

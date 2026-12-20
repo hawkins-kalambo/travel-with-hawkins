@@ -375,7 +375,7 @@ export default function BookingModal({
                 <button
                   key={route}
                   onClick={() => selectPopularRoute(route)}
-                  className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold transition ${selectedRoute === route ? "border-orange bg-orange text-white" : "border-slate-200 text-slate-700 hover:border-orange/40"}`}
+                  className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold transition ${selectedRoute === route ? "border-orange bg-orange text-navy" : "border-slate-200 text-slate-700 hover:border-orange/40"}`}
                 >
                   {route}
                 </button>
@@ -655,7 +655,7 @@ export default function BookingModal({
             <p className="font-semibold text-navy">Booking is available now</p>
             <p className="mt-1">You can continue as a guest and receive your booking confirmation right away.</p>
           </div>
-          <button onClick={onSubmit} disabled={loading || !isFormValid || notEnoughSeats || needsBusChoice} className="w-full rounded-md bg-orange py-3.5 font-black text-white transition hover:bg-orange-hover disabled:bg-slate-300 disabled:hover:bg-slate-300">
+          <button onClick={onSubmit} disabled={loading || !isFormValid || notEnoughSeats || needsBusChoice} className="w-full rounded-md bg-orange py-3.5 font-black text-navy transition hover:bg-orange-bright disabled:bg-slate-300 disabled:hover:bg-slate-300">
             {loading ? "Processing..." : "Confirm Booking"}
           </button>
         </div>

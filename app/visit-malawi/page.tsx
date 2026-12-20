@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import SiteFooter from "../components/home/SiteFooter";
-import WhatsAppButton from "../components/WhatsAppButton";
 import { formatMwk } from "@/lib/currency";
 import { approxUsd } from "@/lib/visitorBooking";
 import { buildWhatsAppLink } from "@/lib/whatsappLink";
@@ -39,7 +37,7 @@ function OfferCard({ offer, usdRate }: { offer: VisitorTransferOffer; usdRate: n
         // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from a private bucket
         <img src={photo} alt={offer.vehicle?.name ?? "Vehicle"} className="h-40 w-full object-cover" />
       ) : (
-        <div className="grid h-40 place-items-center bg-[linear-gradient(135deg,#0D2E5C,#1A5FA8)] px-4 text-center text-sm font-black text-white">
+        <div className="grid h-40 place-items-center bg-navy px-4 text-center text-sm font-black text-white">
           {offer.from}
           <span className="mx-1 text-orange-300">→</span>
           {offer.to}
@@ -47,7 +45,7 @@ function OfferCard({ offer, usdRate }: { offer: VisitorTransferOffer; usdRate: n
       )}
       <div className="flex flex-1 flex-col p-4">
         <h3 className="font-bold text-slate-900">
-          {offer.from} <span className="text-[#0f3f78]">→</span> {offer.to}
+          {offer.from} <span className="text-navy">→</span> {offer.to}
         </h3>
         <p className="mt-1 text-sm text-slate-600">
           {[
@@ -66,7 +64,7 @@ function OfferCard({ offer, usdRate }: { offer: VisitorTransferOffer; usdRate: n
             <p className="text-lg font-black text-slate-900">{formatMwk(offer.price)}</p>
             <p className="text-xs text-slate-500">{usd ? `${usd} · ` : ""}whole vehicle</p>
           </div>
-          <Link href={`/visit-malawi/book/${offer.id}`} className="rounded-xl bg-[#0f3f78] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0a2d56]">
+          <Link href={`/visit-malawi/book/${offer.id}`} className="rounded-xl bg-navy px-4 py-2 text-sm font-semibold text-white transition hover:bg-navy-midnight">
             Book
           </Link>
         </div>
@@ -99,7 +97,7 @@ export default async function VisitMalawiPage() {
   return (
     <>
       <main className="min-h-screen bg-slate-50">
-        <section className="bg-[linear-gradient(135deg,#0B1931,#0D2E5C)] px-6 py-16 text-white">
+        <section className="bg-navy px-6 py-16 text-white">
           <div className="mx-auto max-w-5xl">
             <p className="text-sm font-semibold uppercase tracking-[0.3em] text-orange-300">Visit Malawi</p>
             <h1 className="mt-3 text-4xl font-black sm:text-5xl">Your ride is waiting when you land</h1>
@@ -108,7 +106,7 @@ export default async function VisitMalawiPage() {
               verified local drivers. Book and pay online; we&apos;ll email your driver&apos;s name and phone number before you arrive.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <a href="#airport" className="rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#0f3f78]">
+              <a href="#airport" className="rounded-xl bg-white px-5 py-3 text-sm font-bold text-navy">
                 Airport pickups
               </a>
               <a href="#tours" className="rounded-xl border border-white/40 px-5 py-3 text-sm font-bold text-white">
@@ -161,8 +159,6 @@ export default async function VisitMalawiPage() {
           </section>
         </div>
       </main>
-      <SiteFooter />
-      <WhatsAppButton />
     </>
   );
 }

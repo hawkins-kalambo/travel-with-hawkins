@@ -9,22 +9,46 @@ const CONTACT_PHONES = [
   { href: "tel:+265989127308", label: "0989 127 308" },
 ];
 
-const QUICK_LINKS: Array<[string, string]> = [
-  ["Home", "/"],
-  ["Trips", "/trips"],
-  ["Routes", "/#routes"],
-  ["Customize", "/#trip-search"],
-  ["How It Works", "/#how-it-works"],
-  ["Support", "/#help-center"],
+const BOOK_LINKS: Array<[string, string]> = [
+  ["Bus tickets", "/trips"],
+  ["Car hire", "/#car-hire"],
+  ["Airport & taxi", "/visit-malawi#airport"],
+  ["Tours", "/visit-malawi#tours"],
+  ["All routes", "/routes"],
+];
+
+const HELP_LINKS: Array<[string, string]> = [
+  ["Find my booking", "/payment"],
+  ["My account", "/customer/login"],
+  ["Contact us", "/contact"],
 ];
 
 const COMPANY_LINKS: Array<[string, string]> = [
-  ["Visit Malawi", "/visit-malawi"],
-  ["About Us", "/about"],
-  ["Contact Us", "/contact"],
+  ["About us", "/about"],
+  ["List your buses or cars", "/operator/register"],
+  ["Become an ambassador", "/ambassador/apply"],
   ["Terms & Conditions", "/terms"],
   ["Privacy Policy", "/privacy"],
 ];
+
+const linkClass = "inline-flex min-h-8 items-center text-muted-bluegray transition hover:text-white focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange";
+
+function FooterLinks({ title, links }: { title: string; links: Array<[string, string]> }) {
+  return (
+    <nav aria-label={`Footer: ${title}`}>
+      <h2 className="text-sm font-extrabold text-white">{title}</h2>
+      <ul className="mt-4 space-y-2 text-sm">
+        {links.map(([label, href]) => (
+          <li key={label}>
+            <Link href={href} className={linkClass}>
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
 
 export default function SiteFooter() {
   const year = new Date().getFullYear();
@@ -83,12 +107,12 @@ export default function SiteFooter() {
             <Link href="/" className="inline-flex items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/40">
               <Image src="/logo.png" width={64} height={64} className="h-14 w-14 object-contain" alt="Travel With Hawkins logo" />
               <span className="leading-tight">
-                <span className="block text-2xl font-black">Travel</span>
+                <span className="block text-2xl font-extrabold">Travel</span>
                 <span className="block text-sm font-semibold text-muted-bluegray">with Hawkins</span>
               </span>
             </Link>
             <p className="mt-5 max-w-sm text-sm leading-6 text-muted-bluegray">
-              Connecting travellers with trusted bus operators for safe, reliable journeys across Malawi.
+              Bus tickets, car hire, airport pickups and tours across Malawi, booked in one place.
             </p>
             <p className="mt-3 text-xs font-black uppercase tracking-[0.18em] text-orange">Safe Journeys. Trusted Service.</p>
             <a
@@ -109,55 +133,9 @@ export default function SiteFooter() {
             </a>
           </div>
 
-          <nav aria-label="Footer quick links">
-            <h2 className="text-xs font-black uppercase tracking-[0.2em] text-white">Quick Links</h2>
-            <ul className="mt-5 space-y-3 text-sm">
-              {QUICK_LINKS.map(([label, href]) => (
-                <li key={label}>
-                  <Link href={href} className="inline-flex min-h-8 items-center text-muted-bluegray transition hover:translate-x-1 hover:text-orange focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange">
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          <nav aria-label="Footer company links">
-            <h2 className="text-xs font-black uppercase tracking-[0.2em] text-white">Company</h2>
-            <ul className="mt-5 space-y-3 text-sm">
-              {COMPANY_LINKS.map(([label, href]) => (
-                <li key={label}>
-                  <Link href={href} className="inline-flex min-h-8 items-center text-muted-bluegray transition hover:translate-x-1 hover:text-orange focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange">
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          <div>
-            <h2 className="text-xs font-black uppercase tracking-[0.2em] text-white">Newsletter</h2>
-            <p className="mt-5 text-sm leading-6 text-muted-bluegray">Subscribe for travel tips and special offers.</p>
-            <div className="mt-4 flex max-w-xs gap-2">
-              <label htmlFor="footer-newsletter-email" className="sr-only">Email address</label>
-              <input
-                id="footer-newsletter-email"
-                type="email"
-                disabled
-                placeholder="Your email address"
-                className="min-h-11 w-full min-w-0 rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-white placeholder:text-muted-bluegray disabled:cursor-not-allowed"
-              />
-              <button
-                type="button"
-                disabled
-                title="Newsletter signups are coming soon"
-                className="min-h-11 shrink-0 cursor-not-allowed rounded-lg border border-white/15 bg-white/5 px-4 text-sm font-bold text-white/50"
-              >
-                Subscribe
-              </button>
-            </div>
-            <p className="mt-2 text-xs text-muted-bluegray">Coming soon — reach us on WhatsApp or email for updates in the meantime.</p>
-          </div>
+          <FooterLinks title="Book" links={BOOK_LINKS} />
+          <FooterLinks title="Help" links={HELP_LINKS} />
+          <FooterLinks title="Company" links={COMPANY_LINKS} />
         </div>
       </div>
 

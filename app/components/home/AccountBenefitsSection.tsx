@@ -41,7 +41,7 @@ export default function AccountBenefitsSection() {
         <div className="mt-6 flex justify-center">
           <Link
             href="/customer/login"
-            className="inline-flex min-h-12 items-center justify-center rounded-full bg-orange px-6 text-sm font-black text-white shadow-sm transition hover:bg-orange-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/30"
+            className="inline-flex min-h-12 items-center justify-center rounded-full bg-orange px-6 text-sm font-black text-navy shadow-sm transition hover:bg-orange-bright focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/30"
           >
             Create Account / Sign In
           </Link>

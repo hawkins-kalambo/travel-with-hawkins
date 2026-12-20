@@ -2,7 +2,6 @@
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import SiteHeader from "./components/home/SiteHeader";
 import HeroSection from "./components/home/HeroSection";
 import TripSearchCard from "./components/home/TripSearchCard";
 import StatsStrip from "./components/home/StatsStrip";
@@ -17,11 +16,9 @@ import WhyChooseUsSection from "./components/home/WhyChooseUsSection";
 import TeamSection from "./components/home/TeamSection";
 import AppBanner from "./components/home/AppBanner";
 import FAQSection from "./components/home/FAQSection";
-import SiteFooter from "./components/home/SiteFooter";
 import BookingModal, { type BookingFormState, type ReferralValidationState } from "./components/home/BookingModal";
 import TrackModal from "./components/home/TrackModal";
 import BookingSuccessModal, { type BookingSuccessData } from "./components/home/BookingSuccessModal";
-import WhatsAppButton from "./components/WhatsAppButton";
 import WebsiteChatWidget from "./components/WebsiteChatWidget";
 import { normalizeBookingRecord } from "@/lib/bookingClientUtils";
 import { REFERRAL_STORAGE_KEY, resolveInitialReferral, type ReferralSource } from "@/lib/referralStorage";
@@ -465,7 +462,6 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-white text-[#101815]">
-      <SiteHeader onOpenBooking={() => openBooking()} onOpenTrack={() => setShowTrack(true)} />
 
       {urgencyDisplay && (
         <div className="bg-amber-50 px-4 py-2 text-center text-sm font-semibold text-amber-800">
@@ -520,9 +516,7 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
 
       <FAQSection />
 
-      <SiteFooter />
 
-      <WhatsAppButton />
       <WebsiteChatWidget />
 
       {showBooking && (

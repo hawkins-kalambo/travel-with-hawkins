@@ -80,7 +80,7 @@ export default function PopularRoutesSection({ routes, onBookRoute, onCustomize 
                   <div className="mt-auto pt-2">
                     <button
                       onClick={() => onBookRoute(route)}
-                      className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-navy/25 px-3 py-2 text-xs font-black text-navy transition hover:border-orange hover:bg-orange hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/30"
+                      className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-navy/25 px-3 py-2 text-xs font-black text-navy transition hover:border-orange hover:bg-orange hover:text-navy focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/30"
                     >
                       Book Now
                     </button>
@@ -102,7 +102,7 @@ export default function PopularRoutesSection({ routes, onBookRoute, onCustomize 
               <button
                 type="button"
                 onClick={onCustomize}
-                className="mt-auto inline-flex min-h-11 items-center justify-center rounded-lg border border-navy/25 px-3 py-2 text-xs font-black text-navy transition hover:bg-orange hover:border-orange hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/30"
+                className="mt-auto inline-flex min-h-11 items-center justify-center rounded-lg border border-navy/25 px-3 py-2 text-xs font-black text-navy transition hover:bg-orange hover:border-orange hover:text-navy focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/30"
               >
                 Customize Route
               </button>

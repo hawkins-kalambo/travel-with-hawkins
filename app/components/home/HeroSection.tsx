@@ -61,7 +61,7 @@ export default function HeroSection({ onOpenBooking }: HeroSectionProps) {
           <div className="mt-6 flex flex-col gap-3 sm:mt-7 sm:flex-row sm:flex-wrap sm:gap-4">
             <button
               onClick={onOpenBooking}
-              className="min-h-12 w-full rounded-full bg-orange px-7 py-3.5 text-sm font-black text-white shadow-lg shadow-navy-midnight/40 transition hover:-translate-y-0.5 hover:bg-orange-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/50 sm:w-auto sm:px-8"
+              className="min-h-12 w-full rounded-full bg-orange px-7 py-3.5 text-sm font-black text-navy shadow-lg shadow-navy-midnight/40 transition hover:-translate-y-0.5 hover:bg-orange-bright focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/50 sm:w-auto sm:px-8"
             >
               Book Trip
             </button>

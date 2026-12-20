@@ -172,7 +172,7 @@ function PaymentContent() {
     <main className="min-h-screen bg-slate-50 px-4 py-10">
       <div className="mx-auto max-w-xl">
         <div className="mb-6 text-center">
-          <h1 className="text-3xl font-black text-[#0f3f78]">Make a Payment</h1>
+          <h1 className="text-3xl font-black text-navy">Make a Payment</h1>
           <p className="mt-2 text-sm text-slate-600">Pay your booking fee or bus fare — no account needed.</p>
         </div>
 
@@ -197,7 +197,7 @@ function PaymentContent() {
           <button
             onClick={handleSearch}
             disabled={loading}
-            className="mt-3 w-full rounded-md bg-[#0f3f78] py-3.5 font-black text-white disabled:bg-slate-300"
+            className="mt-3 w-full rounded-md bg-navy py-3.5 font-black text-white disabled:bg-slate-300"
           >
             {loading ? "Searching..." : "Find My Booking"}
           </button>
@@ -293,7 +293,7 @@ function PaymentContent() {
           <p className="mt-1 text-sm text-slate-600">Start a new booking and pay your fee once it&apos;s confirmed.</p>
           <Link
             href="/?openBooking=1"
-            className="mt-4 inline-flex w-full items-center justify-center rounded-md bg-[#0f3f78] py-3.5 text-sm font-black text-white"
+            className="mt-4 inline-flex w-full items-center justify-center rounded-md bg-navy py-3.5 text-sm font-black text-white"
           >
             Book a Trip
           </Link>
@@ -308,7 +308,7 @@ export default function PaymentPage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-slate-50">
-          <div className="h-12 w-12 animate-spin rounded-full border-4 border-blue-100 border-t-[#0f3f78]" />
+          <div className="h-12 w-12 animate-spin rounded-full border-4 border-blue-100 border-t-navy" />
         </div>
       }
     >

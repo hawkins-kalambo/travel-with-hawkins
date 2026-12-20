@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import AmbassadorApplyPage from "../ambassador/apply/page";
-import WhatsAppButton from "../components/WhatsAppButton";
 
 export const metadata: Metadata = {
   title: "Apply to Become an Ambassador",
@@ -14,7 +13,6 @@ export default function ApplyRoutePage() {
   return (
     <>
       <AmbassadorApplyPage />
-      <WhatsAppButton />
     </>
   );
 }

@@ -1,7 +1,20 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import StructuredData from "./components/StructuredData";
+import { PublicFooter, PublicHeader } from "./components/site/PublicChrome";
 import { buildWhatsAppLink, whatsAppBotNumberDisplay } from "@/lib/whatsappLink";
 import "./globals.css";
+
+// Inter, self-hosted (SIL Open Font License, see app/fonts/Inter-OFL-LICENSE.txt).
+// One variable file covers every weight the site uses (400–900), and serving
+// it from our own origin keeps it working under the strict font-src CSP.
+const inter = localFont({
+  src: "./fonts/InterVariable-latin.woff2",
+  weight: "100 900",
+  style: "normal",
+  display: "swap",
+  variable: "--font-inter",
+});
 
 const siteUrl = "https://travelwithhawkins.com";
 const siteName = "Travel With Hawkins";
@@ -49,7 +62,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a4d8c",
+  themeColor: "#0D2655",
 };
 
 const organizationSchema = {
@@ -86,10 +99,12 @@ const organizationSchema = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <StructuredData data={organizationSchema} />
+        <PublicHeader />
         {children}
+        <PublicFooter />
       </body>
     </html>
   );

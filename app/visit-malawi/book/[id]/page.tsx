@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import SiteFooter from "../../../components/home/SiteFooter";
 import { formatMwk } from "@/lib/currency";
 import { approxUsd } from "@/lib/visitorBooking";
 import { getUsdExchangeRate, getVisitorTransfer } from "@/lib/visitorTransfers";
@@ -27,11 +26,11 @@ export default async function BookTransferPage({ params }: PageProps) {
     <>
       <main className="min-h-screen bg-slate-50 px-6 py-12">
         <div className="mx-auto max-w-3xl">
-          <Link href="/visit-malawi" className="text-sm font-semibold text-[#0f3f78]">
+          <Link href="/visit-malawi" className="text-sm font-semibold text-navy">
             ← All transfers
           </Link>
           <div className="mt-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-            <p className="text-sm font-semibold uppercase tracking-[0.25em] text-[#0f3f78]">Book your transfer</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.25em] text-navy">Book your transfer</p>
             <h1 className="mt-2 text-2xl font-black text-slate-900">
               {offer.from} → {offer.to}
             </h1>
@@ -55,7 +54,6 @@ export default async function BookTransferPage({ params }: PageProps) {
           </div>
         </div>
       </main>
-      <SiteFooter />
     </>
   );
 }

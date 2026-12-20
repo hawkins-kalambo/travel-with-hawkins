@@ -103,7 +103,7 @@ export default function TrackModal({ trackId, onTrackIdChange, trackContact, onT
           value={trackContact}
           onChange={(e) => onTrackContactChange(e.target.value)}
         />
-        <button onClick={onTrack} disabled={trackLoading} className="mt-3 w-full rounded-md bg-orange py-3.5 font-black text-white transition hover:bg-orange-hover disabled:bg-slate-300 disabled:hover:bg-slate-300">
+        <button onClick={onTrack} disabled={trackLoading} className="mt-3 w-full rounded-md bg-orange py-3.5 font-black text-navy transition hover:bg-orange-bright disabled:bg-slate-300 disabled:hover:bg-slate-300">
           {trackLoading ? "Searching..." : "Check Status"}
         </button>
         {trackResult && (() => {

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import WhatsAppButton from "../components/WhatsAppButton";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { formatMwk } from "@/lib/currency";
 import { operatorsLine, routeCardsFromRows, type RouteCard, type RouteRowLike } from "@/lib/routeCards";
@@ -43,13 +42,13 @@ function RouteList({ title, routes }: { title: string; routes: RouteCard[] }) {
         {routes.map((route) => (
           <article key={route.key} className="flex flex-col rounded-2xl border border-slate-200 bg-slate-50 p-6">
             <h3 className="text-lg font-bold text-slate-900">
-              {route.fromLabel} <span className="text-[#0f3f78]">→</span> {route.toLabel}
+              {route.fromLabel} <span className="text-navy">→</span> {route.toLabel}
             </h3>
             <p className="mt-1 text-sm text-slate-600">{operatorsLine(route.operators)}</p>
             <p className="mt-2 text-sm font-semibold text-slate-900">{route.fare ? `From ${formatMwk(route.fare)}` : "Fare on request"}</p>
             <Link
               href={`/trips?${new URLSearchParams({ from: route.from, to: route.to }).toString()}`}
-              className="mt-4 inline-flex w-fit items-center rounded-xl bg-[#0f3f78] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0a2d56]"
+              className="mt-4 inline-flex w-fit items-center rounded-xl bg-navy px-4 py-2 text-sm font-semibold text-white transition hover:bg-navy-midnight"
             >
               See trips
             </Link>
@@ -69,7 +68,7 @@ export default async function RoutesPage() {
   return (
     <main className="min-h-screen bg-slate-50 px-6 py-16">
       <div className="mx-auto max-w-5xl rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
-        <p className="text-sm font-semibold uppercase tracking-[0.3em] text-[#0f3f78]">Routes</p>
+        <p className="text-sm font-semibold uppercase tracking-[0.3em] text-navy">Routes</p>
         <h1 className="mt-3 text-3xl font-black text-slate-900">Bus routes across Malawi</h1>
         <p className="mt-4 max-w-3xl text-lg text-slate-600">
           Travel with Hawkins connects you with trusted bus operators between Malawi&apos;s towns and cities, with bookings that are easy to arrange and track.
@@ -81,13 +80,12 @@ export default async function RoutesPage() {
 
         <p className="mt-10 text-sm text-slate-600">
           Don&apos;t see your route?{" "}
-          <Link href="/trips" className="font-semibold text-[#0f3f78] underline">
+          <Link href="/trips" className="font-semibold text-navy underline">
             Search any two towns
           </Link>{" "}
           and request it — we&apos;ll let you know when a bus company runs it.
         </p>
       </div>
-      <WhatsAppButton />
     </main>
   );
 }

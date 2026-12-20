@@ -100,7 +100,7 @@ export default function BookingSuccessModal({ successData, onClose }: BookingSuc
                   <div className="mt-2 flex items-center gap-3">
                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy text-sm font-black text-white">A</span>
                     <div className="h-px flex-1 border-t border-dashed border-slate-300" />
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-orange text-sm font-black text-white">B</span>
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-orange text-sm font-black text-navy">B</span>
                   </div>
                   <p className="mt-2 text-base font-black text-slate-900">{successData.route}</p>
                   {successData.journeyDirection && (
@@ -192,7 +192,7 @@ export default function BookingSuccessModal({ successData, onClose }: BookingSuc
               </ol>
             </div>
 
-            <button onClick={onClose} className="w-full rounded-xl bg-orange px-6 py-3.5 text-sm font-black text-white shadow-lg shadow-navy-midnight/10 transition hover:bg-orange-hover">
+            <button onClick={onClose} className="w-full rounded-xl bg-orange px-6 py-3.5 text-sm font-black text-navy shadow-lg shadow-navy-midnight/10 transition hover:bg-orange-bright">
               Done
             </button>
           </aside>

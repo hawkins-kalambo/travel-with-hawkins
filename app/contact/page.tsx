@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import WhatsAppButton, { whatsappUrl } from "../components/WhatsAppButton";
+import { whatsappUrl } from "../components/WhatsAppButton";
 import ContactForm from "./ContactForm";
 
 export const metadata: Metadata = {
@@ -28,7 +28,6 @@ export default function ContactPage() {
         </a>
         <ContactForm />
       </div>
-      <WhatsAppButton />
     </main>
   );
 }
