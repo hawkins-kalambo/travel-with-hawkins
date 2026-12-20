@@ -1,6 +1,6 @@
 import "server-only";
 
-import { answerFromApprovedKnowledge } from "@/lib/websiteChat/knowledge";
+import { answerFromApprovedKnowledge, WEBSITE_CHAT_FACTS } from "@/lib/websiteChat/knowledge";
 import { wantsHuman } from "@/lib/websiteChat/intent";
 import { recordBotMessage, requestHuman } from "@/lib/websiteChat/repository";
 import { notifyAdminOfHandoff } from "@/lib/websiteChat/adminAlerts";
@@ -9,7 +9,13 @@ import { logError } from "@/lib/logger";
 import type { WebsiteChatConversationState, WebsiteChatMessage } from "@/lib/websiteChat/types";
 
 export const WELCOME_MESSAGE =
-  "Hi! I'm the Travel with Hawkins assistant. Ask me about booking, payments, or routes — or type \"agent\" anytime to reach a team member.";
+  "Hi! I'm the Travel with Hawkins assistant. Ask me about bus tickets, car hire, airport pickups, tours, payments or your booking — or type \"agent\" anytime to reach a team member.";
+
+// The website chat's own facts for the AI (the WhatsApp bot keeps its list).
+const WEBSITE_AI_CHANNEL = {
+  assistant: "the Travel With Hawkins website chat (bus tickets, car hire, airport pickups and tours across Malawi)",
+  facts: WEBSITE_CHAT_FACTS,
+};
 
 const HANDOFF_MESSAGE = "Connecting you with a team member now — they'll reply here as soon as they're available.";
 const UNSAFE_MESSAGE = "I can't help with that. Type \"agent\" if you'd like to talk to a team member.";
@@ -18,8 +24,8 @@ const UNSAFE_MESSAGE = "I can't help with that. Type \"agent\" if you'd like to 
 // pretend to look something up.
 const UNKNOWN_MESSAGE = "I don't have specifics on that yet. Type \"agent\" to talk to a team member, or ask me about booking, payments, or routes.";
 const UNRELATED_MESSAGE = "I can only help with Travel with Hawkins bookings and travel questions. Type \"agent\" if you'd like to talk to a team member about something else.";
-const BOOKING_HINT = "You can book from the homepage — pick a route or enter a custom destination, add your details and travel date, then submit. Tap \"Book a Trip\" to start.";
-const ACCOUNT_HINT = "Log in and open the booking from your dashboard to check its current status or payment. I can't look up live booking or payment details from here.";
+const BOOKING_HINT = "Search your trip on the Bus tickets page (travelwithhawkins.com/trips): choose From, To, date and passengers, pick a bus, add your details and pay the booking fee to hold your seat.";
+const ACCOUNT_HINT = "Open Find my booking (travelwithhawkins.com/payment) with your booking ID and the phone number or email you booked with. I can't look up live booking or payment details from here — type \"agent\" if you need a person.";
 
 // Given a guest's message, decide the bot's reaction: answer from the FAQ
 // layer, hand off to a human, or go silent (once a human already has
@@ -65,7 +71,7 @@ export async function respondToGuestMessage(
   let reply = answer.outcome === "unrelated" ? UNRELATED_MESSAGE : UNKNOWN_MESSAGE;
   if (provider) {
     try {
-      const ai = await provider.interpret(text, "en");
+      const ai = await provider.interpret(text, "en", WEBSITE_AI_CHANNEL);
       if (ai.answer) reply = ai.answer;
       else if (ai.intent === "agent") {
         const next = await requestHuman(conversation);
