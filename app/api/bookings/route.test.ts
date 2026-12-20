@@ -48,9 +48,8 @@ function makeRoutesBuilder() {
 function fromImpl(table: string): unknown {
   if (table === "settings") return makeSettingsBuilder();
   if (allowInsert && table === "bookings") {
-    // The database function saved the row with the one-seat fare (as it did
-    // before 2026_12_20_fare_per_seat.sql); the route's follow-up update
-    // must set the fare for every seat.
+    // The database function saved the row with the per-seat fare; the
+    // route's follow-up update must leave it per seat.
     const saved = { booking_id: "TWH-TEST", seats: 2, fare: 35000, booking_fee_amount: 5000 };
     const builder = {
       select: () => builder,
@@ -120,7 +119,7 @@ test.beforeEach(() => {
   allowInsert = false;
 });
 
-test("POST charges the route fare for every seat booked", async () => {
+test("POST stores the per-seat fare, and payment charges it for every seat", async () => {
   flagState.public_intercity_enabled = true;
   allowInsert = true;
   routesRow = {
@@ -146,7 +145,10 @@ test("POST charges the route fare for every seat booked", async () => {
   const res = await POST(makeRequest({ ...baseBody, seats: 2, routeId: "route-1" }));
   assert.ok(insertedBooking, `booking was not saved (status ${res.status}: ${JSON.stringify(await res.clone().json())})`);
   assert.equal(insertedBooking.seats, 2);
-  assert.equal(insertedBooking.fare, 70000);
+  // Stored per seat: payment, receipts and the admin multiply by seats.
+  assert.equal(insertedBooking.fare, 35000);
+  const { getExpectedAmount } = await import("@/lib/payments/paymentRules");
+  assert.equal(getExpectedAmount({ seats: 2, fare: 35000 } as never, "transport_fare" as never), 70000);
 });
 
 test("POST rejects a car-hire booking with the customer-safe message when car_hire_enabled is off, before touching the database", async () => {

@@ -506,8 +506,7 @@ export default function BookClient({
           bus={chosenBus}
           operator={booked?.operator || chosenBus?.operator.name || routeChoice?.operatorName || null}
           pickup={routeChoice?.pickupLabel || null}
-          farePerSeat={farePerSeat}
-          fareTotal={booked?.fare}
+          farePerSeat={booked?.fare ?? farePerSeat}
           bookingFee={booked?.bookingFeeAmount ?? bookingFee}
         />
       </div>
@@ -552,7 +551,6 @@ function Summary({
   operator,
   pickup,
   farePerSeat,
-  fareTotal,
   bookingFee,
 }: {
   from: string;
@@ -563,8 +561,6 @@ function Summary({
   operator: string | null;
   pickup: string | null;
   farePerSeat: number;
-  /** The booking's saved fare after booking (already covers every seat). */
-  fareTotal?: number;
   bookingFee: number | null;
 }) {
   return (
@@ -581,8 +577,8 @@ function Summary({
       </dl>
       <dl className="mt-4 grid gap-2 border-t border-slate-100 pt-4 text-sm">
         {(() => {
-          // Bus fares are per person: the fare covers every seat.
-          const total = fareTotal && fareTotal > 0 ? fareTotal : farePerSeat > 0 ? farePerSeat * seats : 0;
+          // Bus fares are per person; a booking stores the per-seat fare.
+          const total = farePerSeat > 0 ? farePerSeat * seats : 0;
           if (total <= 0) return <Row label="Fare" value="Confirmed by SMS" />;
           return (
             <>
