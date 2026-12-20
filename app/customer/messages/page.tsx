@@ -282,9 +282,9 @@ export default function CustomerMessagesPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f3f7fb]">
+      <div className="flex min-h-screen items-center justify-center bg-gray-100">
         <div className="text-center">
-          <div className="mb-4 h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-[#0A4D8C] mx-auto"></div>
+          <div className="mb-4 h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-navy mx-auto"></div>
           <p className="text-slate-600">Loading your inbox...</p>
         </div>
       </div>
@@ -299,7 +299,7 @@ export default function CustomerMessagesPage() {
         <button
           onClick={() => setTab("messages")}
           className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
-            tab === "messages" ? "bg-[#0A4D8C] text-white" : "text-slate-600 hover:bg-slate-50"
+            tab === "messages" ? "bg-navy text-white" : "text-slate-600 hover:bg-slate-50"
           }`}
         >
           <MessageCircle size={16} />
@@ -308,13 +308,13 @@ export default function CustomerMessagesPage() {
         <button
           onClick={() => setTab("notifications")}
           className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
-            tab === "notifications" ? "bg-[#0A4D8C] text-white" : "text-slate-600 hover:bg-slate-50"
+            tab === "notifications" ? "bg-navy text-white" : "text-slate-600 hover:bg-slate-50"
           }`}
         >
           <Bell size={16} />
           Notifications
           {unreadCount > 0 ? (
-            <span className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-[11px] font-bold ${tab === "notifications" ? "bg-white text-[#0A4D8C]" : "bg-[#F7931E] text-white"}`}>
+            <span className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-[11px] font-bold ${tab === "notifications" ? "bg-white text-navy" : "bg-orange text-navy"}`}>
               {unreadCount}
             </span>
           ) : null}
@@ -328,7 +328,7 @@ export default function CustomerMessagesPage() {
             <div className="space-y-3 border-b border-slate-200 p-4">
               <button
                 onClick={startCompose}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0A4D8C] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#083a6b]"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-navy px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-midnight"
               >
                 <Plus size={16} />
                 New message
@@ -339,7 +339,7 @@ export default function CustomerMessagesPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search conversations"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-[#0A4D8C]/40"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-navy/40"
                 />
               </div>
             </div>
@@ -360,10 +360,10 @@ export default function CustomerMessagesPage() {
                       key={conversation.conversation_id}
                       onClick={() => void openConversation(conversation.conversation_id)}
                       className={`flex w-full items-start gap-3 border-b border-slate-100 px-4 py-4 text-left transition last:border-b-0 ${
-                        active ? "bg-[#f6fbff]" : "hover:bg-slate-50"
+                        active ? "bg-off-white" : "hover:bg-slate-50"
                       }`}
                     >
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0A4D8C] to-[#0d5aa3] text-sm font-bold text-white">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-navy to-navy text-sm font-bold text-white">
                         {(conversation.communication_conversations?.title || "TWH").slice(0, 2).toUpperCase()}
                       </span>
                       <span className="min-w-0 flex-1">
@@ -377,7 +377,7 @@ export default function CustomerMessagesPage() {
                           {conversation.communication_conversations?.conversation_type === "direct" ? "Direct message" : "Support conversation"}
                         </span>
                       </span>
-                      {unread ? <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#F7931E]" /> : null}
+                      {unread ? <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-orange" /> : null}
                     </button>
                   );
                 })
@@ -405,7 +405,7 @@ export default function CustomerMessagesPage() {
                       value={composeSubject}
                       onChange={(e) => setComposeSubject(e.target.value)}
                       placeholder="What's this about?"
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-[#0A4D8C]/40"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-navy/40"
                     />
                   </label>
                   <label className="block text-sm font-semibold text-slate-700">
@@ -415,7 +415,7 @@ export default function CustomerMessagesPage() {
                       onChange={(e) => setComposeBody(e.target.value)}
                       rows={6}
                       placeholder="Write your message to the Travel with Hawkins team..."
-                      className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-[#0A4D8C]/40"
+                      className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-navy/40"
                     />
                   </label>
                 </div>
@@ -423,7 +423,7 @@ export default function CustomerMessagesPage() {
                   <button
                     onClick={() => void sendNewMessage()}
                     disabled={composeSending || !composeSubject.trim() || !composeBody.trim()}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0A4D8C] py-3 text-sm font-semibold text-white transition hover:bg-[#083a6b] disabled:opacity-50"
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-navy py-3 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:opacity-50"
                   >
                     {composeSending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
                     Send message
@@ -437,7 +437,7 @@ export default function CustomerMessagesPage() {
                 <p className="mt-1 text-xs text-slate-400">Choose a conversation from the list to read and reply, or start a new one.</p>
                 <button
                   onClick={startCompose}
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#0A4D8C] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#083a6b]"
+                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-navy px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-midnight"
                 >
                   <Plus size={16} />
                   New message
@@ -455,7 +455,7 @@ export default function CustomerMessagesPage() {
                 <div className="flex-1 space-y-4 overflow-y-auto p-5">
                   {threadLoading ? (
                     <div className="flex justify-center py-10">
-                      <Loader2 className="h-6 w-6 animate-spin text-[#0A4D8C]" />
+                      <Loader2 className="h-6 w-6 animate-spin text-navy" />
                     </div>
                   ) : threadMessages.length === 0 ? (
                     <p className="text-center text-sm text-slate-400">No messages yet.</p>
@@ -464,8 +464,8 @@ export default function CustomerMessagesPage() {
                       const isMine = msg.sender_id === userId;
                       return (
                         <div key={msg.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
-                          <div className={`max-w-[75%] rounded-2xl px-4 py-3 text-sm ${isMine ? "bg-[#0A4D8C] text-white" : "border border-slate-200 bg-slate-50 text-slate-800"}`}>
-                            {!isMine ? <p className="mb-1 text-xs font-bold text-[#0A4D8C]">{msg.sender_name}</p> : null}
+                          <div className={`max-w-[75%] rounded-2xl px-4 py-3 text-sm ${isMine ? "bg-navy text-white" : "border border-slate-200 bg-slate-50 text-slate-800"}`}>
+                            {!isMine ? <p className="mb-1 text-xs font-bold text-navy">{msg.sender_name}</p> : null}
                             <p className="whitespace-pre-wrap">{msg.body}</p>
                             <p className={`mt-1.5 text-[11px] ${isMine ? "text-white/60" : "text-slate-400"}`}>{timeAgo(msg.created_at)}</p>
                           </div>
@@ -488,12 +488,12 @@ export default function CustomerMessagesPage() {
                       }}
                       rows={1}
                       placeholder="Write a reply..."
-                      className="flex-1 resize-none rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-[#0A4D8C]/40"
+                      className="flex-1 resize-none rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-navy/40"
                     />
                     <button
                       onClick={() => void sendReply()}
                       disabled={sending || !draft.trim()}
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#0A4D8C] text-white transition hover:bg-[#083a6b] disabled:opacity-50"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-navy text-white transition hover:bg-navy-midnight disabled:opacity-50"
                       aria-label="Send message"
                     >
                       {sending ? <Loader2 size={17} className="animate-spin" /> : <Send size={17} />}
@@ -544,7 +544,7 @@ export default function CustomerMessagesPage() {
                   key={notification.id}
                   onClick={() => !notification.read_at && void markNotificationRead(notification.id)}
                   className={`flex w-full items-start justify-between gap-4 rounded-2xl border p-4 text-left transition ${
-                    notification.read_at ? "border-slate-200 bg-white" : "border-[#0A4D8C]/20 bg-[#f6fbff] hover:bg-[#eef7ff]"
+                    notification.read_at ? "border-slate-200 bg-white" : "border-navy/20 bg-off-white hover:bg-primary-50"
                   }`}
                 >
                   <div>
@@ -552,7 +552,7 @@ export default function CustomerMessagesPage() {
                     <p className="mt-1 text-sm text-slate-600">{notification.message}</p>
                     <p className="mt-2 text-xs text-slate-400">{timeAgo(notification.created_at)}</p>
                   </div>
-                  {!notification.read_at ? <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#F7931E]" /> : null}
+                  {!notification.read_at ? <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-orange" /> : null}
                 </button>
               ))
             )}

@@ -95,9 +95,9 @@ function AdminLoginContent() {
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto flex max-w-6xl flex-col overflow-hidden rounded-[32px] border border-slate-200 bg-white shadow-[0_20px_60px_rgba(10,77,140,0.08)] lg:flex-row">
-        <div className="flex flex-1 flex-col justify-center bg-[linear-gradient(135deg,#0A4D8C_0%,#0f3f78_55%,#F7931E_100%)] p-8 text-white sm:p-12 lg:w-[45%]">
+        <div className="flex flex-1 flex-col justify-center bg-navy p-8 text-white sm:p-12 lg:w-[45%]">
           <div className="flex items-center gap-3">
-            <Image src="/logo.png" width={56} height={56} className="rounded-full object-cover" alt="Travel with Hawkins logo" />
+            <Image src="/logo-white.png" width={56} height={56} className="object-contain" alt="Travel with Hawkins logo" />
             <div>
               <p className="text-sm font-semibold uppercase tracking-[0.3em] text-slate-100">Travel with Hawkins</p>
               <p className="text-lg font-semibold text-white">Secure Admin Portal</p>
@@ -114,7 +114,7 @@ function AdminLoginContent() {
         <div className="flex flex-1 items-center justify-center p-6 sm:p-8 lg:p-10">
           <div className="w-full max-w-md rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
             <div className="mb-6 text-center lg:text-left">
-              <p className="text-sm font-semibold uppercase tracking-[0.25em] text-[#0A4D8C]">Admin Portal</p>
+              <p className="text-sm font-semibold uppercase tracking-[0.25em] text-navy">Admin Portal</p>
               <h2 className="mt-2 text-2xl font-black text-slate-900">Sign in to your account</h2>
             </div>
 
@@ -133,7 +133,7 @@ function AdminLoginContent() {
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder="Enter your admin email"
-                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
                   autoComplete="email"
                 />
               </div>
@@ -148,7 +148,7 @@ function AdminLoginContent() {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder="Enter your password"
-                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
                   autoComplete="current-password"
                 />
               </div>
@@ -164,7 +164,7 @@ function AdminLoginContent() {
                     setResetLoading(false);
                   }}
                   disabled={resetLoading}
-                  className="text-sm font-semibold text-[#0A4D8C] hover:text-[#083a6b] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="text-sm font-semibold text-navy hover:text-navy-midnight disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {resetLoading ? "Sending..." : "Forgot Password?"}
                 </button>
@@ -173,7 +173,7 @@ function AdminLoginContent() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full rounded-2xl bg-[#0A4D8C] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#083a6b] disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full rounded-2xl bg-navy px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? "Signing in..." : "Login"}
               </button>

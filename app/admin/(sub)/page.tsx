@@ -151,7 +151,7 @@ export default function AdminOverviewPage() {
               setLoading(true);
               void refreshBookings().finally(() => setLoading(false));
             }}
-            className="bg-[#0f3f78] hover:bg-[#0a2d56] text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm transition shrink-0"
+            className="bg-navy hover:bg-navy-midnight text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm transition shrink-0"
           >
             Refresh
           </button>
@@ -177,7 +177,7 @@ export default function AdminOverviewPage() {
             </div>
             <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
               <p className="text-xs text-slate-500">Completed</p>
-              <h3 className="text-2xl font-extrabold text-emerald-700">{overviewStats.completed}</h3>
+              <h3 className="text-2xl font-extrabold text-green-700">{overviewStats.completed}</h3>
             </div>
             <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
               <p className="text-xs text-slate-500">Cancelled</p>
@@ -194,10 +194,10 @@ export default function AdminOverviewPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-              <p className="text-xs font-semibold text-emerald-700">Total Collected</p>
-              <h3 className="text-2xl font-extrabold text-emerald-800">MWK {overviewStats.totalCollected.toLocaleString()}</h3>
-              <p className="mt-1 text-[11px] text-emerald-700/80">Booking fees + fares actually received</p>
+            <div className="rounded-xl border border-green-200 bg-green-50 p-4">
+              <p className="text-xs font-semibold text-green-700">Total Collected</p>
+              <h3 className="text-2xl font-extrabold text-green-800">MWK {overviewStats.totalCollected.toLocaleString()}</h3>
+              <p className="mt-1 text-[11px] text-green-700/80">Booking fees + fares actually received</p>
             </div>
             <div className="rounded-xl border border-warning/20 bg-warning/10 p-4">
               <p className="text-xs font-semibold text-warning">Total Outstanding</p>
@@ -209,10 +209,10 @@ export default function AdminOverviewPage() {
           <div>
             <h4 className="mb-2 text-sm font-bold text-primary-900">Booking Fees</h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-                <p className="text-xs text-emerald-700">Paid</p>
-                <h3 className="text-xl font-bold text-emerald-800">{overviewStats.bookingFeePaidCount}</h3>
-                <p className="text-[10px] text-emerald-700/80">MWK {overviewStats.bookingFeePaid.toLocaleString()}</p>
+              <div className="rounded-xl border border-green-200 bg-green-50 p-4">
+                <p className="text-xs text-green-700">Paid</p>
+                <h3 className="text-xl font-bold text-green-800">{overviewStats.bookingFeePaidCount}</h3>
+                <p className="text-[10px] text-green-700/80">MWK {overviewStats.bookingFeePaid.toLocaleString()}</p>
               </div>
               <div className="rounded-xl border border-warning/20 bg-warning/10 p-4">
                 <p className="text-xs text-warning">Pending</p>
@@ -230,10 +230,10 @@ export default function AdminOverviewPage() {
           <div>
             <h4 className="mb-2 text-sm font-bold text-primary-900">Transport Fares</h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-                <p className="text-xs text-emerald-700">Paid / Collected</p>
-                <h3 className="text-xl font-bold text-emerald-800">{overviewStats.farePaidCount}</h3>
-                <p className="text-[10px] text-emerald-700/80">MWK {overviewStats.farePaid.toLocaleString()}</p>
+              <div className="rounded-xl border border-green-200 bg-green-50 p-4">
+                <p className="text-xs text-green-700">Paid / Collected</p>
+                <h3 className="text-xl font-bold text-green-800">{overviewStats.farePaidCount}</h3>
+                <p className="text-[10px] text-green-700/80">MWK {overviewStats.farePaid.toLocaleString()}</p>
               </div>
               <div className="rounded-xl border border-warning/20 bg-warning/10 p-4">
                 <p className="text-xs text-warning">Pending</p>

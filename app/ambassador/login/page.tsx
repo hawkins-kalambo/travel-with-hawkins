@@ -80,9 +80,9 @@ export default function AmbassadorLoginPage() {
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto flex max-w-6xl flex-col overflow-hidden rounded-[32px] border border-slate-200 bg-white shadow-[0_20px_60px_rgba(10,77,140,0.08)] lg:flex-row">
-        <div className="flex flex-1 flex-col justify-center bg-[linear-gradient(135deg,var(--primary-700)_0%,var(--primary-800)_55%,#F7931E_100%)] p-8 text-white sm:p-12 lg:w-[45%]">
+        <div className="flex flex-1 flex-col justify-center bg-navy p-8 text-white sm:p-12 lg:w-[45%]">
           <div className="flex items-center gap-3">
-            <Image src="/logo.png" width={56} height={56} className="rounded-full object-cover" alt="Travel with Hawkins logo" />
+            <Image src="/logo-white.png" width={56} height={56} className="object-contain" alt="Travel with Hawkins logo" />
             <div>
               <p className="text-sm font-semibold uppercase tracking-[0.3em] text-slate-100">Travel with Hawkins</p>
               <p className="text-lg font-semibold text-white">Safe Journeys. Trusted Service.</p>

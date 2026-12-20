@@ -1,28 +1,28 @@
-import { IconCalendar, IconCreditCard, IconSearch, IconShield, IconTicket, IconUser } from "../Icon";
+import { IconCreditCard, IconSearch, IconShield, IconTicket, IconWhatsApp } from "../Icon";
 
 const WHY_TRAVELLERS_CHOOSE_US = [
   {
-    title: "Safe & Verified",
-    body: "Vetted drivers, modern buses, and safety-first standards for your peace of mind.",
+    title: "Checked partners",
+    body: "Every bus company, car and driver is reviewed by our team before they can take bookings.",
     Icon: IconShield,
   },
   {
-    title: "Easy Online Booking",
-    body: "Book your seat in minutes and get instant confirmation.",
-    Icon: IconCalendar,
+    title: "Pay your way",
+    body: "Airtel Money, TNM Mpamba or card. Your booking details arrive by SMS.",
+    Icon: IconCreditCard,
   },
   {
-    title: "Choose Your Bus",
-    body: "Compare operators, see the bus, the time and the seats left, then pick the one that suits you.",
-    Icon: IconUser,
+    title: "Real people on WhatsApp",
+    body: "Ask before you book, or if your plans change.",
+    Icon: IconWhatsApp,
   },
 ];
 
 const HOW_IT_WORKS = [
-  { n: "1", title: "Search", body: "Find your route and preferred travel date.", Icon: IconSearch },
-  { n: "2", title: "Book", body: "Choose your seats and confirm online.", Icon: IconTicket },
+  { n: "1", title: "Search", body: "Pick a bus, a car, an airport pickup or a trip.", Icon: IconSearch },
+  { n: "2", title: "Book", body: "Compare times and prices, then add your details.", Icon: IconTicket },
   { n: "3", title: "Pay", body: "Pay securely using mobile money or card.", Icon: IconCreditCard },
-  { n: "4", title: "Travel", body: "Board your bus and enjoy a safe, comfortable journey.", Icon: IconShield },
+  { n: "4", title: "Travel", body: "Show your booking ID when you board or meet your driver.", Icon: IconShield },
 ];
 
 export default function WhyChooseUsSection() {

@@ -80,7 +80,7 @@ function moneyStatusBadge(status?: string) {
 
 function SummaryTile({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="bg-white rounded-3xl border border-[#d7ebff] p-4">
+    <div className="bg-white rounded-3xl border border-primary-100 p-4">
       <p className="text-xs text-slate-500">{label}</p>
       <p className="mt-2 text-2xl font-bold text-primary-900">{value}</p>
     </div>
@@ -90,10 +90,10 @@ function SummaryTile({ label, value }: { label: string; value: string | number }
 function RevenueTile({ label, amount, tone = "default" }: { label: string; amount: number; tone?: "default" | "highlight" | "warning" }) {
   const toneClasses =
     tone === "highlight"
-      ? "border-[#0f3f78]/30 bg-[#0f3f78] text-white"
+      ? "border-navy/30 bg-navy text-white"
       : tone === "warning"
         ? "border-[color:var(--warning)]/20 bg-[color:var(--warning)]/10 text-[color:var(--warning)]"
-        : "border-[#d7ebff] bg-[#eef6ff] text-primary-900";
+        : "border-primary-100 bg-primary-50 text-primary-900";
   return (
     <div className={`rounded-3xl border p-4 ${toneClasses}`}>
       <p className={`text-xs ${tone === "highlight" ? "text-white/70" : "text-slate-500"}`}>{label}</p>
@@ -322,7 +322,7 @@ export default function AdminReportsPage() {
         <SummaryTile label="Fares Settled" value={summary.fareSettled} />
       </div>
 
-      <div className="rounded-3xl border border-[#d7ebff] bg-white p-5 shadow-sm">
+      <div className="rounded-3xl border border-primary-100 bg-white p-5 shadow-sm">
         <p className="mb-4 text-xs uppercase tracking-[0.3em] text-slate-500">Revenue — full filtered result{truncated ? " (capped)" : ""}</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
           <RevenueTile label="Total Collected" amount={summary.totalRevenue} tone="highlight" />
@@ -355,7 +355,7 @@ export default function AdminReportsPage() {
       return (
         <div className="space-y-4">
           {Object.entries(groupedByTrip).map(([tripId, tripRows]) => (
-            <div key={tripId} className="rounded-3xl border border-[#d7ebff] bg-white p-4 shadow-sm">
+            <div key={tripId} className="rounded-3xl border border-primary-100 bg-white p-4 shadow-sm">
               <div className="flex items-center justify-between gap-3 mb-4">
                 <div>
                   <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Trip Manifest</p>
@@ -385,7 +385,7 @@ export default function AdminReportsPage() {
       return (
         <div className="space-y-4">
           {Object.entries(groupedByTrip).map(([tripId, tripRows]) => (
-            <div key={tripId} className="rounded-3xl border border-[#d7ebff] bg-white p-4 shadow-sm">
+            <div key={tripId} className="rounded-3xl border border-primary-100 bg-white p-4 shadow-sm">
               <div className="flex items-center justify-between gap-3 mb-4">
                 <div>
                   <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Trip</p>
@@ -415,7 +415,7 @@ export default function AdminReportsPage() {
       return (
         <div className="space-y-4">
           {Object.entries(groupedByDateTrip).map(([travelDate, trips]) => (
-            <div key={travelDate} className="rounded-3xl border border-[#d7ebff] bg-white p-4 shadow-sm">
+            <div key={travelDate} className="rounded-3xl border border-primary-100 bg-white p-4 shadow-sm">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
                 <div>
                   <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Travel Date</p>
@@ -448,7 +448,7 @@ export default function AdminReportsPage() {
       <>
         <div className="space-y-3 md:hidden">
           {rows.map((row) => (
-            <div key={`${row.bookingId}-${row.studentId}-${row.phone}`} className="rounded-2xl border border-[#d7ebff] bg-white p-4 shadow-sm">
+            <div key={`${row.bookingId}-${row.studentId}-${row.phone}`} className="rounded-2xl border border-primary-100 bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[11px] uppercase tracking-[0.3em] text-slate-500">Passenger</p>
@@ -500,7 +500,7 @@ export default function AdminReportsPage() {
           ))}
         </div>
 
-        <div className="hidden md:block overflow-x-auto rounded-3xl border border-[#d7ebff]">
+        <div className="hidden md:block overflow-x-auto rounded-3xl border border-primary-100">
           <table className="min-w-full divide-y divide-slate-200 text-sm">
             <thead className="bg-slate-50">
               <tr>
@@ -553,7 +553,7 @@ export default function AdminReportsPage() {
   };
 
   return (
-      <div className="min-h-screen bg-[#f4f8fd] text-[#101815]">
+      <div className="min-h-screen bg-off-white text-[#101815]">
       <div className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between mb-8">
           <div className="min-w-0">
@@ -568,7 +568,7 @@ export default function AdminReportsPage() {
         </div>
 
         <div className="grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
-          <aside className="space-y-4 rounded-3xl border border-[#d7ebff] bg-[#eef6ff] p-5 shadow-sm xl:sticky xl:top-4 xl:h-fit">
+          <aside className="space-y-4 rounded-3xl border border-primary-100 bg-primary-50 p-5 shadow-sm xl:sticky xl:top-4 xl:h-fit">
             <div className="space-y-2">
               <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Report Selector</p>
               {REPORT_TYPES.map((item) => (
@@ -584,7 +584,7 @@ export default function AdminReportsPage() {
             </div>
 
             <div className="space-y-4">
-              <div className="rounded-3xl border border-[#d7ebff] bg-[#dbeafe] p-4">
+              <div className="rounded-3xl border border-primary-100 bg-primary-100 p-4">
                 <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Filters</p>
                 <div className="space-y-3 mt-4">
                   <div>
@@ -729,7 +729,7 @@ export default function AdminReportsPage() {
                   type="button"
                   onClick={() => handleSearch(1)}
                   disabled={!canSearch || loading}
-                  className="w-full rounded-3xl bg-[#0f3f78] px-4 py-3 text-sm font-semibold text-white shadow-sm transition disabled:opacity-50 sm:w-auto xl:w-full"
+                  className="w-full rounded-3xl bg-navy px-4 py-3 text-sm font-semibold text-white shadow-sm transition disabled:opacity-50 sm:w-auto xl:w-full"
                 >
                   {loading ? "Loading report…" : "Search"}
                 </button>
@@ -745,7 +745,7 @@ export default function AdminReportsPage() {
           </aside>
 
           <section className="space-y-6">
-            <div className="rounded-3xl border border-[#d7ebff] bg-white p-6 shadow-sm">
+            <div className="rounded-3xl border border-primary-100 bg-white p-6 shadow-sm">
               <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div>
                   <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Current Report</p>
@@ -756,7 +756,7 @@ export default function AdminReportsPage() {
                     type="button"
                     onClick={() => void handleDownloadPdf()}
                     disabled={bookings.length === 0 || exporting !== null}
-                    className="w-full rounded-3xl bg-[#0f3f78] px-4 py-3 text-sm font-semibold text-white transition disabled:opacity-50 hover:bg-[#0a2d56] sm:w-auto"
+                    className="w-full rounded-3xl bg-navy px-4 py-3 text-sm font-semibold text-white transition disabled:opacity-50 hover:bg-navy-midnight sm:w-auto"
                   >
                     {exporting === "pdf" ? "Preparing PDF…" : "Download PDF"}
                   </button>
@@ -764,7 +764,7 @@ export default function AdminReportsPage() {
                     type="button"
                     onClick={() => void handleDownloadCsv()}
                     disabled={bookings.length === 0 || exporting !== null}
-                    className="w-full rounded-3xl border border-[#d7ebff] bg-[#eef6ff] px-4 py-3 text-sm font-semibold text-[#101815] transition hover:bg-[#dbeafe] disabled:opacity-50 sm:w-auto"
+                    className="w-full rounded-3xl border border-primary-100 bg-primary-50 px-4 py-3 text-sm font-semibold text-[#101815] transition hover:bg-primary-100 disabled:opacity-50 sm:w-auto"
                   >
                     {exporting === "csv" ? "Preparing CSV…" : "Export CSV"}
                   </button>
@@ -825,7 +825,7 @@ export default function AdminReportsPage() {
             ) : null}
 
             {loading ? (
-              <div className="rounded-3xl border border-[#d7ebff] bg-[#eef6ff] p-10 text-center text-slate-500">
+              <div className="rounded-3xl border border-primary-100 bg-primary-50 p-10 text-center text-slate-500">
                 Loading report results…
               </div>
             ) : (
@@ -833,7 +833,7 @@ export default function AdminReportsPage() {
             )}
 
             {selectedRow ? (
-              <div className="rounded-3xl border border-[#d7ebff] bg-[#eef6ff] p-6 shadow-sm">
+              <div className="rounded-3xl border border-primary-100 bg-primary-50 p-6 shadow-sm">
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Passenger Details</p>

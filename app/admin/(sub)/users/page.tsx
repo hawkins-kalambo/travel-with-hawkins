@@ -83,7 +83,7 @@ export default function AdminUsersPage() {
       <div className="mx-auto max-w-5xl rounded-[24px] border border-slate-200 bg-white p-6 shadow-sm">
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.25em] text-[#0A4D8C]">User Management</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.25em] text-navy">User Management</p>
             <h1 className="text-2xl font-black text-slate-900">Assign roles</h1>
           </div>
         </div>
@@ -154,7 +154,7 @@ export default function AdminUsersPage() {
                         type="button"
                         onClick={() => void updateRole(user.id)}
                         disabled={saving === user.id}
-                        className="rounded-xl bg-[#0A4D8C] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                        className="rounded-xl bg-navy px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
                       >
                         {saving === user.id ? "Saving..." : "Save"}
                       </button>

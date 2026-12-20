@@ -112,7 +112,7 @@ export default function AiKnowledgePage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#0f3f78]">AI Knowledge</p>
+              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-navy">AI Knowledge</p>
               <h1 className="text-3xl font-black text-slate-900">Approved assistant answers</h1>
               <p className="mt-2 max-w-2xl text-sm text-slate-500">
                 The WhatsApp assistant searches these before giving any general business answer. It may rephrase an
@@ -127,7 +127,7 @@ export default function AiKnowledgePage() {
           </div>
         </div>
 
-        {message && <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">{message}</div>}
+        {message && <div className="rounded-2xl border border-green-200 bg-green-50 p-4 text-sm text-green-900">{message}</div>}
         {error && <div className="rounded-2xl border border-danger/20 bg-danger/10 p-4 text-sm text-danger">{error}</div>}
 
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-5">
@@ -150,7 +150,7 @@ export default function AiKnowledgePage() {
               Needs live data
             </label>
           </div>
-          <button onClick={add} disabled={saving === "new"} className="mt-3 rounded-lg bg-[#0f3f78] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
+          <button onClick={add} disabled={saving === "new"} className="mt-3 rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
             {saving === "new" ? "Adding…" : "Add draft entry"}
           </button>
         </div>
@@ -158,7 +158,7 @@ export default function AiKnowledgePage() {
         <div className="flex flex-wrap gap-2">
           {(["all", "active", "inactive", "review"] as const).map((f) => (
             <button key={f} onClick={() => { setFilter(f); void refresh(f); }}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold ${filter === f ? "border-[#0f3f78] bg-[#0f3f78] text-white" : "border-slate-300 bg-white text-slate-700"}`}>
+              className={`rounded-full border px-3 py-1 text-xs font-semibold ${filter === f ? "border-navy bg-navy text-white" : "border-slate-300 bg-white text-slate-700"}`}>
               {f === "review" ? "Needs review" : f[0].toUpperCase() + f.slice(1)}
             </button>
           ))}
@@ -179,7 +179,7 @@ export default function AiKnowledgePage() {
                       <span>v{e.version}</span>
                       {e.requires_review && <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">needs review</span>}
                       {e.requires_live_data && <span className="rounded-full bg-sky-100 px-2 py-0.5 font-semibold text-sky-800">live data</span>}
-                      <span className={`rounded-full px-2 py-0.5 font-semibold ${e.is_active ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"}`}>{e.is_active ? "active" : "inactive"}</span>
+                      <span className={`rounded-full px-2 py-0.5 font-semibold ${e.is_active ? "bg-green-100 text-green-800" : "bg-slate-200 text-slate-600"}`}>{e.is_active ? "active" : "inactive"}</span>
                     </p>
                   </div>
                   <button onClick={() => remove(e.id)} disabled={saving === e.id} className="rounded-full border border-danger/30 bg-white px-3 py-1 text-xs font-semibold text-danger disabled:opacity-40">Delete</button>
@@ -193,7 +193,7 @@ export default function AiKnowledgePage() {
                   <label className="flex items-center gap-1"><input type="checkbox" checked={e.requires_live_data} onChange={(ev) => setLocal(e.id, { requires_live_data: ev.target.checked })} className="h-4 w-4" /> Needs live data</label>
                   <label className="flex items-center gap-1">Priority <input type="number" value={e.priority} onChange={(ev) => setLocal(e.id, { priority: Number(ev.target.value) || 0 })} className="w-16 rounded border border-slate-200 px-1 py-0.5" /></label>
                   <button onClick={() => patch(e.id, { topic: e.topic, approvedAnswer: e.approved_answer, keywords: e.keywords, exampleQuestions: e.example_questions, requiresLiveData: e.requires_live_data, priority: e.priority })} disabled={saving === e.id} className="rounded-lg border border-slate-300 bg-white px-3 py-1 font-semibold text-slate-700 disabled:opacity-60">Save changes</button>
-                  <button onClick={() => patch(e.id, { isActive: !e.is_active })} disabled={saving === e.id} className={`rounded-lg px-3 py-1 font-semibold text-white disabled:opacity-60 ${e.is_active ? "bg-slate-500" : "bg-emerald-600"}`}>
+                  <button onClick={() => patch(e.id, { isActive: !e.is_active })} disabled={saving === e.id} className={`rounded-lg px-3 py-1 font-semibold text-white disabled:opacity-60 ${e.is_active ? "bg-slate-500" : "bg-green-700"}`}>
                     {e.is_active ? "Deactivate" : "Activate"}
                   </button>
                 </div>

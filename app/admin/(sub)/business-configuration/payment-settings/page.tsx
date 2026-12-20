@@ -5,8 +5,8 @@ import Link from "next/link";
 import { loadBusinessSettings, saveBusinessSettings } from "@/app/admin/(sub)/business-configuration/businessConfigClient";
 
 const defaultPaymentSettings = {
-  currency: "USD",
-  paymentGateway: "stripe",
+  currency: "MWK",
+  paymentGateway: "paychangu",
   requirePaymentBeforeBooking: true,
   allowOfflinePayment: false,
   paymentNotificationEmail: "",
@@ -69,7 +69,7 @@ export default function PaymentSettingsPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#0f3f78]">Payment Settings</p>
+              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-navy">Payment Settings</p>
               <h1 className="text-3xl font-black text-slate-900">Configure payment and checkout options</h1>
               <p className="mt-2 text-sm text-slate-500">Manage currency, gateway preferences, and payment flow rules.</p>
             </div>
@@ -82,7 +82,7 @@ export default function PaymentSettingsPage() {
           </div>
         </div>
 
-        {message && <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">{message}</div>}
+        {message && <div className="rounded-2xl border border-green-200 bg-green-50 p-4 text-sm text-green-900">{message}</div>}
         {error && <div className="rounded-2xl border border-danger/20 bg-danger/10 p-4 text-sm text-danger">{error}</div>}
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -90,7 +90,7 @@ export default function PaymentSettingsPage() {
             <label className="grid gap-2 text-sm text-slate-700">
               <span className="font-semibold">Currency</span>
               <input
-                value={String(paymentSettings.currency ?? "USD")}
+                value={String(paymentSettings.currency ?? "MWK")}
                 onChange={(e) => updateField("currency", e.target.value)}
                 className="input-field w-full"
               />
@@ -99,12 +99,13 @@ export default function PaymentSettingsPage() {
             <label className="grid gap-2 text-sm text-slate-700">
               <span className="font-semibold">Payment gateway</span>
               <select
-                value={String(paymentSettings.paymentGateway ?? "stripe")}
+                // Payments run through PayChangu; older saved values (Stripe,
+                // PayPal) from the original template show as PayChangu.
+                value={paymentSettings.paymentGateway === "manual" ? "manual" : "paychangu"}
                 onChange={(e) => updateField("paymentGateway", e.target.value)}
                 className="input-field w-full"
               >
-                <option value="stripe">Stripe</option>
-                <option value="paypal">PayPal</option>
+                <option value="paychangu">PayChangu (Airtel Money, TNM Mpamba, card)</option>
                 <option value="manual">Manual / Offline</option>
               </select>
             </label>
@@ -148,7 +149,7 @@ export default function PaymentSettingsPage() {
             <button
               onClick={save}
               disabled={saving}
-              className="rounded-lg bg-[#0f3f78] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0a2d56] disabled:opacity-60"
+              className="rounded-lg bg-navy px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-navy-midnight disabled:opacity-60"
             >
               {saving ? "Saving…" : "Save payment settings"}
             </button>

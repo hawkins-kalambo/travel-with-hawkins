@@ -4,7 +4,7 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { isTown, legacyToFromTo } from "@/lib/places";
 
 export const metadata: Metadata = {
-  title: "Search Trips",
+  title: "Bus tickets",
   description: "Search bus trips between towns across Malawi, and to and from university campuses.",
   alternates: {
     canonical: "/trips",
@@ -36,11 +36,12 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
 
   const { data: activeUniversities } = await supabaseAdmin
     .from("universities")
-    .select("name")
+    .select("id, name")
     .eq("status", "active")
     .order("name", { ascending: true });
 
-  const universities = (activeUniversities ?? []).map((row) => String(row.name));
+  const universityList = (activeUniversities ?? []).map((row) => ({ id: String(row.id), name: String(row.name) }));
+  const universities = universityList.map((row) => row.name);
 
   // New links use ?from=&to=; old ones (?departure=&university=&direction=)
   // are mapped onto From/To so shared links keep working.
@@ -57,7 +58,7 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
       initialTo={isKnownPlace(requestedTo) ? requestedTo : ""}
       initialDate={firstValue(params.date)}
       initialSeats={Number.isInteger(requestedSeats) && requestedSeats >= 1 && requestedSeats <= 10 ? requestedSeats : 1}
-      universities={universities}
+      universities={universityList}
     />
   );
 }

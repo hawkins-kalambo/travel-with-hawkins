@@ -20,7 +20,7 @@ export default function BusinessConfigurationPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#0f3f78]">Business Configuration</p>
+              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-navy">Business Configuration</p>
               <h1 className="text-3xl font-black text-slate-900">Central business controls for Travel with Hawkins</h1>
               <p className="mt-2 text-sm text-slate-500">Configure routes, commissions, referrals, payments, notifications and system preferences without touching source code.</p>
             </div>

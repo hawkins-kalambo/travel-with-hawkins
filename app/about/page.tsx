@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import WhatsAppButton from "../components/WhatsAppButton";
-import SiteFooter from "../components/home/SiteFooter";
 import TeamSection from "../components/home/TeamSection";
 import {
   IconArrowRight,
@@ -55,35 +53,9 @@ const JOURNEY_STEPS = [
   { number: "03", title: "Travel with support", description: "Track your booking and reach the team if your plans or trip details change." },
 ];
 
-function AboutHeader() {
-  return (
-    <header className="sticky top-0 z-50 border-b border-border-light bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-[74px] max-w-7xl items-center justify-between px-4 sm:px-8">
-        <Link href="/" className="flex items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/30">
-          <Image src="/logo.png" width={54} height={54} className="h-12 w-12 object-contain" alt="Travel with Hawkins logo" />
-          <span className="leading-none">
-            <span className="block text-2xl font-black text-navy">Travel</span>
-            <span className="block text-xs font-semibold text-navy-secondary">with Hawkins</span>
-          </span>
-        </Link>
-        <nav aria-label="About page navigation" className="hidden items-center gap-7 text-sm font-bold md:flex">
-          <Link href="/" className="text-slate-700 transition hover:text-orange">Home</Link>
-          <Link href="/trips" className="text-slate-700 transition hover:text-orange">Trips</Link>
-          <Link href="/about" aria-current="page" className="text-orange">About</Link>
-          <Link href="/contact" className="text-slate-700 transition hover:text-orange">Contact</Link>
-        </nav>
-        <Link href="/book" className="inline-flex min-h-11 items-center justify-center rounded-full bg-orange px-5 py-2 text-sm font-black text-white shadow-sm transition hover:bg-orange-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/30">
-          Book a trip
-        </Link>
-      </div>
-    </header>
-  );
-}
-
 export default function AboutPage() {
   return (
     <div className="min-h-screen bg-white text-slate-900">
-      <AboutHeader />
       <main>
         <section className="relative isolate overflow-hidden bg-navy-midnight text-white">
           <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_15%_10%,rgba(247,147,30,0.24),transparent_35%),radial-gradient(circle_at_85%_70%,rgba(64,146,223,0.2),transparent_40%)]" />
@@ -97,7 +69,7 @@ export default function AboutPage() {
                 Travel with Hawkins connects travellers with trusted bus operators across Malawi—bringing routes, buses, pickup points, bookings and support into one dependable experience.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link href="/book" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-orange px-6 py-3 text-sm font-black text-white transition hover:bg-orange-hover">Find your trip <IconArrowRight className="h-4 w-4" /></Link>
+                <Link href="/book" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-orange px-6 py-3 text-sm font-black text-navy transition hover:bg-orange-bright">Find your trip <IconArrowRight className="h-4 w-4" /></Link>
                 <Link href="/ambassador/apply" className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/20 bg-white/5 px-6 py-3 text-sm font-black text-white transition hover:bg-white/10">Become an ambassador</Link>
               </div>
             </div>
@@ -108,7 +80,7 @@ export default function AboutPage() {
                 <div className="absolute inset-0 bg-linear-to-t from-navy-midnight/80 via-transparent to-transparent" />
                 <div className="absolute inset-x-5 bottom-5 rounded-2xl border border-white/15 bg-navy-midnight/75 p-4 backdrop-blur-md sm:inset-x-7 sm:bottom-7">
                   <div className="flex items-center gap-3">
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-orange text-white"><IconBus className="h-6 w-6" /></span>
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-orange text-navy"><IconBus className="h-6 w-6" /></span>
                     <div>
                       <p className="font-black text-white">Safe journeys. Trusted service.</p>
                       <p className="mt-1 text-xs text-slate-300">Town to town, and campus to home—across Malawi.</p>
@@ -124,7 +96,7 @@ export default function AboutPage() {
           <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
             <div className="relative overflow-hidden rounded-[30px] bg-orange-soft p-7 sm:p-9">
               <div className="absolute right-0 top-0 h-36 w-36 translate-x-12 -translate-y-12 rounded-full bg-orange/15" />
-              <p className="text-xs font-black uppercase tracking-[0.2em] text-orange">Why we exist</p>
+              <p className="text-xs font-black uppercase tracking-[0.2em] text-orange-text">Why we exist</p>
               <h2 className="mt-3 text-3xl font-black leading-tight text-navy sm:text-4xl">Bus travel should not feel uncertain.</h2>
               <p className="mt-5 leading-7 text-slate-700">Travelling between towns often involves scattered information, unclear pickup arrangements and last-minute coordination. We are building a more organised way to move around Malawi.</p>
               <div className="mt-7 flex items-start gap-3 rounded-2xl bg-white p-4 shadow-sm">
@@ -133,13 +105,13 @@ export default function AboutPage() {
               </div>
             </div>
             <div className="lg:pl-8">
-              <p className="text-xs font-black uppercase tracking-[0.2em] text-orange">Our mission</p>
+              <p className="text-xs font-black uppercase tracking-[0.2em] text-orange-text">Our mission</p>
               <h2 className="mt-3 text-3xl font-black leading-tight text-navy sm:text-4xl">A trusted transport network for all of Malawi.</h2>
               <p className="mt-5 text-base leading-8 text-slate-600">Our mission is to make intercity travel across Malawi easier to plan, book and manage. We combine local route knowledge with a digital booking system that keeps travellers, bus operators and our support team connected.</p>
               <div className="mt-7 grid gap-3 sm:grid-cols-2">
                 {["Nationwide routes", "Choose your own bus", "Transparent booking records", "Verified bus operators"].map((item) => (
                   <div key={item} className="flex items-center gap-3 rounded-xl border border-border-light bg-white p-3 text-sm font-bold text-slate-700">
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700"><IconCheck className="h-4 w-4" /></span>{item}
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-green-50 text-green-700"><IconCheck className="h-4 w-4" /></span>{item}
                   </div>
                 ))}
               </div>
@@ -150,7 +122,7 @@ export default function AboutPage() {
         <section className="border-y border-border-light bg-slate-50 px-4 py-16 sm:px-8 sm:py-20">
           <div className="mx-auto max-w-6xl">
             <div className="mx-auto max-w-3xl text-center">
-              <p className="text-xs font-black uppercase tracking-[0.2em] text-orange">What guides us</p>
+              <p className="text-xs font-black uppercase tracking-[0.2em] text-orange-text">What guides us</p>
               <h2 className="mt-3 text-3xl font-black text-navy sm:text-4xl">Principles behind every journey</h2>
               <p className="mt-4 leading-7 text-slate-600">Technology matters, but trust is what makes a travel service work.</p>
             </div>
@@ -170,7 +142,7 @@ export default function AboutPage() {
           <div className="mx-auto max-w-6xl">
             <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-end">
               <div>
-                <p className="text-xs font-black uppercase tracking-[0.2em] text-orange">The experience</p>
+                <p className="text-xs font-black uppercase tracking-[0.2em] text-orange-text">The experience</p>
                 <h2 className="mt-3 text-3xl font-black text-navy sm:text-4xl">From search to seat in three clear steps.</h2>
               </div>
               <p className="max-w-2xl text-base leading-7 text-slate-600 lg:justify-self-end">The platform brings the decisions travellers care about most—where to board, which bus, what it costs and who to contact—into one journey.</p>
@@ -179,7 +151,7 @@ export default function AboutPage() {
               {JOURNEY_STEPS.map((step) => (
                 <article key={step.number} className="relative overflow-hidden rounded-[24px] bg-navy p-6 text-white">
                   <span className="absolute right-4 top-1 text-6xl font-black text-white/5">{step.number}</span>
-                  <span className="text-xs font-black uppercase tracking-[0.25em] text-orange">Step {step.number}</span>
+                  <span className="text-xs font-black uppercase tracking-[0.25em] text-orange-text">Step {step.number}</span>
                   <h3 className="mt-6 text-xl font-black">{step.title}</h3>
                   <p className="mt-3 text-sm leading-6 text-slate-300">{step.description}</p>
                 </article>
@@ -206,7 +178,7 @@ export default function AboutPage() {
         <TeamSection />
 
         <section className="px-4 pb-16 pt-6 sm:px-8 sm:pb-20">
-          <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 overflow-hidden rounded-[30px] bg-orange px-7 py-9 text-white shadow-xl shadow-orange/20 sm:px-10 md:flex-row md:items-center">
+          <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 overflow-hidden rounded-[30px] bg-navy px-7 py-9 text-white shadow-xl shadow-navy/20 sm:px-10 md:flex-row md:items-center">
             <div>
               <p className="text-xs font-black uppercase tracking-[0.2em] text-white/75">Ready when you are</p>
               <h2 className="mt-2 text-2xl font-black sm:text-3xl">Let&apos;s make your next journey easier.</h2>
@@ -214,13 +186,11 @@ export default function AboutPage() {
             </div>
             <div className="flex w-full shrink-0 flex-col gap-3 sm:w-auto sm:flex-row">
               <Link href="/contact" className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/35 px-5 py-3 text-sm font-black text-white transition hover:bg-white/10">Contact us</Link>
-              <Link href="/book" className="inline-flex min-h-12 items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-black text-navy transition hover:bg-orange-soft">Book a trip</Link>
+              <Link href="/book" className="inline-flex min-h-12 items-center justify-center rounded-full bg-orange px-6 py-3 text-sm font-black text-navy transition hover:bg-orange-bright">Book a trip</Link>
             </div>
           </div>
         </section>
       </main>
-      <SiteFooter />
-      <WhatsAppButton />
     </div>
   );
 }

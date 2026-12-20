@@ -214,7 +214,7 @@ export default function AdminStudentsPage() {
                   setStudentPage(1);
                 }}
                 placeholder="Search by name, student ID, or phone..."
-                className="w-full pl-9 pr-8 py-2 border border-[#d7ebff] rounded-xl text-sm bg-[#eef6ff] text-[#101815] placeholder:text-[#64748b] focus:outline-none focus:ring-4 focus:ring-[#0f3f78]/20 focus:border-[#0f3f78]"
+                className="w-full pl-9 pr-8 py-2 border border-primary-100 rounded-xl text-sm bg-primary-50 text-[#101815] placeholder:text-[#64748b] focus:outline-none focus:ring-4 focus:ring-navy/20 focus:border-navy"
               />
               {studentSearch && (
                 <button
@@ -231,7 +231,7 @@ export default function AdminStudentsPage() {
             <select
               value={studentSort}
               onChange={(e) => setStudentSort(e.target.value as typeof studentSort)}
-              className="rounded-xl border border-[#d7ebff] bg-[#eef6ff] px-3 py-2 text-sm text-[#101815] focus:outline-none focus:ring-4 focus:ring-[#0f3f78]/20 focus:border-[#0f3f78]"
+              className="rounded-xl border border-primary-100 bg-primary-50 px-3 py-2 text-sm text-[#101815] focus:outline-none focus:ring-4 focus:ring-navy/20 focus:border-navy"
             >
               <option value="bookings">Sort: Most bookings</option>
               <option value="spend">Sort: Highest spend</option>
@@ -241,7 +241,7 @@ export default function AdminStudentsPage() {
           </div>
 
           {filteredStudentGroups.length === 0 ? (
-            <div className="bg-white border border-[#d7ebff] rounded-xl shadow-sm p-8 text-center">
+            <div className="bg-white border border-primary-100 rounded-xl shadow-sm p-8 text-center">
               <p className="text-slate-700 font-semibold text-lg">{studentSearch ? "No students match your search" : "No students found"}</p>
             </div>
           ) : (
@@ -252,10 +252,10 @@ export default function AdminStudentsPage() {
                     key={student.key}
                     type="button"
                     onClick={() => setSelectedStudentKey(student.key)}
-                    className="w-full text-left bg-white rounded-xl shadow-sm border border-[#d7ebff] p-4 sm:p-5 hover:shadow-md hover:border-[#0f3f78]/40 transition"
+                    className="w-full text-left bg-white rounded-xl shadow-sm border border-primary-100 p-4 sm:p-5 hover:shadow-md hover:border-navy-midnight/40 transition"
                   >
                     <div className="flex items-center gap-4">
-                      <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#0f3f78] text-sm font-black text-white">
+                      <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-navy text-sm font-black text-white">
                         {getInitials(student.name)}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -316,7 +316,7 @@ export default function AdminStudentsPage() {
                       type="button"
                       onClick={() => setStudentPage((p) => Math.max(1, p - 1))}
                       disabled={safeStudentPage === 1}
-                      className="rounded-xl border border-[#d7ebff] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-50"
+                      className="rounded-xl border border-primary-100 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-50"
                     >
                       Previous
                     </button>
@@ -324,7 +324,7 @@ export default function AdminStudentsPage() {
                       type="button"
                       onClick={() => setStudentPage((p) => Math.min(totalStudentPages, p + 1))}
                       disabled={safeStudentPage === totalStudentPages}
-                      className="rounded-xl border border-[#d7ebff] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-50"
+                      className="rounded-xl border border-primary-100 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-50"
                     >
                       Next
                     </button>
@@ -337,9 +337,9 @@ export default function AdminStudentsPage() {
           {selectedStudent && (
             <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4" onClick={() => setSelectedStudentKey(null)}>
               <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
-                <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[#d7ebff] bg-white p-5">
+                <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-primary-100 bg-white p-5">
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#0f3f78] text-base font-black text-white">
+                    <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-navy text-base font-black text-white">
                       {getInitials(selectedStudent.name)}
                     </div>
                     <div className="min-w-0">
@@ -380,7 +380,7 @@ export default function AdminStudentsPage() {
                         onClick={() => {
                           void navigator.clipboard.writeText(selectedStudent.phone);
                         }}
-                        className="rounded-xl border border-[#d7ebff] bg-[#eef6ff] px-3 py-2 text-xs font-semibold text-[#0f3f78] hover:bg-[#dbeafe]"
+                        className="rounded-xl border border-primary-100 bg-primary-50 px-3 py-2 text-xs font-semibold text-navy hover:bg-primary-100"
                       >
                         📋 Copy Phone
                       </button>
@@ -401,12 +401,12 @@ export default function AdminStudentsPage() {
                     <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
                       Full Booking History ({selectedStudent.bookings.length})
                     </p>
-                    <div className="max-h-96 space-y-0 overflow-y-auto rounded-xl border border-[#d7ebff]">
+                    <div className="max-h-96 space-y-0 overflow-y-auto rounded-xl border border-primary-100">
                       {selectedStudent.bookings
                         .slice()
                         .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))
                         .map((b, i) => (
-                          <div key={b.bookingId || i} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#d7ebff] p-3 text-xs last:border-0">
+                          <div key={b.bookingId || i} className="flex flex-wrap items-center justify-between gap-2 border-b border-primary-100 p-3 text-xs last:border-0">
                             <div className="min-w-0">
                               <p className="font-medium text-slate-700 break-words-force">{b.destination || "—"}</p>
                               <p className="text-slate-400">

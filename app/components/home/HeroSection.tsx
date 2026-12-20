@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { IconTicket } from "../Icon";
+import { IconCheck } from "../Icon";
 
 const HERO_WALLPAPERS = [
   { src: "/hero.png", position: "object-[68%_center] sm:object-[62%_center] lg:object-center" },
@@ -11,17 +11,11 @@ const HERO_WALLPAPERS = [
   { src: "/images/hero/hero6.jpg", position: "object-[72%_center] sm:object-[65%_center] lg:object-center" },
 ];
 
-const TEAM_AVATARS = [
-  { src: "/images/team/Mwira.jpeg", alt: "Mwira Mukumbwa, Travel With Hawkins team member" },
-  { src: "/images/team/hawkins.jpeg", alt: "Hawkins Kalambo, Travel With Hawkins team member" },
-  { src: "/images/team/joshua.jpg", alt: "Joshua Kalambo, Travel With Hawkins team member" },
-];
+const HERO_POINTS = ["Pay with Airtel Money, TNM Mpamba or card", "Ticket by SMS", "Help on WhatsApp"];
 
-type HeroSectionProps = {
-  onOpenBooking: () => void;
-};
-
-export default function HeroSection({ onOpenBooking }: HeroSectionProps) {
+// Headline and promises only: the booking box (ServiceSearch) overlaps the
+// bottom of this section, so there are no separate "Book" buttons here.
+export default function HeroSection() {
   const [heroIndex, setHeroIndex] = useState(0);
   const heroCount = HERO_WALLPAPERS.length;
 
@@ -46,50 +40,21 @@ export default function HeroSection({ onOpenBooking }: HeroSectionProps) {
         />
       ))}
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,25,49,0.78)_0%,rgba(11,25,49,0.55)_48%,rgba(11,25,49,0.88)_100%)] sm:bg-[linear-gradient(90deg,rgba(11,25,49,0.94)_0%,rgba(11,25,49,0.7)_48%,rgba(11,25,49,0.22)_100%)]" />
-      <div className="relative mx-auto flex max-w-7xl px-4 pb-14 pt-14 sm:px-8 sm:pb-16 sm:pt-20 lg:min-h-[560px] lg:items-center lg:pb-20 lg:pt-24">
-        <div className="w-full max-w-[780px]">
-          <p className="mb-4 inline-flex rounded-full border border-orange/40 bg-navy-midnight/40 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-orange backdrop-blur-sm sm:mb-5 sm:text-xs sm:tracking-[0.22em]">
-            Safe. Reliable. Nationwide
-          </p>
-          <h1 className="max-w-[780px] text-[clamp(2.25rem,6vw,5rem)] font-black leading-[1.02] tracking-[-0.035em]">
-            <span className="block text-white lg:whitespace-nowrap">Travel Malawi,</span>
-            <span className="mt-1 block text-orange">the easy way</span>
-          </h1>
-          <p className="mt-4 max-w-[620px] text-base font-semibold leading-7 text-white/90 sm:mt-5 sm:text-lg lg:text-xl">
-            Compare trusted bus operators, pick your bus and book your seat — anywhere in Malawi.
-          </p>
-          <div className="mt-6 flex flex-col gap-3 sm:mt-7 sm:flex-row sm:flex-wrap sm:gap-4">
-            <button
-              onClick={onOpenBooking}
-              className="min-h-12 w-full rounded-full bg-orange px-7 py-3.5 text-sm font-black text-white shadow-lg shadow-navy-midnight/40 transition hover:-translate-y-0.5 hover:bg-orange-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/50 sm:w-auto sm:px-8"
-            >
-              Book Trip
-            </button>
-            <a
-              href="#routes"
-              className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-white/70 bg-white/5 px-7 py-3.5 text-center text-sm font-black text-white transition hover:-translate-y-0.5 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/50 sm:w-auto sm:px-8"
-            >
-              Explore Routes
-            </a>
-          </div>
-          <div className="mt-5 flex max-w-2xl items-start gap-2.5 text-sm font-medium leading-6 text-white/80 sm:items-center sm:text-base">
-            <IconTicket className="mt-0.5 h-5 w-5 shrink-0 text-orange sm:mt-0" title="Booking information" />
-            <p>Book online in minutes, pay with mobile money, and travel with confidence.</p>
-          </div>
-          <div className="mt-5 inline-flex max-w-full items-center gap-3 rounded-2xl border border-white/15 bg-slate-950/30 px-3.5 py-2.5 shadow-lg shadow-slate-950/10 backdrop-blur-sm sm:mt-6 sm:px-4 sm:py-3">
-            <div className="flex -space-x-2">
-              {TEAM_AVATARS.map((profile) => (
-                <Image key={profile.src} src={profile.src} width={40} height={40} className="h-10 w-10 rounded-full border-2 border-white object-cover shadow-sm" alt={profile.alt} />
-              ))}
-            </div>
-            <div className="min-w-0 text-sm leading-tight">
-              <span className="text-lg tracking-[0.08em] text-amber-400" aria-label="Five out of five stars">★★★★★</span>
-              <p className="mt-0.5 text-white/90">
-                Trusted by <span className="font-black text-white">5,000+</span> travellers
-              </p>
-            </div>
-          </div>
-        </div>
+      <div className="relative mx-auto max-w-6xl px-4 pb-24 pt-12 sm:px-8 sm:pb-28 sm:pt-16 lg:pb-32 lg:pt-20">
+        <h1 className="max-w-[760px] text-[clamp(2.1rem,5.5vw,4.25rem)] font-black leading-[1.04] tracking-[-0.03em]">
+          Travel Malawi, <span className="whitespace-nowrap text-orange">the easy way</span>
+        </h1>
+        <p className="mt-4 max-w-[600px] text-base font-medium leading-7 text-white/90 sm:text-lg">
+          Bus tickets, car hire, airport pickups and tours, booked in one place.
+        </p>
+        <ul className="mt-5 flex flex-col gap-2 text-sm font-medium text-white/90 sm:flex-row sm:flex-wrap sm:gap-x-6">
+          {HERO_POINTS.map((point) => (
+            <li key={point} className="flex items-center gap-2">
+              <IconCheck className="h-4 w-4 shrink-0 text-orange" />
+              {point}
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

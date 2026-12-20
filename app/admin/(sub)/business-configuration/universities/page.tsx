@@ -126,7 +126,7 @@ export default function UniversitiesPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#0f3f78]">Universities</p>
+              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-navy">Universities</p>
               <h1 className="text-3xl font-black text-slate-900">Manage campuses and pickup points</h1>
               <p className="mt-2 text-sm text-slate-500">
                 A university (and each of its pickup points) only shows up in customer search once activated — routes attached to it
@@ -142,7 +142,7 @@ export default function UniversitiesPage() {
           </div>
         </div>
 
-        {message && <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">{message}</div>}
+        {message && <div className="rounded-2xl border border-green-200 bg-green-50 p-4 text-sm text-green-900">{message}</div>}
         {error && <div className="rounded-2xl border border-danger/20 bg-danger/10 p-4 text-sm text-danger">{error}</div>}
 
         {!isUniversityAdmin && <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -179,7 +179,7 @@ export default function UniversitiesPage() {
           <button
             onClick={addUniversity}
             disabled={saving === "new"}
-            className="mt-4 rounded-lg bg-[#0f3f78] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0a2d56] disabled:opacity-60"
+            className="mt-4 rounded-lg bg-navy px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-navy-midnight disabled:opacity-60"
           >
             {saving === "new" ? "Adding…" : "Add university"}
           </button>
@@ -203,7 +203,7 @@ export default function UniversitiesPage() {
                       disabled={saving === university.id}
                       className={`rounded-full px-4 py-2 text-sm font-semibold transition disabled:opacity-60 ${
                         university.status === "active"
-                          ? "border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                          ? "border border-green-300 bg-green-50 text-green-800 hover:bg-green-100"
                           : "border border-slate-300 bg-white text-slate-600 hover:bg-slate-100"
                       }`}
                     >
@@ -222,7 +222,7 @@ export default function UniversitiesPage() {
                             disabled={saving === point.id}
                             className={`rounded-full px-3 py-1 text-xs font-semibold transition disabled:opacity-60 ${
                               point.status === "active"
-                                ? "border border-emerald-300 bg-emerald-50 text-emerald-800"
+                                ? "border border-green-300 bg-green-50 text-green-800"
                                 : "border border-slate-300 bg-slate-50 text-slate-600"
                             }`}
                           >

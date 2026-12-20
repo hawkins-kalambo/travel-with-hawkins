@@ -7,7 +7,7 @@ export default function CommissionRatesConfigPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#0f3f78]">Commission Rates</p>
+              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-navy">Commission Rates</p>
               <h1 className="text-3xl font-black text-slate-900">Route commission management</h1>
               <p className="mt-2 text-sm text-slate-500">Manage fixed and percentage commissions for each route and preserve historical commission values for bookings.</p>
             </div>
@@ -25,7 +25,7 @@ export default function CommissionRatesConfigPage() {
           <p className="text-sm text-slate-500 mb-6">Use the dedicated commission rule editor to configure rates. The booking engine will automatically use these rules to calculate and store commissions permanently for each referral booking.</p>
           <Link
             href="/admin/commission-rates"
-            className="inline-flex items-center justify-center rounded-lg bg-[#0f3f78] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0a2d56]"
+            className="inline-flex items-center justify-center rounded-lg bg-navy px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-navy-midnight"
           >
             Open Commission Rates page
           </Link>

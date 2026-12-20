@@ -27,7 +27,7 @@ export default function OperatorHeader({ displayName, staffRole }: { displayName
         </Link>
         <button
           onClick={() => void handleLogout()}
-          className="shrink-0 rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:border-[#0A4D8C]/30 hover:text-[#0A4D8C]"
+          className="shrink-0 rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:border-navy-midnight/30 hover:text-navy-midnight"
         >
           Sign out
         </button>

@@ -105,18 +105,18 @@ export default function LoginPage() {
 
   return (
     <div className="page-shell flex min-h-screen">
-      <div className="hidden w-1/2 flex-col items-center justify-center bg-[linear-gradient(135deg,var(--primary-900)_0%,var(--gray-800)_100%)] p-10 text-white md:flex">
+      <div className="hidden w-1/2 flex-col items-center justify-center bg-navy p-10 text-white md:flex">
         <Image
-          src="/logo.png"
+          src="/logo-white.png"
           width={112}
           height={112}
           className="mb-6 object-contain"
           alt="Travel with Hawkins Logo"
         />
 
-        <h1 className="text-center text-3xl font-bold">Travel with Hawkins</h1>
+        <p className="text-center text-3xl font-bold">Travel with Hawkins</p>
         <p className="mt-2 max-w-xs text-center text-sm text-primary-200">
-          Student transport operations for a premium university service experience.
+          Manage bookings, operators and trips across Malawi.
         </p>
 
         <div className="mt-10 space-y-2 text-center text-xs text-primary-200">
@@ -136,10 +136,10 @@ export default function LoginPage() {
               className="mb-2 object-contain"
               alt="Travel with Hawkins Logo"
             />
-            <h1 className="text-lg font-bold text-gray-800">Travel with Hawkins</h1>
+            <p className="text-lg font-bold text-gray-800">Travel with Hawkins</p>
           </div>
 
-          <h2 className="mb-1 text-2xl font-bold text-gray-800">Admin Login</h2>
+          <h1 className="mb-1 text-2xl font-bold text-gray-800">Admin Login</h1>
           <p className="mb-6 text-sm text-gray-600">Enter your credentials to access the dashboard.</p>
 
           {errorMsg && (
@@ -182,7 +182,7 @@ export default function LoginPage() {
                   const result = await handleForgotPassword(username);
                   setResetMessage(result.message);
                 }}
-                className="text-sm font-semibold text-[#0A4D8C]"
+                className="text-sm font-semibold text-navy"
               >
                 Forgot Password?
               </button>

@@ -77,7 +77,7 @@ export default function BookingSuccessModal({ successData, onClose }: BookingSuc
             ×
           </button>
           <div className="relative flex items-start gap-4 pr-10">
-            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-emerald-400 text-2xl font-black text-[#062e23] shadow-lg shadow-emerald-950/20">✓</div>
+            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-green-400 text-2xl font-black text-[#062e23] shadow-lg shadow-green-950/20">✓</div>
             <div>
               <p className="text-xs font-black uppercase tracking-[0.24em] text-orange">Booking confirmed</p>
               <h2 id="booking-confirmation-title" className="mt-1 text-2xl font-black sm:text-3xl">You&apos;re ready for your trip</h2>
@@ -100,7 +100,7 @@ export default function BookingSuccessModal({ successData, onClose }: BookingSuc
                   <div className="mt-2 flex items-center gap-3">
                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy text-sm font-black text-white">A</span>
                     <div className="h-px flex-1 border-t border-dashed border-slate-300" />
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-orange text-sm font-black text-white">B</span>
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-orange text-sm font-black text-navy">B</span>
                   </div>
                   <p className="mt-2 text-base font-black text-slate-900">{successData.route}</p>
                   {successData.journeyDirection && (
@@ -192,7 +192,7 @@ export default function BookingSuccessModal({ successData, onClose }: BookingSuc
               </ol>
             </div>
 
-            <button onClick={onClose} className="w-full rounded-xl bg-orange px-6 py-3.5 text-sm font-black text-white shadow-lg shadow-navy-midnight/10 transition hover:bg-orange-hover">
+            <button onClick={onClose} className="w-full rounded-xl bg-orange px-6 py-3.5 text-sm font-black text-navy shadow-lg shadow-navy-midnight/10 transition hover:bg-orange-bright">
               Done
             </button>
           </aside>

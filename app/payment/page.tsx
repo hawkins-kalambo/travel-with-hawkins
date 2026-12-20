@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { formatMwk } from "@/lib/currency";
 import { generateReceiptPdfBlob } from "@/lib/receiptGenerator";
 import type { BookingRecord } from "@/lib/bookingTypes";
+import { LAST_BOOKING_KEY } from "@/lib/tripSearch";
 
 function StatusBadge({ status }: { status: string }) {
   const s = status || "Booked";
@@ -37,27 +38,20 @@ function PaymentContent() {
   const [selectingCash, setSelectingCash] = useState(false);
   const [cashError, setCashError] = useState("");
 
-  useEffect(() => {
-    const prefillTimer = window.setTimeout(() => {
-      const prefill = searchParams.get("bookingId");
-      if (prefill) setBookingId(prefill);
-    }, 0);
 
-    return () => window.clearTimeout(prefillTimer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const handleSearch = () => runSearch(bookingId, contact);
 
-  const handleSearch = async () => {
+  async function runSearch(idValue: string, contactValue: string) {
     setError("");
     setResult(null);
-    if (!bookingId.trim()) return setError("Please enter a Booking ID.");
-    if (!contact.trim()) return setError("Please enter the email or phone number used when booking.");
+    if (!idValue.trim()) return setError("Please enter a Booking ID.");
+    if (!contactValue.trim()) return setError("Please enter the email or phone number used when booking.");
     setLoading(true);
     try {
       const res = await fetch("/api/track-booking", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookingId: bookingId.trim(), contact: contact.trim() }),
+        body: JSON.stringify({ bookingId: idValue.trim(), contact: contactValue.trim() }),
       });
       const json = await res.json();
       if (json?.success && json.booking) setResult(json.booking);
@@ -66,7 +60,27 @@ function PaymentContent() {
       setError("Network error. Please try again.");
     }
     setLoading(false);
-  };
+  }
+
+  useEffect(() => {
+    const prefillTimer = window.setTimeout(() => {
+      const prefill = searchParams.get("bookingId");
+      if (!prefill) return;
+      setBookingId(prefill);
+      // Coming straight from checkout in this tab: the phone number used is
+      // remembered for this session, so the booking opens without retyping.
+      try {
+        const last = JSON.parse(sessionStorage.getItem(LAST_BOOKING_KEY) || "null") as { bookingId?: string; contact?: string } | null;
+        if (last?.bookingId === prefill && last.contact) {
+          setContact(last.contact);
+          void runSearch(prefill, last.contact);
+        }
+      } catch {}
+    }, 0);
+
+    return () => window.clearTimeout(prefillTimer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handlePayBookingFee = async () => {
     setPayError("");
@@ -172,7 +186,7 @@ function PaymentContent() {
     <main className="min-h-screen bg-slate-50 px-4 py-10">
       <div className="mx-auto max-w-xl">
         <div className="mb-6 text-center">
-          <h1 className="text-3xl font-black text-[#0f3f78]">Make a Payment</h1>
+          <h1 className="text-3xl font-black text-navy">Make a Payment</h1>
           <p className="mt-2 text-sm text-slate-600">Pay your booking fee or bus fare — no account needed.</p>
         </div>
 
@@ -197,7 +211,7 @@ function PaymentContent() {
           <button
             onClick={handleSearch}
             disabled={loading}
-            className="mt-3 w-full rounded-md bg-[#0f3f78] py-3.5 font-black text-white disabled:bg-slate-300"
+            className="mt-3 w-full rounded-md bg-navy py-3.5 font-black text-white disabled:bg-slate-300"
           >
             {loading ? "Searching..." : "Find My Booking"}
           </button>
@@ -271,14 +285,14 @@ function PaymentContent() {
               )}
 
               {fareSettled && (
-                <div className="mb-3 rounded-md border-2 border-emerald-300 bg-emerald-50 p-4">
+                <div className="mb-3 rounded-md border-2 border-green-300 bg-green-50 p-4">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-black uppercase tracking-wide text-emerald-800">Transport fare paid</p>
-                    <p className="text-lg font-black text-emerald-950">{displayFare != null ? formatMwk(displayFare) : "-"}</p>
+                    <p className="text-xs font-black uppercase tracking-wide text-green-800">Transport fare paid</p>
+                    <p className="text-lg font-black text-green-950">{displayFare != null ? formatMwk(displayFare) : "-"}</p>
                   </div>
                   <button
                     onClick={() => handleDownloadReceipt("transport_fare")}
-                    className="mt-3 w-full rounded-md bg-emerald-600 py-3 text-sm font-black text-white"
+                    className="mt-3 w-full rounded-md bg-green-700 py-3 text-sm font-black text-white"
                   >
                     Download Receipt
                   </button>
@@ -292,8 +306,8 @@ function PaymentContent() {
           <h2 className="text-lg font-black">Haven&apos;t booked yet?</h2>
           <p className="mt-1 text-sm text-slate-600">Start a new booking and pay your fee once it&apos;s confirmed.</p>
           <Link
-            href="/?openBooking=1"
-            className="mt-4 inline-flex w-full items-center justify-center rounded-md bg-[#0f3f78] py-3.5 text-sm font-black text-white"
+            href="/trips"
+            className="mt-4 inline-flex w-full items-center justify-center rounded-md bg-navy py-3.5 text-sm font-black text-white"
           >
             Book a Trip
           </Link>
@@ -308,7 +322,7 @@ export default function PaymentPage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-slate-50">
-          <div className="h-12 w-12 animate-spin rounded-full border-4 border-blue-100 border-t-[#0f3f78]" />
+          <div className="h-12 w-12 animate-spin rounded-full border-4 border-blue-100 border-t-navy" />
         </div>
       }
     >

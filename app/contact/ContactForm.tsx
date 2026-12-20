@@ -60,7 +60,7 @@ export default function ContactForm() {
         <label className="text-sm font-bold text-slate-700">
           Name
           <input
-            className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none transition focus:border-[#0f3f78] focus:ring-2 focus:ring-blue-100"
+            className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none transition focus:border-navy focus:ring-2 focus:ring-blue-100"
             name="name"
             value={fields.name}
             onChange={(event) => setFields({ ...fields, name: event.target.value })}
@@ -72,7 +72,7 @@ export default function ContactForm() {
         <label className="text-sm font-bold text-slate-700">
           Email
           <input
-            className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none transition focus:border-[#0f3f78] focus:ring-2 focus:ring-blue-100"
+            className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none transition focus:border-navy focus:ring-2 focus:ring-blue-100"
             name="email"
             type="email"
             value={fields.email}
@@ -86,7 +86,7 @@ export default function ContactForm() {
       <label className="block text-sm font-bold text-slate-700">
         Subject
         <input
-          className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none transition focus:border-[#0f3f78] focus:ring-2 focus:ring-blue-100"
+          className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none transition focus:border-navy focus:ring-2 focus:ring-blue-100"
           name="subject"
           value={fields.subject}
           onChange={(event) => setFields({ ...fields, subject: event.target.value })}
@@ -97,7 +97,7 @@ export default function ContactForm() {
       <label className="block text-sm font-bold text-slate-700">
         Message
         <textarea
-          className="mt-2 min-h-40 w-full resize-y rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none transition focus:border-[#0f3f78] focus:ring-2 focus:ring-blue-100"
+          className="mt-2 min-h-40 w-full resize-y rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none transition focus:border-navy focus:ring-2 focus:ring-blue-100"
           name="message"
           value={fields.message}
           onChange={(event) => setFields({ ...fields, message: event.target.value })}
@@ -110,7 +110,7 @@ export default function ContactForm() {
         <p
           className={`rounded-xl px-4 py-3 text-sm font-semibold ${
             status.type === "success"
-              ? "bg-emerald-50 text-emerald-800"
+              ? "bg-green-50 text-green-800"
               : "bg-red-50 text-red-800"
           }`}
           role="status"
@@ -121,7 +121,7 @@ export default function ContactForm() {
       )}
 
       <button
-        className="rounded-xl bg-[#0f3f78] px-6 py-3 font-bold text-white transition hover:bg-[#0a2d56] disabled:cursor-not-allowed disabled:opacity-60"
+        className="rounded-xl bg-navy px-6 py-3 font-bold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60"
         type="submit"
         disabled={submitting}
       >

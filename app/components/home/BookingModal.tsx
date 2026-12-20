@@ -375,7 +375,7 @@ export default function BookingModal({
                 <button
                   key={route}
                   onClick={() => selectPopularRoute(route)}
-                  className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold transition ${selectedRoute === route ? "border-orange bg-orange text-white" : "border-slate-200 text-slate-700 hover:border-orange/40"}`}
+                  className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold transition ${selectedRoute === route ? "border-orange bg-orange text-navy" : "border-slate-200 text-slate-700 hover:border-orange/40"}`}
                 >
                   {route}
                 </button>
@@ -435,12 +435,12 @@ export default function BookingModal({
               </label>
 
               {referralSource === "link" && referralValidation.state === "valid" ? (
-                <div className="flex items-center justify-between gap-3 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+                <div className="flex items-center justify-between gap-3 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-800">
                   <span>
                     Referred by <strong>{referralValidation.ambassadorName || "an ambassador"}</strong> — thanks for supporting them!
                   </span>
                   {onRemoveReferral && (
-                    <button type="button" onClick={onRemoveReferral} className="shrink-0 text-xs font-semibold text-emerald-700 underline">
+                    <button type="button" onClick={onRemoveReferral} className="shrink-0 text-xs font-semibold text-green-700 underline">
                       Not you?
                     </button>
                   )}
@@ -454,7 +454,7 @@ export default function BookingModal({
                 </label>
               )}
               {referralSource !== "link" && referralValidation.state !== "idle" && (
-                <p className={`text-sm ${referralValidation.state === "valid" ? "text-emerald-600" : referralValidation.state === "checking" ? "text-slate-500" : "text-red-600"}`}>
+                <p className={`text-sm ${referralValidation.state === "valid" ? "text-green-600" : referralValidation.state === "checking" ? "text-slate-500" : "text-red-600"}`}>
                   {referralValidation.message}
                 </p>
               )}
@@ -655,7 +655,7 @@ export default function BookingModal({
             <p className="font-semibold text-navy">Booking is available now</p>
             <p className="mt-1">You can continue as a guest and receive your booking confirmation right away.</p>
           </div>
-          <button onClick={onSubmit} disabled={loading || !isFormValid || notEnoughSeats || needsBusChoice} className="w-full rounded-md bg-orange py-3.5 font-black text-white transition hover:bg-orange-hover disabled:bg-slate-300 disabled:hover:bg-slate-300">
+          <button onClick={onSubmit} disabled={loading || !isFormValid || notEnoughSeats || needsBusChoice} className="w-full rounded-md bg-orange py-3.5 font-black text-navy transition hover:bg-orange-bright disabled:bg-slate-300 disabled:hover:bg-slate-300">
             {loading ? "Processing..." : "Confirm Booking"}
           </button>
         </div>

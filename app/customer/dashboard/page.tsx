@@ -126,9 +126,9 @@ export default function CustomerDashboardPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f3f7fb]">
+      <div className="flex min-h-screen items-center justify-center bg-gray-100">
         <div className="text-center">
-          <div className="mb-4 h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-[#0A4D8C] mx-auto"></div>
+          <div className="mb-4 h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-navy mx-auto"></div>
           <p className="text-slate-600">Loading your dashboard...</p>
         </div>
       </div>
@@ -144,14 +144,14 @@ export default function CustomerDashboardPage() {
       )}
 
       {linkedBookingsMessage && (
-        <div className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">{linkedBookingsMessage}</div>
+        <div className="mb-6 rounded-2xl border border-green-200 bg-green-50 p-4 text-sm text-green-700">{linkedBookingsMessage}</div>
       )}
 
       {/* Welcome hero */}
-      <div className="relative mb-8 overflow-hidden rounded-[28px] border border-slate-200 bg-gradient-to-r from-[#0A4D8C] via-[#0d5aa3] to-[#0A4D8C] p-7 text-white shadow-lg shadow-[#0A4D8C]/15 sm:p-9">
+      <div className="relative mb-8 overflow-hidden rounded-[28px] border border-slate-200 bg-gradient-to-r from-navy via-navy to-navy p-7 text-white shadow-lg shadow-navy/15 sm:p-9">
         <Sparkles className="pointer-events-none absolute -right-6 -top-8 h-40 w-40 text-white/10" strokeWidth={1} />
         <p className="text-xs font-bold uppercase tracking-[0.3em] text-white/60">Welcome back</p>
-        <h1 className="mt-2 text-3xl font-black sm:text-4xl">Hello, {firstName}</h1>
+        <h2 className="mt-2 text-3xl font-black sm:text-4xl">Hello, {firstName}</h2>
         <p className="mt-2 max-w-xl text-base text-white/80">
           {profile?.customerType === "student"
             ? "Ready for your next trip? Book now or check your upcoming journeys."
@@ -161,7 +161,7 @@ export default function CustomerDashboardPage() {
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:gap-4">
           <Link
             href="/book"
-            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#F7931E] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-black/10 transition hover:bg-[#e67e0f]"
+            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-orange px-6 py-3 text-sm font-bold text-navy shadow-lg shadow-black/10 transition hover:bg-orange-bright"
           >
             <Plane size={17} strokeWidth={2.25} />
             Book a Trip
@@ -173,7 +173,7 @@ export default function CustomerDashboardPage() {
             <Inbox size={17} strokeWidth={2.25} />
             View Messages
             {unreadCount > 0 ? (
-              <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white px-1 text-[11px] font-bold text-[#0A4D8C]">
+              <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white px-1 text-[11px] font-bold text-navy">
                 {unreadCount}
               </span>
             ) : null}
@@ -185,7 +185,7 @@ export default function CustomerDashboardPage() {
       <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { label: "Upcoming trips", value: upcomingBookings.length, icon: CalendarCheck2, tint: "bg-blue-50 text-blue-600 ring-blue-100" },
-          { label: "Completed trips", value: completedBookings.length, icon: CheckCircle2, tint: "bg-emerald-50 text-emerald-600 ring-emerald-100" },
+          { label: "Completed trips", value: completedBookings.length, icon: CheckCircle2, tint: "bg-green-50 text-green-600 ring-green-100" },
           { label: "Cancelled trips", value: cancelledBookings.length, icon: XCircle, tint: "bg-red-50 text-red-600 ring-red-100" },
           { label: "Customer ID", value: profile?.customerNumber || "—", icon: IdCard, tint: "bg-amber-50 text-amber-600 ring-amber-100" },
         ].map((stat) => {
@@ -210,7 +210,7 @@ export default function CustomerDashboardPage() {
           <section id="trips">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-xl font-black text-slate-900">Upcoming Trips</h2>
-              <Link href="/book" className="inline-flex items-center gap-1 text-sm font-semibold text-[#0A4D8C] hover:text-[#083a6b]">
+              <Link href="/book" className="inline-flex items-center gap-1 text-sm font-semibold text-navy hover:text-navy-midnight">
                 Book another <ArrowUpRight size={14} />
               </Link>
             </div>
@@ -221,7 +221,7 @@ export default function CustomerDashboardPage() {
                 <p className="text-slate-600">No upcoming trips scheduled. Time to book your next adventure!</p>
                 <Link
                   href="/book"
-                  className="mt-4 inline-block rounded-2xl bg-[#0A4D8C] px-6 py-3 text-sm font-semibold text-white hover:bg-[#083a6b]"
+                  className="mt-4 inline-block rounded-2xl bg-navy px-6 py-3 text-sm font-semibold text-white hover:bg-navy-midnight"
                 >
                   Book a Trip
                 </Link>
@@ -236,7 +236,7 @@ export default function CustomerDashboardPage() {
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                       <div className="space-y-2">
                         <h3 className="flex items-center gap-2.5 text-lg font-bold text-slate-900">
-                          <MetaIcon icon={MapPin} tint="bg-blue-50 text-[#0A4D8C]" />
+                          <MetaIcon icon={MapPin} tint="bg-blue-50 text-navy" />
                           {booking.destination}
                         </h3>
                         <p className="flex items-center gap-2.5 text-sm text-slate-600">
@@ -252,7 +252,7 @@ export default function CustomerDashboardPage() {
                         <StatusBadge status={booking.status} />
                         <Link
                           href={`/customer/bookings/${booking.bookingId}`}
-                          className="inline-flex items-center gap-1 rounded-2xl bg-[#0A4D8C] px-4 py-2 text-xs font-bold text-white hover:bg-[#083a6b]"
+                          className="inline-flex items-center gap-1 rounded-2xl bg-navy px-4 py-2 text-xs font-bold text-white hover:bg-navy-midnight"
                         >
                           View Details
                         </Link>
@@ -273,7 +273,7 @@ export default function CustomerDashboardPage() {
                 <p className="text-slate-600">You haven&apos;t made any bookings yet.</p>
                 <Link
                   href="/book"
-                  className="mt-4 inline-block rounded-2xl bg-[#0A4D8C] px-6 py-3 text-sm font-semibold text-white hover:bg-[#083a6b]"
+                  className="mt-4 inline-block rounded-2xl bg-navy px-6 py-3 text-sm font-semibold text-white hover:bg-navy-midnight"
                 >
                   Book Your First Trip
                 </Link>
@@ -300,7 +300,7 @@ export default function CustomerDashboardPage() {
                       </div>
                       <Link
                         href={`/customer/bookings/${booking.bookingId}`}
-                        className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#0A4D8C] hover:text-[#083a6b]"
+                        className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-navy hover:text-navy-midnight"
                       >
                         View details <ArrowUpRight size={14} />
                       </Link>
@@ -340,7 +340,7 @@ export default function CustomerDashboardPage() {
                             <td className="px-6 py-4">
                               <Link
                                 href={`/customer/bookings/${booking.bookingId}`}
-                                className="inline-flex items-center gap-1 text-sm font-semibold text-[#0A4D8C] hover:text-[#083a6b]"
+                                className="inline-flex items-center gap-1 text-sm font-semibold text-navy hover:text-navy-midnight"
                               >
                                 View <ArrowUpRight size={14} />
                               </Link>
@@ -361,11 +361,11 @@ export default function CustomerDashboardPage() {
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-base font-black text-slate-900">
-                <MessageCircle size={18} className="text-[#0A4D8C]" strokeWidth={2.25} />
+                <MessageCircle size={18} className="text-navy" strokeWidth={2.25} />
                 Inbox
               </h2>
               {unreadCount > 0 ? (
-                <span className="rounded-full bg-[#F7931E]/10 px-2.5 py-1 text-xs font-bold text-[#F7931E]">{unreadCount} new</span>
+                <span className="rounded-full bg-orange/10 px-2.5 py-1 text-xs font-bold text-orange-text">{unreadCount} new</span>
               ) : null}
             </div>
 
@@ -376,10 +376,10 @@ export default function CustomerDashboardPage() {
             ) : (
               <ul className="space-y-3">
                 {inboxPreview.map((item) => (
-                  <li key={item.id} className={`rounded-xl border p-3.5 ${item.read_at ? "border-slate-200 bg-white" : "border-[#0A4D8C]/20 bg-[#f6fbff]"}`}>
+                  <li key={item.id} className={`rounded-xl border p-3.5 ${item.read_at ? "border-slate-200 bg-white" : "border-navy/20 bg-off-white"}`}>
                     <div className="flex items-start justify-between gap-2">
                       <p className="text-sm font-semibold text-slate-900 line-clamp-1">{item.title}</p>
-                      {!item.read_at ? <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#F7931E]" /> : null}
+                      {!item.read_at ? <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-orange" /> : null}
                     </div>
                     <p className="mt-1 text-xs text-slate-500 line-clamp-2">{item.message}</p>
                   </li>
@@ -389,13 +389,13 @@ export default function CustomerDashboardPage() {
 
             <Link
               href="/customer/messages"
-              className="mt-4 flex items-center justify-center gap-1 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-[#0A4D8C] hover:bg-slate-50"
+              className="mt-4 flex items-center justify-center gap-1 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-navy hover:bg-slate-50"
             >
               Open full inbox <ArrowUpRight size={14} />
             </Link>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-[#0A4D8C] to-[#083a6b] p-5 text-white shadow-sm">
+          <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-navy to-navy-midnight p-5 text-white shadow-sm">
             <p className="text-xs font-bold uppercase tracking-[0.25em] text-white/60">Need help?</p>
             <p className="mt-2 text-sm text-white/85">
               Message our support team anytime from your inbox — we typically reply within a few hours.

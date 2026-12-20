@@ -254,7 +254,7 @@ export default function AdminReferralsPage() {
         <LoadingState label="Loading referrals…" />
       ) : (
         <div className="space-y-6">
-          <div className="bg-white border border-[#d7ebff] rounded-xl shadow-sm p-6">
+          <div className="bg-white border border-primary-100 rounded-xl shadow-sm p-6">
             {ambassadorMessage && <div className="mb-4 rounded-lg border border-primary-200 bg-primary-100 p-3 text-sm text-primary-700">{ambassadorMessage}</div>}
             <div>
               {createdAmbassadorCredentials ? (
@@ -362,7 +362,7 @@ export default function AdminReferralsPage() {
           </div>
 
           <div className="grid gap-6 xl:grid-cols-2">
-            <div className="bg-white border border-[#d7ebff] rounded-xl shadow-sm p-6">
+            <div className="bg-white border border-primary-100 rounded-xl shadow-sm p-6">
               <h4 className="font-bold text-primary-900">Ambassadors</h4>
               <div className="mt-4 space-y-3">
                 {ambassadors.length === 0 ? (
@@ -382,7 +382,7 @@ export default function AdminReferralsPage() {
                           </div>
                           <div className="text-right">
                             <span
-                              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${String(ambassador.status || "active").toLowerCase() === "active" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}
+                              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${String(ambassador.status || "active").toLowerCase() === "active" ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700"}`}
                             >
                               {String(ambassador.status || "active")}
                             </span>
@@ -450,7 +450,7 @@ export default function AdminReferralsPage() {
               </div>
             </div>
 
-            <div className="bg-white border border-[#d7ebff] rounded-xl shadow-sm p-6">
+            <div className="bg-white border border-primary-100 rounded-xl shadow-sm p-6">
               <h4 className="font-bold text-primary-900">Referral Bookings</h4>
               <div className="mt-3 grid gap-2 md:grid-cols-2">
                 <select value={referralFilters.ambassador} onChange={(e) => setReferralFilters({ ...referralFilters, ambassador: e.target.value })} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
@@ -508,7 +508,7 @@ export default function AdminReferralsPage() {
                         </div>
                       </div>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        <button onClick={() => void updateCommissionStatus(String(referral.id), "approved")} disabled={updatingCommission === String(referral.id)} className="rounded border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 disabled:opacity-50">
+                        <button onClick={() => void updateCommissionStatus(String(referral.id), "approved")} disabled={updatingCommission === String(referral.id)} className="rounded border border-green-200 bg-green-50 px-2.5 py-1 text-[11px] font-semibold text-green-700 disabled:opacity-50">
                           {updatingCommission === String(referral.id) ? "Updating..." : "Approve"}
                         </button>
                         <button onClick={() => void updateCommissionStatus(String(referral.id), "paid")} disabled={updatingCommission === String(referral.id)} className="rounded border border-primary-200 bg-primary-50 px-2.5 py-1 text-[11px] font-semibold text-primary-700 disabled:opacity-50">

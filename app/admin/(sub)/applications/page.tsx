@@ -327,7 +327,7 @@ export default function AdminApplicationsPage() {
       <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_18px_45px_-24px_rgba(10,77,140,0.35)] md:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#0a4d8c]">Admin recruitment workspace</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-navy">Admin recruitment workspace</p>
             <h1 className="mt-3 text-3xl font-black tracking-tight text-slate-900 md:text-4xl">Ambassador Applications</h1>
             <p className="mt-2 max-w-2xl text-sm text-slate-600 md:text-base">
               Manage, review and approve Campus Ambassador applications with a recruitment-style workflow tailored for Travel with Hawkins.
@@ -341,7 +341,7 @@ export default function AdminApplicationsPage() {
               <button
                 type="button"
                 onClick={exportApplications}
-                className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-[#0a4d8c] hover:text-[#0a4d8c]"
+                className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-navy-midnight hover:text-navy-midnight"
               >
                 <IconDownload className="h-4 w-4" />
                 Export Applications
@@ -349,7 +349,7 @@ export default function AdminApplicationsPage() {
               <button
                 type="button"
                 onClick={() => void load()}
-                className="inline-flex items-center gap-2 rounded-full bg-[#0a4d8c] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#083a6b]"
+                className="inline-flex items-center gap-2 rounded-full bg-navy px-4 py-2 text-sm font-semibold text-white transition hover:bg-navy-midnight"
               >
                 Refresh
               </button>
@@ -380,12 +380,12 @@ export default function AdminApplicationsPage() {
                   card.tone === "orange"
                     ? "bg-orange-100 text-orange-500"
                     : card.tone === "green"
-                      ? "bg-emerald-100 text-emerald-600"
+                      ? "bg-green-100 text-green-600"
                       : card.tone === "red"
                         ? "bg-red-100 text-red-600"
                         : card.tone === "purple"
                           ? "bg-violet-100 text-violet-600"
-                          : "bg-blue-100 text-[#0a4d8c]"
+                          : "bg-blue-100 text-navy"
                 }`}
               >
                 {card.icon}
@@ -403,26 +403,26 @@ export default function AdminApplicationsPage() {
             <input
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm text-slate-900 outline-none transition focus:border-[#0a4d8c] focus:bg-white"
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm text-slate-900 outline-none transition focus:border-navy focus:bg-white"
               placeholder="Search by name, student ID, or email"
             />
           </label>
 
-          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-[#0a4d8c]">
+          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-navy">
             <option value="all">All statuses</option>
             <option value="pending">Pending</option>
             <option value="approved">Approved</option>
             <option value="rejected">Rejected</option>
           </select>
 
-          <select value={universityFilter} onChange={(event) => setUniversityFilter(event.target.value)} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-[#0a4d8c]">
+          <select value={universityFilter} onChange={(event) => setUniversityFilter(event.target.value)} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-navy">
             <option value="all">All universities</option>
             {universities.map((university) => (
               <option key={university} value={university}>{university}</option>
             ))}
           </select>
 
-          <select value={programFilter} onChange={(event) => setProgramFilter(event.target.value)} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-[#0a4d8c]">
+          <select value={programFilter} onChange={(event) => setProgramFilter(event.target.value)} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-navy">
             <option value="all">All programmes</option>
             {programs.map((program) => (
               <option key={program} value={program}>{program}</option>
@@ -430,8 +430,8 @@ export default function AdminApplicationsPage() {
           </select>
 
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-1">
-            <input value={dateFilter} onChange={(event) => setDateFilter(event.target.value)} type="date" className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-[#0a4d8c]" />
-            <select value={sortBy} onChange={(event) => setSortBy(event.target.value as SortOption)} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-[#0a4d8c]">
+            <input value={dateFilter} onChange={(event) => setDateFilter(event.target.value)} type="date" className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-navy" />
+            <select value={sortBy} onChange={(event) => setSortBy(event.target.value as SortOption)} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-navy">
               <option value="newest">Newest</option>
               <option value="oldest">Oldest</option>
               <option value="updated">Recently Updated</option>
@@ -452,7 +452,7 @@ export default function AdminApplicationsPage() {
                 const allSelected = ids.every((id) => selectedIds.includes(id));
                 setSelectedIds((current) => (allSelected ? current.filter((id) => !ids.includes(id)) : Array.from(new Set([...current, ...ids]))));
               }}
-              className="h-4 w-4 rounded border-slate-300 text-[#0a4d8c] focus:ring-[#0a4d8c]"
+              className="h-4 w-4 rounded border-slate-300 text-navy focus:ring-navy"
             />
             <span>Select visible</span>
           </div>
@@ -496,22 +496,22 @@ export default function AdminApplicationsPage() {
                     <tr
                       key={application.id}
                       onClick={() => setSelectedApplication(application)}
-                      className="cursor-pointer border-t border-slate-100 transition hover:bg-[#f8fbff]"
+                      className="cursor-pointer border-t border-slate-100 transition hover:bg-off-white"
                     >
                       <td className="px-3 py-3" onClick={(event) => event.stopPropagation()}>
                         <input
                           type="checkbox"
-                          className="h-4 w-4 rounded border-slate-300 text-[#0a4d8c] focus:ring-[#0a4d8c]"
+                          className="h-4 w-4 rounded border-slate-300 text-navy focus:ring-navy"
                           checked={selectedIds.includes(application.id)}
                           onChange={() => toggleSelected(application.id)}
                         />
                       </td>
                       <td className="px-3 py-3">
-                        <div className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-[#edf5ff]">
+                        <div className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-primary-50">
                           {application.profile_image_url ? (
                             <Image src={application.profile_image_url} alt={application.full_name} fill className="object-cover" />
                           ) : (
-                            <span className="text-sm font-bold text-[#0a4d8c]">{getInitials(application.full_name)}</span>
+                            <span className="text-sm font-bold text-navy">{getInitials(application.full_name)}</span>
                           )}
                         </div>
                       </td>
@@ -532,7 +532,7 @@ export default function AdminApplicationsPage() {
                               requestAction(application.id, "approve");
                             }}
                             disabled={processingId === application.id || application.status !== "pending"}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0a4d8c] text-white transition hover:bg-[#083a6b] disabled:opacity-50"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-navy text-white transition hover:bg-navy-midnight disabled:opacity-50"
                           >
                             <IconCheck className="h-4 w-4" />
                           </button>
@@ -561,7 +561,7 @@ export default function AdminApplicationsPage() {
           <aside className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_18px_45px_-24px_rgba(10,77,140,0.35)] md:p-6">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-[#0a4d8c]">Application detail</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-navy">Application detail</p>
                 <h2 className="mt-2 text-2xl font-black text-slate-900">{selectedApplicationDetails.full_name}</h2>
                 <p className="mt-1 text-sm text-slate-500">{selectedApplicationDetails.student_id} • {selectedApplicationDetails.university || "—"}</p>
               </div>
@@ -570,12 +570,12 @@ export default function AdminApplicationsPage() {
               </button>
             </div>
 
-            <div className="mt-5 flex items-center gap-4 rounded-[20px] bg-[#f8fbff] p-4">
+            <div className="mt-5 flex items-center gap-4 rounded-[20px] bg-off-white p-4">
               <div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-white shadow-sm">
                 {selectedApplicationDetails.profile_image_url ? (
                   <Image src={selectedApplicationDetails.profile_image_url} alt={selectedApplicationDetails.full_name} fill className="object-cover" />
                 ) : (
-                  <span className="text-lg font-black text-[#0a4d8c]">{getInitials(selectedApplicationDetails.full_name)}</span>
+                  <span className="text-lg font-black text-navy">{getInitials(selectedApplicationDetails.full_name)}</span>
                 )}
               </div>
               <div className="min-w-0 flex-1 space-y-1 text-sm text-slate-700">
@@ -606,7 +606,7 @@ export default function AdminApplicationsPage() {
             </div>
 
             <div className="mt-5 rounded-[20px] border border-slate-200 bg-white p-4 shadow-sm">
-              <div className="flex items-center gap-2 text-[#0a4d8c]">
+              <div className="flex items-center gap-2 text-navy">
                 <IconInfo className="h-4 w-4" />
                 <p className="text-sm font-semibold">Why do you want to become a Travel with Hawkins Campus Ambassador?</p>
               </div>
@@ -631,7 +631,7 @@ export default function AdminApplicationsPage() {
                       .map((entry) => entry.trim())
                       .filter(Boolean)
                       .map((entry) => (
-                        <span key={entry} className="rounded-full border border-[#d7ebff] bg-[#f8fbff] px-3 py-1 text-xs font-semibold text-[#0a4d8c]">
+                        <span key={entry} className="rounded-full border border-primary-100 bg-off-white px-3 py-1 text-xs font-semibold text-navy">
                           {entry}
                         </span>
                       ))
@@ -665,7 +665,7 @@ export default function AdminApplicationsPage() {
                 type="button"
                 onClick={() => requestAction(selectedApplicationDetails.id, "approve")}
                 disabled={processingId === selectedApplicationDetails.id || selectedApplicationDetails.status !== "pending"}
-                className="inline-flex items-center gap-2 rounded-full bg-[#0a4d8c] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#083a6b] disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-full bg-navy px-4 py-2 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:opacity-50"
               >
                 <IconCheck className="h-4 w-4" />
                 Approve
@@ -700,8 +700,8 @@ export default function AdminApplicationsPage() {
       {approvalPayload ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4">
           <div className="w-full max-w-2xl rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_20px_70px_-24px_rgba(15,23,42,0.45)]">
-            <div className="flex items-center gap-3 rounded-[22px] bg-emerald-50 p-4 text-emerald-800">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-2xl">🎉</div>
+            <div className="flex items-center gap-3 rounded-[22px] bg-green-50 p-4 text-green-800">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-100 text-2xl">🎉</div>
               <div>
                 <p className="text-lg font-black">Ambassador Account Created Successfully!</p>
                 <p className="text-sm">These one-time credentials will stay here until you close this window or open the ambassador profile.</p>
@@ -728,7 +728,7 @@ export default function AdminApplicationsPage() {
             </div>
 
             <div className="mt-5 flex flex-wrap gap-3">
-              <button type="button" onClick={copyCredentials} className="inline-flex items-center gap-2 rounded-full bg-[#0a4d8c] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#083a6b]">
+              <button type="button" onClick={copyCredentials} className="inline-flex items-center gap-2 rounded-full bg-navy px-4 py-2 text-sm font-semibold text-white transition hover:bg-navy-midnight">
                 <IconClipboard className="h-4 w-4" />
                 {copied ? "Copied" : "Copy Credentials"}
               </button>

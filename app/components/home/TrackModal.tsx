@@ -103,7 +103,7 @@ export default function TrackModal({ trackId, onTrackIdChange, trackContact, onT
           value={trackContact}
           onChange={(e) => onTrackContactChange(e.target.value)}
         />
-        <button onClick={onTrack} disabled={trackLoading} className="mt-3 w-full rounded-md bg-orange py-3.5 font-black text-white transition hover:bg-orange-hover disabled:bg-slate-300 disabled:hover:bg-slate-300">
+        <button onClick={onTrack} disabled={trackLoading} className="mt-3 w-full rounded-md bg-orange py-3.5 font-black text-navy transition hover:bg-orange-bright disabled:bg-slate-300 disabled:hover:bg-slate-300">
           {trackLoading ? "Searching..." : "Check Status"}
         </button>
         {trackResult && (() => {
@@ -156,11 +156,11 @@ export default function TrackModal({ trackId, onTrackIdChange, trackContact, onT
             )}
 
             {fullyPaid && (
-              <div className="mb-3 rounded-md border-2 border-emerald-300 bg-emerald-50 p-4">
-                <p className="text-xs font-black uppercase tracking-wide text-emerald-800">Booking fee and fare paid</p>
+              <div className="mb-3 rounded-md border-2 border-green-300 bg-green-50 p-4">
+                <p className="text-xs font-black uppercase tracking-wide text-green-800">Booking fee and fare paid</p>
                 <Link
                   href={paymentHref}
-                  className="mt-3 inline-flex w-full items-center justify-center rounded-md bg-emerald-600 py-3 text-sm font-black text-white"
+                  className="mt-3 inline-flex w-full items-center justify-center rounded-md bg-green-700 py-3 text-sm font-black text-white"
                 >
                   View Payment &amp; Download Receipt
                 </Link>

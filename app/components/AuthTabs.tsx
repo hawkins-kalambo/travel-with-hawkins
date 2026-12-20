@@ -8,7 +8,7 @@ export default function AuthTabs({ active }: AuthTabsProps) {
   const tabClass = (tab: "signin" | "signup") =>
     `flex-1 rounded-xl px-4 py-2.5 text-center text-sm font-semibold transition ${
       active === tab
-        ? "bg-white text-[#0A4D8C] shadow-sm"
+        ? "bg-white text-navy shadow-sm"
         : "text-slate-500 hover:text-slate-700"
     }`;
 

@@ -117,9 +117,9 @@ export default function CustomerSettingsPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f3f7fb]">
+      <div className="flex min-h-screen items-center justify-center bg-gray-100">
         <div className="text-center">
-          <div className="mb-4 h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-[#0A4D8C] mx-auto"></div>
+          <div className="mb-4 h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-navy mx-auto"></div>
           <p className="text-slate-600">Loading settings...</p>
         </div>
       </div>
@@ -148,7 +148,7 @@ export default function CustomerSettingsPage() {
               onClick={() => setActiveTab("notifications")}
               className={`flex w-full items-center gap-2.5 rounded-2xl px-4 py-3 text-left text-sm font-semibold transition ${
                 activeTab === "notifications"
-                  ? "bg-[#0A4D8C] text-white"
+                  ? "bg-navy text-white"
                   : "bg-white text-slate-700 hover:bg-slate-50 border border-slate-200"
               }`}
             >
@@ -159,7 +159,7 @@ export default function CustomerSettingsPage() {
               onClick={() => setActiveTab("privacy")}
               className={`flex w-full items-center gap-2.5 rounded-2xl px-4 py-3 text-left text-sm font-semibold transition ${
                 activeTab === "privacy"
-                  ? "bg-[#0A4D8C] text-white"
+                  ? "bg-navy text-white"
                   : "bg-white text-slate-700 hover:bg-slate-50 border border-slate-200"
               }`}
             >
@@ -170,7 +170,7 @@ export default function CustomerSettingsPage() {
               onClick={() => setActiveTab("security")}
               className={`flex w-full items-center gap-2.5 rounded-2xl px-4 py-3 text-left text-sm font-semibold transition ${
                 activeTab === "security"
-                  ? "bg-[#0A4D8C] text-white"
+                  ? "bg-navy text-white"
                   : "bg-white text-slate-700 hover:bg-slate-50 border border-slate-200"
               }`}
             >
@@ -201,7 +201,7 @@ export default function CustomerSettingsPage() {
                         onChange={() => handleToggle("emailNotifications")}
                         className="sr-only peer"
                       />
-                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#0A4D8C]/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0A4D8C]"></div>
+                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-navy/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-navy"></div>
                     </label>
                   </div>
 
@@ -217,7 +217,7 @@ export default function CustomerSettingsPage() {
                         onChange={() => handleToggle("notifyBookingConfirmed")}
                         className="sr-only peer"
                       />
-                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#0A4D8C]/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0A4D8C]"></div>
+                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-navy/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-navy"></div>
                     </label>
                   </div>
 
@@ -233,7 +233,7 @@ export default function CustomerSettingsPage() {
                         onChange={() => handleToggle("notifyTripReminder")}
                         className="sr-only peer"
                       />
-                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#0A4D8C]/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0A4D8C]"></div>
+                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-navy/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-navy"></div>
                     </label>
                   </div>
 
@@ -249,7 +249,7 @@ export default function CustomerSettingsPage() {
                         onChange={() => handleToggle("notifyAnnouncements")}
                         className="sr-only peer"
                       />
-                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#0A4D8C]/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0A4D8C]"></div>
+                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-navy/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-navy"></div>
                     </label>
                   </div>
                 </div>
@@ -257,7 +257,7 @@ export default function CustomerSettingsPage() {
                 <button
                   onClick={handleSave}
                   disabled={saving}
-                  className="w-full rounded-2xl bg-[#0A4D8C] px-6 py-3 text-sm font-semibold text-white hover:bg-[#083a6b] disabled:opacity-60"
+                  className="w-full rounded-2xl bg-navy px-6 py-3 text-sm font-semibold text-white hover:bg-navy-midnight disabled:opacity-60"
                 >
                   {saving ? "Saving..." : "Save Preferences"}
                 </button>
@@ -282,7 +282,7 @@ export default function CustomerSettingsPage() {
                       name="profileVisibility"
                       value={settings.profileVisibility}
                       onChange={handleSelectChange}
-                      className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-[#0A4D8C] focus:ring-4 focus:ring-[#0A4D8C]/10"
+                      className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-navy focus:ring-4 focus:ring-navy/10"
                     >
                       <option value="private">Private (Only you can see)</option>
                       <option value="public">Public (Everyone can see)</option>
@@ -301,7 +301,7 @@ export default function CustomerSettingsPage() {
                         onChange={() => handleToggle("showBookingHistory")}
                         className="sr-only peer"
                       />
-                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#0A4D8C]/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0A4D8C]"></div>
+                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-navy/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-navy"></div>
                     </label>
                   </div>
 
@@ -317,7 +317,7 @@ export default function CustomerSettingsPage() {
                         onChange={() => handleToggle("newsletterSubscription")}
                         className="sr-only peer"
                       />
-                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#0A4D8C]/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0A4D8C]"></div>
+                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-navy/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-navy"></div>
                     </label>
                   </div>
 
@@ -333,7 +333,7 @@ export default function CustomerSettingsPage() {
                         onChange={() => handleToggle("promotionalEmails")}
                         className="sr-only peer"
                       />
-                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#0A4D8C]/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0A4D8C]"></div>
+                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-navy/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-navy"></div>
                     </label>
                   </div>
                 </div>
@@ -341,7 +341,7 @@ export default function CustomerSettingsPage() {
                 <button
                   onClick={handleSave}
                   disabled={saving}
-                  className="w-full rounded-2xl bg-[#0A4D8C] px-6 py-3 text-sm font-semibold text-white hover:bg-[#083a6b] disabled:opacity-60"
+                  className="w-full rounded-2xl bg-navy px-6 py-3 text-sm font-semibold text-white hover:bg-navy-midnight disabled:opacity-60"
                 >
                   {saving ? "Saving..." : "Save Settings"}
                 </button>
@@ -364,7 +364,7 @@ export default function CustomerSettingsPage() {
                     </div>
                     <button
                       onClick={handleChangePassword}
-                      className="rounded-2xl bg-[#F7931E] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#e67e0f]"
+                      className="rounded-2xl bg-orange px-6 py-2.5 text-sm font-semibold text-navy hover:bg-orange-bright"
                     >
                       Change Password
                     </button>
@@ -382,7 +382,7 @@ export default function CustomerSettingsPage() {
                         onChange={() => handleToggle("twoFactorEnabled")}
                         className="sr-only peer"
                       />
-                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#0A4D8C]/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0A4D8C]"></div>
+                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-navy/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-navy"></div>
                     </label>
                   </div>
 

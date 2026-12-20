@@ -160,7 +160,7 @@ export default function VisitorBookingForm({ transferId, tripKind, maxPassengers
         <span>
           I understand the price of {formatMwk(price)} is for the whole vehicle and is charged in Malawi kwacha. If the partner can&apos;t do my trip,
           Travel With Hawkins arranges another or refunds me in full.{" "}
-          <a href="/terms" className="font-semibold text-[#0f3f78] underline" target="_blank">
+          <a href="/terms" className="font-semibold text-navy underline" target="_blank">
             Terms
           </a>
         </span>
@@ -168,7 +168,7 @@ export default function VisitorBookingForm({ transferId, tripKind, maxPassengers
 
       {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
-      <button type="submit" disabled={submitting || !agreed} className="w-full rounded-xl bg-[#0f3f78] px-5 py-3 text-base font-bold text-white disabled:opacity-50">
+      <button type="submit" disabled={submitting || !agreed} className="w-full rounded-xl bg-navy px-5 py-3 text-base font-bold text-white disabled:opacity-50">
         {submitting ? "Opening secure payment…" : `Continue to payment — ${formatMwk(price)}`}
       </button>
       <p className="text-center text-xs text-slate-500">Secure payment by card or mobile money through PayChangu.</p>

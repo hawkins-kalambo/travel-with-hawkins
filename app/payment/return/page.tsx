@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { generateReceiptPdfBlob, type PaymentReceiptRecord } from "@/lib/receiptGenerator";
 import { formatMwk } from "@/lib/currency";
-import WhatsAppButton from "../../components/WhatsAppButton";
 
 type StatusOutcome = "checking" | "paid" | "pending" | "failed" | "error";
 
@@ -124,7 +123,7 @@ function ReturnContent() {
       <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-xl">
         {outcome === "checking" && (
           <>
-            <div className="mx-auto mb-5 h-12 w-12 animate-spin rounded-full border-4 border-blue-100 border-t-[#0f3f78]" />
+            <div className="mx-auto mb-5 h-12 w-12 animate-spin rounded-full border-4 border-blue-100 border-t-navy" />
             <h1 className="text-xl font-black text-slate-900">Confirming your payment...</h1>
             <p className="mt-2 text-sm text-slate-600">Please wait while we verify this with our payment provider. Don&apos;t close this page.</p>
           </>
@@ -132,7 +131,7 @@ function ReturnContent() {
 
         {outcome === "paid" && (
           <>
-            <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-full bg-emerald-100 text-3xl text-emerald-600">✓</div>
+            <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-full bg-green-100 text-3xl text-green-600">✓</div>
             <h1 className="text-xl font-black text-slate-900">Payment confirmed</h1>
             <p className="mt-2 text-sm text-slate-600">Thank you for booking with Travel With Hawkins — see you on board!</p>
 
@@ -177,17 +176,36 @@ function ReturnContent() {
               </div>
             )}
 
-            <Link href="/" className="mt-5 inline-block w-full rounded-xl bg-[#0f3f78] px-6 py-3 text-sm font-black text-white transition hover:bg-[#0a2d56]">
-              Back to Home
-            </Link>
+            {bookingId && summary?.paymentType === "booking_fee" ? (
+              <>
+                <p className="mt-5 text-left text-sm text-slate-600">
+                  Your seat is confirmed. Next, pay the fare online now, or choose to pay it in cash when you board.
+                </p>
+                <Link
+                  href={`/payment?bookingId=${encodeURIComponent(bookingId)}`}
+                  className="mt-3 inline-block w-full rounded-xl bg-orange px-6 py-3 text-sm font-black text-navy transition hover:bg-orange-bright"
+                >
+                  Pay the fare or choose cash
+                </Link>
+                <Link href="/" className="mt-3 inline-block w-full rounded-xl border-2 border-navy px-6 py-3 text-sm font-black text-navy transition hover:bg-slate-50">
+                  Back to Home
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link href="/" className="mt-5 inline-block w-full rounded-xl bg-navy px-6 py-3 text-sm font-black text-white transition hover:bg-navy-midnight">
+                  Back to Home
+                </Link>
 
-            {bookingId && (
-              <Link
-                href={`/payment?bookingId=${encodeURIComponent(bookingId)}`}
-                className="mt-3 inline-block w-full rounded-xl border-2 border-[#0f3f78] px-6 py-3 text-sm font-black text-[#0f3f78] transition hover:bg-slate-50"
-              >
-                Track This Booking
-              </Link>
+                {bookingId && (
+                  <Link
+                    href={`/payment?bookingId=${encodeURIComponent(bookingId)}`}
+                    className="mt-3 inline-block w-full rounded-xl border-2 border-navy px-6 py-3 text-sm font-black text-navy transition hover:bg-slate-50"
+                  >
+                    Track This Booking
+                  </Link>
+                )}
+              </>
             )}
 
             {receiptUrl ? (
@@ -218,7 +236,7 @@ function ReturnContent() {
               Your payment is taking longer than usual to confirm. Use the Track Booking page in a few minutes to check its status.
             </p>
             <p className="mt-3 text-xs text-slate-500">Need help now? Tap the WhatsApp button to chat with our support team.</p>
-            <Link href="/" className="mt-6 inline-block w-full rounded-xl bg-[#0f3f78] px-6 py-3 text-sm font-black text-white transition hover:bg-[#0a2d56]">
+            <Link href="/" className="mt-6 inline-block w-full rounded-xl bg-navy px-6 py-3 text-sm font-black text-white transition hover:bg-navy-midnight">
               Back to homepage
             </Link>
           </>
@@ -232,14 +250,13 @@ function ReturnContent() {
               We couldn&apos;t confirm this payment. If money left your account, please contact support with your booking ID before trying again.
             </p>
             <p className="mt-3 text-xs text-slate-500">Tap the WhatsApp button to reach our support team directly.</p>
-            <Link href="/" className="mt-6 inline-block w-full rounded-xl bg-[#0f3f78] px-6 py-3 text-sm font-black text-white transition hover:bg-[#0a2d56]">
+            <Link href="/" className="mt-6 inline-block w-full rounded-xl bg-navy px-6 py-3 text-sm font-black text-white transition hover:bg-navy-midnight">
               Back to homepage
             </Link>
           </>
         )}
       </div>
 
-      {(outcome === "pending" || outcome === "failed" || outcome === "error") && <WhatsAppButton />}
     </div>
   );
 }
@@ -249,7 +266,7 @@ export default function PaymentReturnPage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-slate-50">
-          <div className="h-12 w-12 animate-spin rounded-full border-4 border-blue-100 border-t-[#0f3f78]" />
+          <div className="h-12 w-12 animate-spin rounded-full border-4 border-blue-100 border-t-navy" />
         </div>
       }
     >

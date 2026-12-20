@@ -71,7 +71,7 @@ export default function AmbassadorSecurityPage() {
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#0f3f78]">Security</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.25em] text-navy">Security</p>
               <h1 className="mt-2 text-3xl font-black text-slate-900">Change password</h1>
             </div>
             <div className="flex gap-2">
@@ -102,7 +102,7 @@ export default function AmbassadorSecurityPage() {
                 <span className="text-xs font-semibold text-slate-600">{passwordLabel}</span>
               </div>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
-                <div className="h-full rounded-full bg-[#0f3f78]" style={{ width: `${Math.min(100, passwordScore * 25)}%` }} />
+                <div className="h-full rounded-full bg-navy" style={{ width: `${Math.min(100, passwordScore * 25)}%` }} />
               </div>
             </div>
 
@@ -111,7 +111,7 @@ export default function AmbassadorSecurityPage() {
               Show passwords
             </label>
 
-            <button type="submit" disabled={loading} className="rounded-xl bg-[#0f3f78] px-4 py-3 text-sm font-semibold text-white hover:bg-[#0a2d56] disabled:opacity-50">
+            <button type="submit" disabled={loading} className="rounded-xl bg-navy px-4 py-3 text-sm font-semibold text-white hover:bg-navy-midnight disabled:opacity-50">
               {loading ? "Updating..." : "Update password"}
             </button>
           </div>

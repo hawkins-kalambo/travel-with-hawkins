@@ -2,33 +2,29 @@
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import SiteHeader from "./components/home/SiteHeader";
 import HeroSection from "./components/home/HeroSection";
 import TripSearchCard from "./components/home/TripSearchCard";
-import StatsStrip from "./components/home/StatsStrip";
+import ServiceSearch, { type ServiceTab } from "./components/home/ServiceSearch";
+import { PartnerSection, VisitMalawiSection } from "./components/home/VisitAndPartnerSections";
 import PopularRoutesSection from "./components/home/PopularRoutesSection";
 import TaxiSection, { type TaxiFare } from "./components/home/TaxiSection";
 import TaxiBookingModal from "./components/home/TaxiBookingModal";
 import CarHireSection, { type CarHireListing } from "./components/home/CarHireSection";
 import CarHireBookingModal from "./components/home/CarHireBookingModal";
-import AccountBenefitsSection from "./components/home/AccountBenefitsSection";
 import StudentsSection from "./components/home/StudentsSection";
 import WhyChooseUsSection from "./components/home/WhyChooseUsSection";
-import TeamSection from "./components/home/TeamSection";
-import AppBanner from "./components/home/AppBanner";
 import FAQSection from "./components/home/FAQSection";
-import SiteFooter from "./components/home/SiteFooter";
 import BookingModal, { type BookingFormState, type ReferralValidationState } from "./components/home/BookingModal";
 import TrackModal from "./components/home/TrackModal";
 import BookingSuccessModal, { type BookingSuccessData } from "./components/home/BookingSuccessModal";
-import WhatsAppButton from "./components/WhatsAppButton";
 import WebsiteChatWidget from "./components/WebsiteChatWidget";
 import { normalizeBookingRecord } from "@/lib/bookingClientUtils";
+import { buildTripsHref } from "@/lib/tripSearch";
 import { REFERRAL_STORAGE_KEY, resolveInitialReferral, type ReferralSource } from "@/lib/referralStorage";
 import { fetchActiveUniversities, type ActiveUniversity } from "@/lib/universitiesClient";
 import { normalizeMalawiPhone } from "@/lib/phoneNumbers";
 import { planTrip } from "@/lib/places";
-import { buildJourneyName, type JourneyDirection } from "@/lib/journeyDirection";
+import type { JourneyDirection } from "@/lib/journeyDirection";
 import { routeCardsFromRows, type RouteCard, type RouteRowLike } from "@/lib/routeCards";
 
 type BookingStatus = "Booked" | "Confirmed" | "Boarding" | "Departed" | "Arrived" | "Completed" | "Cancelled" | string;
@@ -66,6 +62,7 @@ type HomeProps = {
 
 export default function Home({ initialTrip, initialReferralCode }: HomeProps = {}) {
   const router = useRouter();
+  const [serviceTab, setServiceTab] = useState<ServiceTab>("bus");
   const tripSearchRef = useRef<HTMLFormElement>(null);
   const departureSelectRef = useRef<HTMLSelectElement>(null);
   const [bookingType, setBookingType] = useState<"route" | "custom">("custom");
@@ -195,33 +192,15 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
     setShowBooking(true);
   };
 
-  // Popular route card -> the booking form, pre-filled with From and To. The
-  // form itself finds the live route(s) and buses for that trip.
+  // Popular route card -> the bus results page for that trip, where the
+  // traveller sees the buses and prices for their date (redesign phase 2).
   const openPopularRoute = (route: RouteCard) => {
     const plan = planTrip(route.from, route.to, universities);
     if (plan.kind === "invalid") {
       focusTripSearch();
       return;
     }
-    setSearchFrom(route.from);
-    setSearchTo(route.to);
-    if (plan.kind === "campus") {
-      setDepartureDistrict(plan.homeDistrict);
-      setDestinationUniversity(plan.university);
-      setJourneyDirection(plan.direction);
-      setCustomDestination(buildJourneyName(plan.homeDistrict, plan.university, plan.direction));
-      setTripIsGeneral(false);
-    } else {
-      setDepartureDistrict(plan.origin);
-      setCustomDestination(`${plan.origin} - ${plan.destination}`);
-      setTripIsGeneral(true);
-    }
-    setSelectedRoute("");
-    setBookingType("custom");
-    setRouteOptions([]);
-    setSelectedRouteId("");
-    setError("");
-    setShowBooking(true);
+    router.push(buildTripsHref({ from: route.from, to: route.to, date: form.travelDate, seats: form.seats }));
   };
 
   useEffect(() => {
@@ -263,8 +242,13 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
   };
 
   const focusTripSearch = () => {
-    tripSearchRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    departureSelectRef.current?.focus({ preventScroll: true });
+    // The bus search lives in the "Bus" tab; show it first, then focus it
+    // once it is visible again.
+    setServiceTab("bus");
+    window.setTimeout(() => {
+      tripSearchRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      departureSelectRef.current?.focus({ preventScroll: true });
+    }, 0);
   };
 
   const handleTripSearch = (event: FormEvent<HTMLFormElement>) => {
@@ -465,7 +449,6 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-white text-[#101815]">
-      <SiteHeader onOpenBooking={() => openBooking()} onOpenTrack={() => setShowTrack(true)} />
 
       {urgencyDisplay && (
         <div className="bg-amber-50 px-4 py-2 text-center text-sm font-semibold text-amber-800">
@@ -473,30 +456,36 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
         </div>
       )}
 
-      <HeroSection onOpenBooking={() => openBooking()} />
+      <HeroSection />
 
-      <TripSearchCard
-        formRef={tripSearchRef}
-        fromSelectRef={departureSelectRef}
-        from={searchFrom}
-        onFromChange={setSearchFrom}
-        to={searchTo}
-        onToChange={setSearchTo}
-        onSwap={() => {
-          setSearchFrom(searchTo);
-          setSearchTo(searchFrom);
-        }}
-        universities={universities}
-        travelDate={form.travelDate}
-        onDateChange={(value) => setForm({ ...form, travelDate: value })}
-        seats={form.seats}
-        onSeatsChange={(value) => setForm({ ...form, seats: value })}
-        today={today}
-        problem={tripSearchProblem}
-        onSubmit={handleTripSearch}
+      <ServiceSearch
+        tab={serviceTab}
+        onTabChange={setServiceTab}
+        busForm={
+          <TripSearchCard
+            formRef={tripSearchRef}
+            fromSelectRef={departureSelectRef}
+            from={searchFrom}
+            onFromChange={setSearchFrom}
+            to={searchTo}
+            onToChange={setSearchTo}
+            onSwap={() => {
+              setSearchFrom(searchTo);
+              setSearchTo(searchFrom);
+            }}
+            universities={universities}
+            travelDate={form.travelDate}
+            onDateChange={(value) => setForm({ ...form, travelDate: value })}
+            seats={form.seats}
+            onSeatsChange={(value) => setForm({ ...form, seats: value })}
+            today={today}
+            problem={tripSearchProblem}
+            onSubmit={handleTripSearch}
+          />
+        }
+        onBookCar={setSelectedCarHireListing}
+        onBookTaxi={setSelectedTaxiFare}
       />
-
-      <StatsStrip />
 
       <PopularRoutesSection
         routes={popularRoutes}
@@ -504,26 +493,21 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
         onCustomize={focusTripSearch}
       />
 
-      <TaxiSection onBookFare={setSelectedTaxiFare} />
+      <VisitMalawiSection />
 
       <CarHireSection onBookListing={setSelectedCarHireListing} />
 
-      <AccountBenefitsSection />
+      <TaxiSection onBookFare={setSelectedTaxiFare} />
 
       <WhyChooseUsSection />
 
       <StudentsSection />
 
-      <TeamSection />
-
-      <AppBanner />
+      <PartnerSection />
 
       <FAQSection />
 
-      <SiteFooter />
-
-      <WhatsAppButton />
-      <WebsiteChatWidget />
+      <WebsiteChatWidget deferOnPhones />
 
       {showBooking && (
         <BookingModal

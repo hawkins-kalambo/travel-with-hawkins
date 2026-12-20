@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import WhatsAppButton from "../components/WhatsAppButton";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -138,7 +137,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
       <p>
         If you have questions about this Privacy Policy or how your data is handled, reach us through the WhatsApp
         button on this site, by email at{" "}
-        <a href="mailto:contact@travelwithhawkins.com" className="font-semibold text-emerald-700 hover:underline">
+        <a href="mailto:contact@travelwithhawkins.com" className="font-semibold text-navy hover:underline">
           contact@travelwithhawkins.com
         </a>
         , or by phone.
@@ -167,9 +166,9 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen bg-emerald-50 px-4 py-12 sm:px-6 sm:py-16">
+    <main className="min-h-screen bg-off-white px-4 py-12 sm:px-6 sm:py-16">
       <div className="mx-auto max-w-3xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
-        <span className="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-emerald-700">
+        <span className="inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-navy">
           Last updated: August 1, 2026
         </span>
         <h1 className="mt-4 text-3xl font-black text-slate-900 sm:text-4xl">Privacy Policy</h1>
@@ -181,7 +180,7 @@ export default function PrivacyPage() {
         <div className="mt-10 space-y-7 border-t border-slate-100 pt-8">
           {SECTIONS.map((section, index) => (
             <section key={section.title} className="flex gap-4">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-500 text-sm font-black text-white sm:h-10 sm:w-10">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy text-sm font-black text-white sm:h-10 sm:w-10">
                 {index + 1}
               </span>
               <div className="min-w-0">
@@ -194,7 +193,6 @@ export default function PrivacyPage() {
           ))}
         </div>
       </div>
-      <WhatsAppButton />
     </main>
   );
 }

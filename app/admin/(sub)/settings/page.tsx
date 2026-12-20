@@ -89,7 +89,7 @@ export default function AdminSettingsPage() {
         <LoadingState label="Loading settings…" />
       ) : (
         <div className="max-w-2xl space-y-6">
-          <div className="bg-white border border-[#d7ebff] rounded-xl shadow-sm p-6">
+          <div className="bg-white border border-primary-100 rounded-xl shadow-sm p-6">
             {message && (
               <div
                 className={`mb-4 rounded-lg border p-3 text-sm ${status === "success" ? "border-primary-200 bg-primary-100 text-primary-700" : status === "error" ? "border-danger/20 bg-danger/10 text-danger" : "border-warning/20 bg-warning/10 text-warning"}`}
@@ -146,7 +146,7 @@ export default function AdminSettingsPage() {
             </div>
           </div>
 
-          <div className="bg-white border border-[#d7ebff] rounded-xl shadow-sm p-6">
+          <div className="bg-white border border-primary-100 rounded-xl shadow-sm p-6">
             <h3 className="text-sm font-semibold text-slate-700">Route fares</h3>
             <p className="mt-2 text-sm text-slate-600">
               Route and fare management has moved to Business Configuration, where every route is a real, structured

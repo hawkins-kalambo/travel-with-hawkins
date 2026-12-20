@@ -296,7 +296,7 @@ export default function ManifestPanel({
           </div>
 
           {statusMessage && (
-            <p className="no-print mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{statusMessage}</p>
+            <p className="no-print mt-4 rounded-xl bg-green-50 px-4 py-3 text-sm text-green-700">{statusMessage}</p>
           )}
 
           {manifest.passengers.length === 0 ? (

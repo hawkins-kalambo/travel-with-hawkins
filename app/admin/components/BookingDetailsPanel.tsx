@@ -139,7 +139,7 @@ export default function BookingDetailsPanel({
         </div>
 
         {!isViewer && canRescheduleJourney(booking.status) ? (
-          <div className="mt-6 rounded-2xl border border-[#d7ebff] bg-[#eef6ff] p-4">
+          <div className="mt-6 rounded-2xl border border-primary-100 bg-primary-50 p-4">
             <h4 className="font-bold text-primary-900">Reschedule journey</h4>
             <p className="mt-1 text-xs text-slate-600">The booking will move to the trip generated for the new date.</p>
             <div className="mt-3 flex flex-col gap-2 sm:flex-row">
