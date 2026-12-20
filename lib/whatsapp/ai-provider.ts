@@ -1,6 +1,7 @@
 import "server-only";
 
 import { logWarn } from "@/lib/logger";
+import { aiErrorDetail } from "@/lib/whatsapp/ai/errorDetail";
 import { getWhatsAppAiConfig, WhatsAppConfigError } from "@/lib/whatsapp/env";
 import { APPROVED_BUSINESS_FACTS } from "@/lib/whatsapp/knowledge";
 import type { WhatsAppLanguage } from "@/lib/whatsapp/types";
@@ -141,7 +142,7 @@ class HttpAiProvider implements WhatsAppAiProvider {
       });
       if (!response.ok) {
         // 401 bad key, 404 unknown model, 429 quota — all degrade the same way.
-        logWarn("WhatsApp AI request rejected", { status: response.status });
+        logWarn("WhatsApp AI request rejected", await aiErrorDetail(response));
         return SAFE_DEFAULT;
       }
       const parsed = parseJson(await response.json());

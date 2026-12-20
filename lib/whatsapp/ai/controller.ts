@@ -1,6 +1,7 @@
 import "server-only";
 
 import { logWarn } from "@/lib/logger";
+import { aiErrorDetail } from "@/lib/whatsapp/ai/errorDetail";
 import { getWhatsAppAiConfig, WhatsAppConfigError } from "@/lib/whatsapp/env";
 import { APPROVED_BUSINESS_FACTS } from "@/lib/whatsapp/knowledge";
 import {
@@ -94,7 +95,7 @@ export async function interpretTurn(
       }),
     });
     if (!response.ok) {
-      logWarn("AI controller request rejected", { status: response.status });
+      logWarn("AI controller request rejected", await aiErrorDetail(response));
       return SAFE_CONTROLLER_OUTPUT;
     }
     const parsed = extractJson(await response.json());
