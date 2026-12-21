@@ -25,7 +25,7 @@ const GROUP: Record<ServiceKind, ServiceKind[]> = {
 
 export async function generateMetadata({ params }: { params: Promise<{ service: string }> }): Promise<Metadata> {
   const service = serviceFromSlug((await params).service);
-  return { title: service ? `Request ${SERVICE_LABEL[service].toLowerCase()} | Travel With Hawkins` : "Travel With Hawkins" };
+  return service ? { title: `Request ${SERVICE_LABEL[service].toLowerCase()}` } : {};
 }
 
 export default async function RequestPage({ params }: { params: Promise<{ service: string }> }) {

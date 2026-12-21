@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import TicketClient from "./TicketClient";
 
 export const metadata: Metadata = {
-  title: "Your bus ticket | Travel With Hawkins",
+  title: "Your bus ticket",
   robots: { index: false, follow: false },
 };
 

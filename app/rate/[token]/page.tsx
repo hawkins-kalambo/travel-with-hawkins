@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import RateClient from "./RateClient";
 
 export const metadata: Metadata = {
-  title: "Rate your trip | Travel With Hawkins",
+  title: "Rate your trip",
   robots: { index: false, follow: false },
 };
 
