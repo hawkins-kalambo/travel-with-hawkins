@@ -29,4 +29,4 @@ export type Overview = {
   upcoming: { id: string; label: string; travelDate: string; departureTime: string | null; capacity: number; seatsSold: number }[];
 };
 
-export type PortalTab = "home" | "messages" | "routes" | "timetable" | "buses" | "bookings" | "services" | "company";
+export type PortalTab = "home" | "messages" | "routes" | "timetable" | "buses" | "bookings" | "earnings" | "services" | "company";

@@ -10,6 +10,8 @@ import { Composer, MessageList, sendMessage, type ThreadMessage } from "@/app/op
 import type { OperatorRoute, Overview } from "@/app/operator/_components/portal/types";
 import { buttonPrimary, buttonSecondary, Card, inputClass, Notice, Pill, routeStatus } from "@/app/operator/_components/portal/ui";
 import DocumentsTab from "./DocumentsTab";
+import EarningsView, { type EarningsData } from "@/app/operator/_components/portal/EarningsView";
+import RecordPayout from "../../payouts/RecordPayout";
 import FleetTab from "./FleetTab";
 
 type Operator = {
@@ -45,7 +47,7 @@ type Data = {
   team: TeamMember[];
   unreadMessages: number;
 };
-type Tab = "overview" | "routes" | "fleet" | "timetable" | "bookings" | "documents" | "messages" | "team";
+type Tab = "overview" | "routes" | "fleet" | "timetable" | "bookings" | "earnings" | "documents" | "messages" | "team";
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "overview", label: "Overview" },
@@ -54,6 +56,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "fleet", label: "Buses & drivers" },
   { key: "timetable", label: "Timetable" },
   { key: "bookings", label: "Bookings" },
+  { key: "earnings", label: "Earnings" },
   { key: "documents", label: "Documents" },
   { key: "team", label: "Team" },
 ];
@@ -258,6 +261,32 @@ function Services({ services, onDone }: { services: Service[]; onDone: (message:
         </li>
       ))}
     </ul>
+  );
+}
+
+function EarningsPanel({ operatorId, name }: { operatorId: string; name: string }) {
+  const [data, setData] = useState<EarningsData | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [message, setMessage] = useState("");
+  const load = useCallback(async () => {
+    const result = await (await authFetch(`/api/admin/payouts?operatorId=${operatorId}`)).json().catch(() => ({}));
+    if (result.success) setData(result);
+  }, [operatorId]);
+  useEffect(() => {
+    const id = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(id);
+  }, [load]);
+  if (!data) return <p className="text-sm text-slate-500">Loading…</p>;
+  return (
+    <div className="space-y-5">
+      {message && <Notice tone="success">{message}</Notice>}
+      {recording ? (
+        <RecordPayout operatorId={operatorId} operatorName={name} due={data.due} onCancel={() => setRecording(false)} onDone={(text) => { setRecording(false); setMessage(text); void load(); }} />
+      ) : (
+        <button type="button" onClick={() => { setRecording(true); setMessage(""); }} className={buttonPrimary}>Record a payout</button>
+      )}
+      <EarningsView data={data} audience="admin" />
+    </div>
   );
 }
 
@@ -496,6 +525,8 @@ export default function AdminOperatorPage({ params }: { params: Promise<{ operat
           )}
         </Card>
       )}
+
+      {tab === "earnings" && <EarningsPanel operatorId={operator.id} name={operator.display_name} />}
 
       {tab === "documents" && <DocumentsTab operatorId={operator.id} />}
 

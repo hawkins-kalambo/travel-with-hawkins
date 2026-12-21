@@ -233,3 +233,5 @@ are correct even before this is applied; this makes the database agree.
 - `2026_12_21_operator_routes_and_stops.sql` — operator routes, boarding stops, route reviews (applied 20 Dec 2026)
 - `2026_12_21b_operator_messages.sql` — operator ↔ admin messages and the private attachments bucket
 - `2026_12_21c_operator_homepage_partners.sql` — operators.show_on_homepage and homepage_added_at, for the partners section of the home page
+- `2026_12_21d_payment_reminders.sql` — payment reminder columns on bookings, pg_cron + pg_net, a private scheduler token and the 10-minute reminder job
+- `2026_12_21e_operator_payouts.sql` — operator_payouts (recorded payments to operators)

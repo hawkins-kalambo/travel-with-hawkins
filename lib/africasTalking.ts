@@ -150,13 +150,25 @@ export async function sendBookingConfirmationSms({
   bookingId,
   name,
   phone,
+  payBy,
+  bookingFee,
+  payUrl,
 }: {
   bookingId: string;
   name: string;
   phone: string;
+  /** When the unpaid hold ends, already written for Malawi time ("Tue 22 Dec, 14:00"). */
+  payBy?: string | null;
+  bookingFee?: number | null;
+  payUrl?: string | null;
 }): Promise<SmsNotificationResult> {
   const firstName = sanitizeCustomerName(name);
-  const message = `Hello ${firstName}, your Travel With Hawkins booking request has been received (Booking ID: ${bookingId}). We will contact you shortly.`;
+  // An unpaid booking says when the seat is held until and where to pay,
+  // so the customer doesn't lose it by not knowing (overhaul plan, phase 6).
+  const message =
+    payBy && payUrl
+      ? `Hello ${firstName}, your Travel With Hawkins booking ${bookingId} is held until ${payBy}. Pay the ${Number(bookingFee) > 0 ? `MWK ${Number(bookingFee).toLocaleString("en-US")} ` : ""}booking fee by then to keep your seat: ${payUrl}`
+      : `Hello ${firstName}, your Travel With Hawkins booking request has been received (Booking ID: ${bookingId}). We will contact you shortly.`;
 
   return deliverSms({
     phone,
@@ -410,4 +422,14 @@ export async function sendOperatorMessageAlertSms({ phone, url }: { phone: strin
     logLabel: "Operator message alert SMS",
     logContext: {},
   });
+}
+
+// Payment reminder for an unpaid booking (lib/paymentReminders.ts writes the text).
+export async function sendPaymentReminderSms({ bookingId, phone, message }: { bookingId: string; phone: string; message: string }): Promise<SmsNotificationResult> {
+  const normalized = normalizeMalawiPhone(phone);
+  if (!normalized) {
+    logWarn("Payment reminder SMS skipped because the phone is not a valid Malawi number", { bookingId, destination: maskPhoneNumber(phone) });
+    return { attempted: false, success: false, outcome: "skipped", status: "invalid_phone" };
+  }
+  return deliverSms({ phone: normalized, message, logLabel: "Payment reminder SMS", logContext: { bookingId } });
 }

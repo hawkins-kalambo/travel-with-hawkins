@@ -6,6 +6,7 @@ let db: FakeDb;
 mock.module("@/lib/supabaseAdmin", { exports: { supabaseAdmin: { from: (t: string) => db.from(t) } } });
 mock.module("@/lib/logger", { exports: { logError() {}, logWarn() {}, logInfo() {} } });
 mock.module("@/lib/documentExpiry", { exports: { malawiToday: () => "2026-12-21" } });
+mock.module("@/lib/operatorEarnings", { exports: { loadAllBalances: async () => new Map([["op-1", { due: 90000, earned: 90000, paidOut: 0, lastPayoutAt: null }], ["op-2", { due: 0, earned: 0, paidOut: 0, lastPayoutAt: null }]]) } });
 
 const { buildWorkQueue } = await import("./adminWorkQueue.ts");
 const NOW = new Date("2026-12-21T08:00:00Z");
@@ -51,7 +52,7 @@ beforeEach(() => {
 test("the queue lists what is waiting, most pressing first, and skips what isn't", async () => {
   const queue = await buildWorkQueue(NOW);
   assert.deepEqual(queue.groups.map((g) => g.key), [
-    "website-chat", "operator-messages", "unpaid-soon", "route-reviews", "applications", "vehicles", "media", "ambassador-applications", "expiring-documents",
+    "website-chat", "operator-messages", "unpaid-soon", "route-reviews", "applications", "vehicles", "media", "ambassador-applications", "payouts", "expiring-documents",
   ]);
   const byKey = Object.fromEntries(queue.groups.map((g) => [g.key, g]));
   assert.equal(byKey["website-chat"].entries[0].href, "/admin/communication?tab=website&conversation=w1");
@@ -65,6 +66,8 @@ test("the queue lists what is waiting, most pressing first, and skips what isn't
   assert.equal(byKey["expiring-documents"].count, 1);
   assert.match(byKey["expiring-documents"].entries[0].label, /road permit/);
   assert.equal(byKey["vehicles"].title, "1 bus waiting for approval");
+  assert.equal(byKey["payouts"].title, "1 operator to pay");
+  assert.equal(byKey["payouts"].entries[0].detail, "MWK 90,000 due");
 });
 
 test("the summary counts this week's bookings, fees and next week's seats", async () => {

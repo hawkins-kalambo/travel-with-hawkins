@@ -3,6 +3,7 @@ import "server-only";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { malawiToday } from "@/lib/documentExpiry";
 import { logError } from "@/lib/logger";
+import { loadAllBalances } from "@/lib/operatorEarnings";
 
 // Everything waiting for the admin team, in one list. Each group says what
 // is waiting, how many, and where it is handled; up to five entries open the
@@ -180,6 +181,20 @@ export async function buildWorkQueue(now = new Date()): Promise<WorkQueue> {
     href: "/admin/applications",
   }));
 
+  // Operators owed money from fares paid online.
+  let balances: Rows | null = null;
+  try {
+    const all = await loadAllBalances();
+    balances = [...all.entries()].filter(([, b]) => b.due > 0).sort((a, b) => b[1].due - a[1].due).map(([id, b]) => ({ operator_id: id, due: b.due }));
+  } catch (error) {
+    logError("Work queue check failed", { check: "payouts", error: error instanceof Error ? error.message : String(error) });
+  }
+  add({ key: "payouts", title: "", tone: "review", href: "/admin/payouts", action: "Open payouts" }, balances, (r) => ({
+    label: operatorName(r.operator_id),
+    detail: `MWK ${Number(r.due).toLocaleString("en-US")} due`,
+    href: `/admin/operators/${r.operator_id}#earnings`,
+  }));
+
   // Coming up.
   add({ key: "expiring-documents", title: "", tone: "info", href: "/admin/operators", action: "Open operators" }, docsExpiring, (r) => {
     const expires = String(r.expires_at ?? "").slice(0, 10);
@@ -209,6 +224,7 @@ export async function buildWorkQueue(now = new Date()): Promise<WorkQueue> {
     drivers: (n) => `${plural(n, "driver")} to verify`,
     documents: (n) => `${plural(n, "document")} to check`,
     "ambassador-applications": (n) => `${plural(n, "ambassador application")} to review`,
+    payouts: (n) => `${plural(n, "operator")} to pay`,
     "expiring-documents": (n) => `${plural(n, "document")} expiring within 30 days`,
     "route-requests": (n) => `${plural(n, "route request")} from customers`,
   };
@@ -216,7 +232,7 @@ export async function buildWorkQueue(now = new Date()): Promise<WorkQueue> {
     "website-chat": "live chat", whatsapp: "WhatsApp", "operator-messages": "operator messages", "unpaid-soon": "unpaid bookings",
     incidents: "incidents", "route-reviews": "route reviews", applications: "operator applications", services: "service requests",
     vehicles: "buses", media: "photos and logos", drivers: "drivers", documents: "documents",
-    "ambassador-applications": "ambassador applications", "expiring-documents": "expiring documents", "route-requests": "route requests",
+    "ambassador-applications": "ambassador applications", payouts: "payouts", "expiring-documents": "expiring documents", "route-requests": "route requests",
   };
   for (const group of groups) {
     group.title = group.failed ? `Couldn't check ${things[group.key]}` : titles[group.key](group.count);

@@ -12,6 +12,7 @@ import { resolveActiveUniversity } from "@/lib/universityResolver";
 import { resolveDefaultOperatorId } from "@/lib/defaultOperator";
 import { isChosenDepartureBookable } from "@/lib/departureSchedule";
 import { addMinutesToTime } from "@/lib/routeStops";
+import { payByText, payLink } from "@/lib/paymentReminders";
 import { jsonError } from "@/lib/apiResponse";
 import { isFeatureEnabled } from "@/lib/featureFlags";
 import {
@@ -1006,7 +1007,14 @@ export async function POST(req: Request) {
       });
     }
 
-    const smsResult = await sendBookingConfirmationSms({ bookingId, name, phone });
+    const saved = (data ?? {}) as Record<string, unknown>;
+    const unpaidHold = saved.booking_fee_status === "unpaid" && typeof saved.booking_expires_at === "string" && Date.parse(saved.booking_expires_at) > Date.now();
+    const smsResult = await sendBookingConfirmationSms({
+      bookingId,
+      name,
+      phone,
+      ...(unpaidHold ? { payBy: payByText(String(saved.booking_expires_at)), bookingFee: Number(saved.booking_fee_amount) || null, payUrl: payLink(bookingId) } : {}),
+    });
 
     let adminSmsResult: Awaited<ReturnType<typeof sendAdminBookingAlertSms>> | undefined;
     try {
