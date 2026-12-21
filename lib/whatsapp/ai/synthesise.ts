@@ -1,8 +1,7 @@
 import "server-only";
 
 import { logWarn } from "@/lib/logger";
-import { aiErrorDetail } from "@/lib/whatsapp/ai/errorDetail";
-import { getWhatsAppAiConfig, WhatsAppConfigError } from "@/lib/whatsapp/env";
+import { postChatCompletion } from "@/lib/whatsapp/ai/chatClient";
 import { renderPack, type FactPack } from "@/lib/whatsapp/ai/respond";
 import type { WhatsAppLanguage } from "@/lib/whatsapp/types";
 
@@ -67,63 +66,34 @@ export async function synthesiseReply(
 ): Promise<SynthResult> {
   if (!pack.facts.length) return { text: null, guardTripped: false };
 
-  let config;
-  try {
-    config = getWhatsAppAiConfig();
-  } catch (error) {
-    logWarn("AI synthesis misconfigured", { reason: error instanceof WhatsAppConfigError ? "incomplete_config" : "unknown" });
-    return { text: null, guardTripped: false };
-  }
-  if (!config) return { text: null, guardTripped: false };
-
   const packText = renderPack(pack);
   const recentText = recent.slice(-4).map((t) => `${t.role === "user" ? "Customer" : "Assistant"}: ${t.text}`).join("\n");
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  try {
-    const response = await fetch(config.endpoint, {
-      method: "POST",
-      signal: controller.signal,
-      headers: { Authorization: `Bearer ${config.apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: config.model,
-        temperature: 0.2,
-        max_tokens: MAX_TOKENS,
-        messages: [
-          { role: "system", content: systemPrompt(language) },
-          {
-            role: "user",
-            content: [
-              recentText ? `RECENT:\n${recentText}\n` : "",
-              `FACTS:\n${packText}\n`,
-              `CUSTOMER MESSAGE: ${String(question).slice(0, 400)}`,
-            ].filter(Boolean).join("\n"),
-          },
-        ],
-      }),
-    });
-    if (!response.ok) {
-      logWarn("AI synthesis request rejected", await aiErrorDetail(response));
-      return { text: null, guardTripped: false };
-    }
-    const body = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
-    let text = (body?.choices?.[0]?.message?.content ?? "").trim();
-    if (!text) return { text: null, guardTripped: false };
-    text = text.replace(/\s+\n/g, "\n").slice(0, MAX_REPLY_CHARS).trim();
+  const result = await postChatCompletion("AI synthesis", {
+    temperature: 0.2,
+    max_tokens: MAX_TOKENS,
+    messages: [
+      { role: "system", content: systemPrompt(language) },
+      {
+        role: "user",
+        content: [
+          recentText ? `RECENT:\n${recentText}\n` : "",
+          `FACTS:\n${packText}\n`,
+          `CUSTOMER MESSAGE: ${String(question).slice(0, 400)}`,
+        ].filter(Boolean).join("\n"),
+      },
+    ],
+  }, REQUEST_TIMEOUT_MS);
+  if (result.status !== "ok") return { text: null, guardTripped: false };
+  const body = result.body as { choices?: Array<{ message?: { content?: string } }> };
+  let text = (body?.choices?.[0]?.message?.content ?? "").trim();
+  if (!text) return { text: null, guardTripped: false };
+  text = text.replace(/\s+\n/g, "\n").slice(0, MAX_REPLY_CHARS).trim();
 
-    if (INJECTION_OUT.test(text)) return { text: null, guardTripped: true };
-    if (unverifiedClaims(text, packText)) {
-      logWarn("AI synthesis reply failed the fact guard", {});
-      return { text: null, guardTripped: true };
-    }
-    return { text, guardTripped: false };
-  } catch (error) {
-    logWarn("AI synthesis request failed", {
-      reason: error instanceof Error && error.name === "AbortError" ? "timeout" : "network_error",
-    });
-    return { text: null, guardTripped: false };
-  } finally {
-    clearTimeout(timeout);
+  if (INJECTION_OUT.test(text)) return { text: null, guardTripped: true };
+  if (unverifiedClaims(text, packText)) {
+    logWarn("AI synthesis reply failed the fact guard", {});
+    return { text: null, guardTripped: true };
   }
+  return { text, guardTripped: false };
 }
