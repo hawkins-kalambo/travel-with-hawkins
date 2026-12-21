@@ -219,7 +219,10 @@ export default function OperatorMessagesPage() {
       <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 px-4 py-3">
         <button type="button" onClick={() => open(null)} className="text-sm font-semibold text-navy lg:hidden" aria-label="Back to conversations">← Back</button>
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-base font-bold text-slate-900">{selectedName || "Loading…"}</h2>
+          <h2 className="truncate text-base font-bold text-slate-900">
+            {selectedName || "Loading…"}
+            {selected && <a href={`/admin/operators/${selected}`} className="ml-2 text-xs font-semibold text-navy hover:underline">Operator page</a>}
+          </h2>
           {thread && (
             <p className="truncate text-xs text-slate-500">
               {[thread.operator.contactName, thread.operator.contactPhone].filter(Boolean).join(" · ")}

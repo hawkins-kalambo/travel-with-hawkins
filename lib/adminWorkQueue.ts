@@ -145,16 +145,16 @@ export async function buildWorkQueue(now = new Date()): Promise<WorkQueue> {
   add({ key: "applications", title: "", tone: "review", href: "/admin/operators", action: "Review applications" }, applications, (r) => ({
     label: String(r.display_name ?? "Operator"),
     detail: String(r.application_status).replace(/_/g, " "),
-    href: `/admin/operators?operator=${r.id}`,
+    href: `/admin/operators/${r.id}`,
   }));
   add({ key: "services", title: "", tone: "review", href: "/admin/operators", action: "Review services" }, services, (r) => ({
     label: operatorName(r.operator_id),
     detail: ({ intercity: "Bus service", taxi: "Airport & taxi", car_hire: "Car hire" } as Record<string, string>)[String(r.service_type)] ?? String(r.service_type),
-    href: `/admin/operators?operator=${r.operator_id}`,
+    href: `/admin/operators/${r.operator_id}`,
   }));
   add({ key: "vehicles", title: "", tone: "review", href: "/admin/operators", action: "Review buses" }, vehicles, (r) => ({
     label: `${operatorName(r.operator_id)}: ${[r.display_name, r.registration_number].filter(Boolean).join(" · ")}`,
-    href: `/admin/operators?operator=${r.operator_id}`,
+    href: `/admin/operators/${r.operator_id}#fleet`,
   }));
   const pendingLogos = (operatorRows as Rows | null)?.filter((o) => o.logo_status === "pending") ?? [];
   const mediaRows: Rows | null = photos === null ? null : [
@@ -164,15 +164,15 @@ export async function buildWorkQueue(now = new Date()): Promise<WorkQueue> {
   add({ key: "media", title: "", tone: "review", href: "/admin/operators", action: "Review photos" }, mediaRows, (r) => ({
     label: operatorName(r.operator_id),
     detail: String(r.what),
-    href: `/admin/operators?operator=${r.operator_id}`,
+    href: `/admin/operators/${r.operator_id}#fleet`,
   }), mediaRows ? pendingLogos.length + (photos?.length ?? 0) : 0);
   add({ key: "drivers", title: "", tone: "review", href: "/admin/operators", action: "Review drivers" }, drivers, (r) => ({
     label: `${operatorName(r.operator_id)}: ${r.full_name ?? "Driver"}`,
-    href: `/admin/operators?operator=${r.operator_id}`,
+    href: `/admin/operators/${r.operator_id}#fleet`,
   }));
   add({ key: "documents", title: "", tone: "review", href: "/admin/operators", action: "Check documents" }, docsPending, (r) => ({
     label: `${operatorName(r.operator_id)}: ${String(r.document_type ?? "document").replace(/_/g, " ")}`,
-    href: `/admin/operators?operator=${r.operator_id}`,
+    href: `/admin/operators/${r.operator_id}#documents`,
   }));
   add({ key: "ambassador-applications", title: "", tone: "review", href: "/admin/applications", action: "Review applications" }, ambassadors, (r) => ({
     label: String(r.full_name ?? "Applicant"),
@@ -186,7 +186,7 @@ export async function buildWorkQueue(now = new Date()): Promise<WorkQueue> {
     return {
       label: `${operatorName(r.operator_id)}: ${String(r.document_type ?? "document").replace(/_/g, " ")}`,
       detail: expires < today ? `expired ${shortDate(expires)}` : `expires ${shortDate(expires)}`,
-      href: `/admin/operators?operator=${r.operator_id}`,
+      href: `/admin/operators/${r.operator_id}#documents`,
     };
   });
   add({ key: "route-requests", title: "", tone: "info", href: "/admin/business-configuration/routes-and-fares", action: "Open route requests" }, routeRequests, (r) => ({

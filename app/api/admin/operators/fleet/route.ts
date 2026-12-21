@@ -120,7 +120,13 @@ export async function PATCH(request: NextRequest) {
 
   if (entityType === "vehicle") {
     const label = [existing.display_name, existing.registration_number].filter(Boolean).join(" · ") || "Your vehicle";
-    const said: Record<string, string> = { active: "approved and can now be put on trips", rejected: "not approved", suspended: "paused", inactive: "taken off trips" };
+    const said: Record<string, string> = {
+      active: "approved and can now be put on trips",
+      suspended: "suspended and can't be put on trips",
+      maintenance: "marked as in maintenance",
+      expired_documents: "off trips until its documents are renewed",
+      retired: "retired",
+    };
     await recordSystemMessage(existing.operator_id, `${label} is ${said[nextStatus] ?? nextStatus}.${typeof body.reason === "string" && body.reason.trim() ? ` Reason: ${body.reason.trim()}` : ""}`, {
       kind: "vehicle",
       id: String(entityId),
