@@ -50,8 +50,6 @@ const NAV_GROUPS: NavGroup[] = [
     title: "Settings",
     links: [
       { href: "/admin/settings", label: "Settings" },
-      { href: "/admin/business-configuration", label: "Business configuration" },
-      { href: "/admin/feature-flags", label: "Feature flags" },
     ],
   },
   {
