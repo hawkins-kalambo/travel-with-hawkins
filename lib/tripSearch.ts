@@ -180,6 +180,8 @@ export type BookingPayloadInput = {
   referralCode?: string;
   /** The stop the passenger boards at, when the chosen bus lists stops. */
   boardingStop?: { id: string; label: string; time: string } | null;
+  /** Seat numbers picked on the seat map, when the chosen bus has one. */
+  seatLabels?: string[];
 };
 
 /**
@@ -213,6 +215,7 @@ export function buildBookingPayload(input: BookingPayloadInput): Record<string, 
     universityId: isCampus ? trip.universityId : undefined,
     journeyDirection: isCampus ? trip.direction : undefined,
     ...(input.boardingStop && input.routeId && input.departureId ? { boardingStopId: input.boardingStop.id } : {}),
+    ...(input.seatLabels?.length && input.routeId && input.departureId ? { seatLabels: input.seatLabels } : {}),
     homeDistrict: isCampus ? trip.homeDistrict : trip.origin,
   };
 }

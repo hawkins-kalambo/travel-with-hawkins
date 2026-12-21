@@ -1,3 +1,4 @@
+import { canonicalBusTown } from "@/lib/tripSearchData";
 // Operator routes: boarding stops, stop times and weekly timetables.
 // Pure (no database, no network) so the rules are unit-tested directly —
 // see routeStops.test.ts.
@@ -32,12 +33,12 @@ function wholeMinutes(value: unknown): number | null {
  * Returns the first problem in plain words, or the cleaned route.
  */
 export function parseOperatorRoute(body: Record<string, unknown>): { ok: true; route: ParsedRoute } | { ok: false; error: string } {
-  const origin = cleanPlace(body.origin);
-  const destination = cleanPlace(body.destination);
-  if (origin.length < 2) return { ok: false, error: "Enter the town the route starts from" };
-  if (destination.length < 2) return { ok: false, error: "Enter the town the route goes to" };
-  if (origin.toLowerCase() === destination.toLowerCase()) return { ok: false, error: "The route must go to a different town" };
-  if (origin.length > 60 || destination.length > 60) return { ok: false, error: "Town names must be under 60 characters" };
+  // Both ends come from the list travellers search, so the route can be found.
+  const origin = canonicalBusTown(body.origin);
+  const destination = canonicalBusTown(body.destination);
+  if (!origin) return { ok: false, error: "Choose the town the route starts from" };
+  if (!destination) return { ok: false, error: "Choose the town the route goes to" };
+  if (origin === destination) return { ok: false, error: "The route must go to a different town" };
 
   const fare = wholeMinutes(body.fare);
   if (fare === null || fare < 100 || fare > 5_000_000) return { ok: false, error: "Enter the fare per seat in MWK" };

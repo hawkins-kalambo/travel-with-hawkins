@@ -63,11 +63,21 @@ export async function GET(request: NextRequest) {
   // order, so the conductor works down the list as the bus moves.
   const stopRows = await loadStops([String(departureRow.route_id)]);
   const stopOrder = new Map(stopRows.map((stop) => [stop.id, stop.position]));
+  // Seat numbers, when the bus has a seat map. Missing table (older database)
+  // or no seats just means no numbers on the list.
+  const { data: seatRows } = await supabaseAdmin.from("booking_seats").select("booking_id, seat_label").eq("departure_id", departureId);
+  const seatsByBooking = new Map<string, string[]>();
+  for (const seat of seatRows ?? []) {
+    const list = seatsByBooking.get(String(seat.booking_id)) ?? [];
+    list.push(String(seat.seat_label));
+    seatsByBooking.set(String(seat.booking_id), list);
+  }
   const departureTime = departureRow.departure_time ? String(departureRow.departure_time).slice(0, 5) : "";
   const passengers = (bookingRows ?? [])
     .map((row) => ({
       ...normalizeBookingRecord(row as Record<string, unknown>),
       boardingStopId: typeof row.boarding_stop_id === "string" ? row.boarding_stop_id : null,
+      seatNumbers: (seatsByBooking.get(String(row.id)) ?? []).sort((x, y) => Number(x) - Number(y)),
     }))
     .sort((a, b) => (stopOrder.get(a.boardingStopId ?? "") ?? 0) - (stopOrder.get(b.boardingStopId ?? "") ?? 0));
   const stops = stopRows

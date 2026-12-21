@@ -229,6 +229,10 @@ export async function POST(req: Request) {
     // for taxi/car-hire/legacy-university/freeform bookings.
     let resolvedRouteId: string | undefined;
     let resolvedBoardingStopId: string | undefined;
+    // Seats the traveller picked on the seat map (scheduled buses with a
+    // layout only), and the seats the booking ends up holding.
+    let chosenSeats: string[] | null = null;
+    let seatNumbers: string[] = [];
     let resolvedOperatorId: string | undefined;
     let resolvedServiceType: "intercity" | "taxi" | "car_hire" = "intercity";
     let resolvedRentalEndDate: string | undefined;
@@ -717,6 +721,15 @@ export async function POST(req: Request) {
         }
         departure = { outcome: "ready", departure_id: String(chosen.id) };
 
+        if (Array.isArray(payload.seatLabels) && payload.seatLabels.length) {
+          const picked = payload.seatLabels.map((label) => String(label).trim()).filter(Boolean).slice(0, 10);
+          if (picked.length !== seats || new Set(picked).size !== picked.length) {
+            await releaseDedupeClaim();
+            return jsonError(`Please choose ${seats} seat${seats === 1 ? "" : "s"} on the seat map.`, 400);
+          }
+          chosenSeats = picked;
+        }
+
         // The stop the traveller boards at, when the operator listed stops.
         // It must belong to this route; the pickup text is rebuilt here from
         // the stop and the trip's time rather than trusted from the browser.
@@ -771,6 +784,9 @@ export async function POST(req: Request) {
         p_location: location,
         p_booking_type: bookingType,
         p_booking_source: "web",
+        // Only sent when seats were chosen, so booking keeps working on a
+        // database that doesn't have seat maps yet.
+        ...(chosenSeats ? { p_seat_labels: chosenSeats } : {}),
       });
       const rpc = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows;
 
@@ -782,12 +798,19 @@ export async function POST(req: Request) {
       if (!rpc || rpc.outcome === "rejected") {
         await releaseDedupeClaim();
         const reason = rpc?.reason;
+        const taken = Array.isArray(rpc?.seat_labels) ? (rpc.seat_labels as string[]).join(", ") : "";
         const message =
-          reason === "insufficient_seats"
+          reason === "seat_taken"
+            ? `Seat ${taken || "you chose"} was just taken by someone else. Please choose another seat.`
+            : reason === "invalid_seat_choice"
+            ? "Those seats aren't on this bus. Please choose your seats again."
+            : reason === "insufficient_seats"
             ? "Sorry, there aren't enough seats left for this date. Please try another date or fewer seats."
             : "The selected route is not currently available. Please try again.";
-        return jsonError(message, 400);
+        // 409 tells the booking page to reload the seat map.
+        return jsonError(message, reason === "seat_taken" ? 409 : 400);
       }
+      if (Array.isArray(rpc.seat_labels)) seatNumbers = (rpc.seat_labels as unknown[]).map(String);
 
       // The RPC's own insert only sets the columns it needs to be
       // transactionally correct (capacity + idempotency) — everything else
@@ -1013,6 +1036,7 @@ export async function POST(req: Request) {
       bookingId,
       name,
       phone,
+      seatNumbers,
       ...(unpaidHold ? { payBy: payByText(String(saved.booking_expires_at)), bookingFee: Number(saved.booking_fee_amount) || null, payUrl: payLink(bookingId) } : {}),
     });
 
@@ -1036,6 +1060,7 @@ export async function POST(req: Request) {
       booking: responseBooking,
       bookingId,
       operatorDisplayName,
+      seatNumbers,
       message: "Booking created",
       notifications: {
         adminEmail: adminEmailStatus,

@@ -153,10 +153,13 @@ export async function sendBookingConfirmationSms({
   payBy,
   bookingFee,
   payUrl,
+  seatNumbers,
 }: {
   bookingId: string;
   name: string;
   phone: string;
+  /** Seat numbers on the bus, when the bus has a seat map. */
+  seatNumbers?: string[] | null;
   /** When the unpaid hold ends, already written for Malawi time ("Tue 22 Dec, 14:00"). */
   payBy?: string | null;
   bookingFee?: number | null;
@@ -165,10 +168,11 @@ export async function sendBookingConfirmationSms({
   const firstName = sanitizeCustomerName(name);
   // An unpaid booking says when the seat is held until and where to pay,
   // so the customer doesn't lose it by not knowing (overhaul plan, phase 6).
+  const seats = seatNumbers?.length ? ` (seat${seatNumbers.length === 1 ? "" : "s"} ${seatNumbers.join(", ")})` : "";
   const message =
     payBy && payUrl
-      ? `Hello ${firstName}, your Travel With Hawkins booking ${bookingId} is held until ${payBy}. Pay the ${Number(bookingFee) > 0 ? `MWK ${Number(bookingFee).toLocaleString("en-US")} ` : ""}booking fee by then to keep your seat: ${payUrl}`
-      : `Hello ${firstName}, your Travel With Hawkins booking request has been received (Booking ID: ${bookingId}). We will contact you shortly.`;
+      ? `Hello ${firstName}, your Travel With Hawkins booking ${bookingId}${seats} is held until ${payBy}. Pay the ${Number(bookingFee) > 0 ? `MWK ${Number(bookingFee).toLocaleString("en-US")} ` : ""}booking fee by then to keep your seat: ${payUrl}`
+      : `Hello ${firstName}, your Travel With Hawkins booking request has been received (Booking ID: ${bookingId}${seats}). We will contact you shortly.`;
 
   return deliverSms({
     phone,

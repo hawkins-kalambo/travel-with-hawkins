@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth";
 import { askAbout, askButtonClass } from "./portal/ask";
+import SeatLayoutEditor from "./SeatLayoutEditor";
 import VehicleMediaEditor, { type VehiclePhoto } from "./VehicleMediaEditor";
 
 const SERVICE_LABELS: Record<string, string> = { intercity: "Bus", taxi: "Airport & taxi", car_hire: "Car hire" };
@@ -63,6 +64,7 @@ export default function FleetPanel() {
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [openVehicleId, setOpenVehicleId] = useState<string | null>(null);
+  const [seatsVehicleId, setSeatsVehicleId] = useState<string | null>(null);
   const [error, setError] = useState("");
   // Locks a form while it saves: a second tap used to send a duplicate and
   // show "already exists" for a bus that had in fact been saved.
@@ -249,6 +251,15 @@ export default function FleetPanel() {
                 >
                   {openVehicleId === vehicle.id ? "Close" : "Details & photos"}
                 </button>
+                {vehicle.service_type === "intercity" && vehicle.status !== "retired" && (
+                  <button
+                    type="button"
+                    onClick={() => setSeatsVehicleId(seatsVehicleId === vehicle.id ? null : vehicle.id)}
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-navy transition hover:border-navy/40"
+                  >
+                    Seat layout
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => askAbout({ kind: "vehicle", id: vehicle.id, label: [vehicle.display_name, vehicle.registration_number].filter(Boolean).join(" · ") })}
@@ -263,6 +274,15 @@ export default function FleetPanel() {
                 ))}
               </div>
               {openVehicleId === vehicle.id && <VehicleMediaEditor key={vehicle.id} vehicle={vehicle} onChanged={load} />}
+              {seatsVehicleId === vehicle.id && (
+                <SeatLayoutEditor
+                  key={`seats-${vehicle.id}`}
+                  vehicleId={vehicle.id}
+                  busName={vehicle.display_name || vehicle.registration_number}
+                  onSaved={() => void load()}
+                  onClose={() => setSeatsVehicleId(null)}
+                />
+              )}
             </div>
           ))}
         </div>

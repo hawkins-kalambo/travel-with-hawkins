@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import SeatPicker from "@/app/components/SeatPicker";
 import { IconX } from "@/app/components/Icon";
 import PlaceSelect from "@/app/components/PlaceSelect";
 import { planTrip } from "@/lib/places";
@@ -59,6 +60,11 @@ type BookingModalProps = {
   // Bus choice part 3: the specific scheduled bus the traveller picked.
   selectedDepartureId?: string;
   onSelectDepartureId?: (departureId: string) => void;
+  // Seats picked on the chosen bus's seat map, when it has one.
+  seatLabels?: string[];
+  onSeatLabelsChange?: (labels: string[]) => void;
+  onSeatMapChange?: (hasMap: boolean) => void;
+  seatMapKey?: number;
   activeUniversities?: ActiveUniversity[];
   journeyDirection: JourneyDirection;
   onJourneyDirectionChange: (direction: JourneyDirection) => void;
@@ -96,6 +102,10 @@ export default function BookingModal({
   onSelectRouteId,
   selectedDepartureId = "",
   onSelectDepartureId,
+  seatLabels = [],
+  onSeatLabelsChange,
+  onSeatMapChange,
+  seatMapKey = 0,
   activeUniversities = [],
   journeyDirection,
   onJourneyDirectionChange,
@@ -624,6 +634,16 @@ export default function BookingModal({
                       );
                     })}
                   </div>
+                  {chosenBus && onSeatLabelsChange && onSeatMapChange && (
+                    <SeatPicker
+                      departureId={chosenBus.departureId}
+                      seats={Math.min(form.seats, maxSelectableSeats)}
+                      selected={seatLabels}
+                      onChange={onSeatLabelsChange}
+                      onMap={onSeatMapChange}
+                      reloadKey={seatMapKey}
+                    />
+                  )}
                 </div>
               )}
 

@@ -96,6 +96,9 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
   const [selectedRouteId, setSelectedRouteId] = useState(initialTrip?.routeId ?? "");
   // Bus choice part 3: the scheduled bus the traveller picked, if any.
   const [selectedDepartureId, setSelectedDepartureId] = useState("");
+  const [seatLabels, setSeatLabels] = useState<string[]>([]);
+  const [hasSeatMap, setHasSeatMap] = useState(false);
+  const [seatMapKey, setSeatMapKey] = useState(0);
   const [successData, setSuccessData] = useState<BookingSuccessData | null>(null);
   const [selectedTaxiFare, setSelectedTaxiFare] = useState<TaxiFare | null>(null);
   const [selectedCarHireListing, setSelectedCarHireListing] = useState<CarHireListing | null>(null);
@@ -361,6 +364,10 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
     setError("");
     if (!isFormValid()) return setError("Please fill all required fields.");
     if (bookingType === "custom" && !customDestination.trim()) return setError("Please enter your destination.");
+    const pickingSeats = Boolean(selectedRouteId && selectedDepartureId && hasSeatMap);
+    if (pickingSeats && seatLabels.length !== form.seats) {
+      return setError(`Please choose ${form.seats === 1 ? "your seat" : `${form.seats} seats`} on the seat map.`);
+    }
 
     let finalReferralCode = form.referralCode?.trim() || "";
     if (finalReferralCode) {
@@ -393,6 +400,7 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
           bookingType,
           routeId: selectedRouteId || undefined,
           departureId: selectedRouteId && selectedDepartureId ? selectedDepartureId : undefined,
+          seatLabels: pickingSeats ? seatLabels : undefined,
           universityId: tripIsGeneral ? undefined : activeUniversities.find((university) => university.name === destinationUniversity)?.id,
           journeyDirection: tripIsGeneral ? undefined : journeyDirection,
           homeDistrict: bookingType === "route" ? selectedRoute.split(" - ")[0]?.trim() || departureDistrict : departureDistrict,
@@ -419,6 +427,10 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
         localStorage.setItem("twh_profile", JSON.stringify({ name: form.name.trim(), studentId: form.studentId.trim(), phone: form.phone.trim() }));
         closeBooking();
       } else {
+        if (res.status === 409) {
+          setSeatLabels([]);
+          setSeatMapKey((key) => key + 1);
+        }
         setError(String(result?.error || "Booking failed. Please try again."));
       }
     } catch {
@@ -528,7 +540,17 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
           selectedRouteId={selectedRouteId}
           onSelectRouteId={setSelectedRouteId}
           selectedDepartureId={selectedDepartureId}
-          onSelectDepartureId={setSelectedDepartureId}
+          onSelectDepartureId={(id) => {
+            if (id !== selectedDepartureId) {
+              setSeatLabels([]);
+              setHasSeatMap(false);
+            }
+            setSelectedDepartureId(id);
+          }}
+          seatLabels={seatLabels}
+          onSeatLabelsChange={setSeatLabels}
+          onSeatMapChange={setHasSeatMap}
+          seatMapKey={seatMapKey}
           activeUniversities={activeUniversities}
           journeyDirection={journeyDirection}
           onJourneyDirectionChange={setJourneyDirection}

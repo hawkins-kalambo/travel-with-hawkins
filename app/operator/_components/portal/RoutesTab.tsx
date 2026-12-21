@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth";
 import { formatMwk } from "@/lib/currency";
 import { formatDuration, operatorCanEditRoute } from "@/lib/routeStops";
-import RouteEditor from "./RouteEditor";
+import RouteEditor, { type RoutePrefill } from "./RouteEditor";
 import { askAbout, askButtonClass } from "./ask";
 import type { OperatorRoute } from "./types";
 import { buttonPrimary, buttonSecondary, Card, inputClass, Notice, PageHeading, Pill, routeStatus } from "./ui";
@@ -77,7 +77,9 @@ export default function RoutesTab({ canManage, onChanged }: { canManage: boolean
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [editing, setEditing] = useState<OperatorRoute | "new" | null>(null);
+  const [editing, setEditing] = useState<OperatorRoute | "new" | RoutePrefill | null>(null);
+  // After a new route is saved, offer to set up the same journey the other way.
+  const [returnTrip, setReturnTrip] = useState<RoutePrefill | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -101,9 +103,12 @@ export default function RoutesTab({ canManage, onChanged }: { canManage: boolean
     return () => window.clearTimeout(id);
   }, [load]);
 
-  const done = (text: string) => {
+  const done = (text: string, saved?: RoutePrefill) => {
     setEditing(null);
     setMessage(text);
+    const reverse = saved ? { origin: saved.destination, destination: saved.origin, fare: saved.fare } : null;
+    const exists = reverse && routes.some((r) => r.origin === reverse.origin && r.destination === reverse.destination);
+    setReturnTrip(reverse && !exists ? reverse : null);
     void load();
     onChanged();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -124,14 +129,15 @@ export default function RoutesTab({ canManage, onChanged }: { canManage: boolean
   };
 
   if (editing) {
-    const isNew = editing === "new";
+    const existing = editing !== "new" && "id" in editing ? editing : null;
+    const prefill = editing !== "new" && !("id" in editing) ? editing : null;
     return (
       <div className="space-y-5">
         <PageHeading
-          title={isNew ? "New route" : `${editing.origin} → ${editing.destination}`}
-          subtitle={isNew ? "Set the towns, fare and boarding points. We check every new route before it goes on sale, usually within a day." : "Changes go back to Travel with Hawkins for review."}
+          title={existing ? `${existing.origin} → ${existing.destination}` : prefill ? "Return trip" : "New route"}
+          subtitle={existing ? "Changes go back to Travel with Hawkins for review." : "Choose the towns, fare and boarding points. We check every new route before it goes on sale, usually within a day."}
         />
-        <RouteEditor route={isNew ? null : editing} onDone={done} onCancel={() => setEditing(null)} />
+        <RouteEditor route={existing} prefill={prefill} onDone={done} onCancel={() => setEditing(null)} />
       </div>
     );
   }
@@ -144,6 +150,17 @@ export default function RoutesTab({ canManage, onChanged }: { canManage: boolean
         actions={canManage && <button type="button" onClick={() => { setMessage(""); setEditing("new"); }} className={buttonPrimary}>New route</button>}
       />
       {message && <Notice tone="success">{message}</Notice>}
+      {returnTrip && canManage && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-sm text-slate-700">
+            Does the bus also run <span className="font-semibold text-navy">{returnTrip.origin} → {returnTrip.destination}</span>?
+          </p>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setReturnTrip(null)} className={buttonSecondary}>Not now</button>
+            <button type="button" onClick={() => { setMessage(""); setEditing(returnTrip); setReturnTrip(null); }} className={buttonPrimary}>Add the return trip</button>
+          </div>
+        </div>
+      )}
       {error && <Notice tone="error">{error}</Notice>}
 
       {!loaded ? (
