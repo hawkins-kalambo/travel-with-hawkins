@@ -6,25 +6,62 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authFetch, logout } from "@/lib/auth";
 
-const NAV_LINKS = [
-  { href: "/admin", label: "Dashboard" },
-  { href: "/admin/trips", label: "Trips" },
-  { href: "/admin/bookings", label: "Bookings" },
-  { href: "/admin/students", label: "Students" },
-  { href: "/admin/operators", label: "Operators" },
-  { href: "/admin/route-reviews", label: "Route reviews" },
-  { href: "/admin/operator-messages", label: "Operator messages" },
-  { href: "/admin/applications", label: "Applications" },
-  { href: "/admin/ambassadors", label: "Ambassadors" },
-  { href: "/admin/referral-bookings", label: "Referral bookings" },
-  { href: "/admin/referrals", label: "Referrals" },
-  { href: "/admin/commission-rates", label: "Commission rates" },
-  { href: "/admin/business-configuration", label: "Business configuration" },
-  { href: "/admin/communication", label: "Communication" },
-  { href: "/admin/reports", label: "Reports" },
-  { href: "/admin/broadcast", label: "Broadcast" },
-  { href: "/admin/settings", label: "Settings" },
-] as const;
+type NavLink = { href: string; label: string };
+type NavGroup = { title: string; links: NavLink[] };
+
+// Grouped by job (overhaul plan, phase 5). The groups show as headings on a
+// computer; on a phone the links stay one scrolling row.
+const NAV_GROUPS: NavGroup[] = [
+  { title: "Today", links: [{ href: "/admin", label: "Work queue" }] },
+  {
+    title: "Bookings",
+    links: [
+      { href: "/admin/bookings", label: "Bookings" },
+      { href: "/admin/trips", label: "Trips" },
+      { href: "/admin/students", label: "Students" },
+    ],
+  },
+  {
+    title: "Partners",
+    links: [
+      { href: "/admin/operators", label: "Operators" },
+      { href: "/admin/route-reviews", label: "Route reviews" },
+    ],
+  },
+  {
+    title: "Messages",
+    links: [
+      { href: "/admin/operator-messages", label: "Operator messages" },
+      { href: "/admin/communication", label: "Customer inbox" },
+      { href: "/admin/broadcast", label: "Broadcast" },
+    ],
+  },
+  {
+    title: "Ambassadors",
+    links: [
+      { href: "/admin/applications", label: "Applications" },
+      { href: "/admin/ambassadors", label: "Ambassadors" },
+      { href: "/admin/referral-bookings", label: "Referral bookings" },
+      { href: "/admin/referrals", label: "Referrals" },
+      { href: "/admin/commission-rates", label: "Commission rates" },
+    ],
+  },
+  {
+    title: "Settings",
+    links: [
+      { href: "/admin/settings", label: "Settings" },
+      { href: "/admin/business-configuration", label: "Business configuration" },
+      { href: "/admin/feature-flags", label: "Feature flags" },
+    ],
+  },
+  {
+    title: "Reports",
+    links: [
+      { href: "/admin/reports", label: "Reports" },
+      { href: "/admin/incidents", label: "Incidents" },
+    ],
+  },
+];
 
 const UNIVERSITY_ADMIN_NAV_LINKS = [
   { href: "/admin", label: "Dashboard" },
@@ -84,14 +121,11 @@ export default function AdminSubLayout({ children }: { children: ReactNode }) {
   // lib/supabaseServer.ts and the manageUsers permission gate on the API);
   // Incidents/Feature flags are admin+super_admin, matching how every other
   // NAV_LINKS entry below is already scoped away from university_admin.
-  const visibleLinks = isUniversityAdmin
-    ? UNIVERSITY_ADMIN_NAV_LINKS
-    : [
-        ...NAV_LINKS,
-        { href: "/admin/incidents", label: "Incidents" },
-        { href: "/admin/feature-flags", label: "Feature flags" },
-        ...(isSuperAdmin ? [{ href: "/admin/users", label: "Users" }] : []),
-      ];
+  const visibleGroups: NavGroup[] = isUniversityAdmin
+    ? [{ title: "", links: [...UNIVERSITY_ADMIN_NAV_LINKS] }]
+    : NAV_GROUPS.map((group) =>
+        group.title === "Settings" && isSuperAdmin ? { ...group, links: [...group.links, { href: "/admin/users", label: "Team and roles" }] } : group
+      );
 
   const handleLogout = async () => {
     await logout();
@@ -144,26 +178,33 @@ export default function AdminSubLayout({ children }: { children: ReactNode }) {
         </div>
 
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:pb-6">
-          {visibleLinks.map((link) => {
-            const active = link.href === "/admin" ? pathname === "/admin" : pathname?.startsWith(link.href);
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                aria-current={active ? "page" : undefined}
-                className={`shrink-0 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
-                  active ? "bg-white/15 text-white lg:shadow-[inset_3px_0_0_var(--orange)]" : "text-white/75 hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                {link.label}
-                {link.href === "/admin/operator-messages" && operatorUnread > 0 && (
-                  <span className="ml-2 rounded-full bg-orange px-1.5 py-0.5 text-[11px] font-bold text-navy" aria-label={`${operatorUnread} unread`}>
-                    {operatorUnread}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
+          {visibleGroups.map((group) => (
+            <div key={group.title || "links"} className="contents lg:block lg:pb-2">
+              {group.title && (
+                <p className="hidden px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/45 lg:block">{group.title}</p>
+              )}
+              {group.links.map((link) => {
+                const active = link.href === "/admin" ? pathname === "/admin" : pathname?.startsWith(link.href);
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex shrink-0 items-center rounded-lg px-3 py-2 text-sm font-semibold transition ${
+                      active ? "bg-white/15 text-white lg:shadow-[inset_3px_0_0_var(--orange)]" : "text-white/75 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    {link.label}
+                    {link.href === "/admin/operator-messages" && operatorUnread > 0 && (
+                      <span className="ml-2 rounded-full bg-orange px-1.5 py-0.5 text-[11px] font-bold text-navy" aria-label={`${operatorUnread} unread`}>
+                        {operatorUnread}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
         <div className="hidden border-t border-white/10 px-3 py-4 lg:block">

@@ -1,254 +1,189 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { authFetch } from "@/lib/auth";
-import type { BookingRecord } from "@/lib/bookingTypes";
-import type { JourneyStatus } from "@/lib/bookingUtils";
-import PageHeader from "@/app/components/ui/PageHeader";
-import { LoadingState } from "@/app/components/ui/Spinner";
+import { formatMwk } from "@/lib/currency";
+import BookingOverview from "./BookingOverview";
 
-type EnrichedBooking = BookingRecord & { status: JourneyStatus };
+type QueueEntry = { label: string; detail?: string; href: string };
+type QueueGroup = {
+  key: string;
+  title: string;
+  count: number;
+  tone: "urgent" | "review" | "info";
+  href: string;
+  action: string;
+  entries: QueueEntry[];
+  failed?: boolean;
+};
+type Summary = { bookingsWeek: number; seatsWeek: number; feesWeek: number; tripsNextWeek: number; seatsSoldNextWeek: number };
 
-export default function AdminOverviewPage() {
-  const [loading, setLoading] = useState(true);
-  const [bookings, setBookings] = useState<EnrichedBooking[]>([]);
+const TONE = {
+  urgent: { dot: "bg-red-600", label: "Needs someone now" },
+  review: { dot: "bg-orange", label: "To review" },
+  info: { dot: "bg-blue-600", label: "Coming up" },
+} as const;
 
-  const refreshBookings = async () => {
+function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-4">
+      <p className="text-xs font-semibold text-slate-500">{label}</p>
+      <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{value}</p>
+      {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
+    </div>
+  );
+}
+
+function Group({ group }: { group: QueueGroup }) {
+  const tone = TONE[group.tone];
+  return (
+    <li className="rounded-2xl border border-slate-200 bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${group.failed ? "bg-slate-400" : tone.dot}`} aria-hidden />
+          <h2 className="text-[15px] font-semibold text-slate-900">{group.title}</h2>
+        </div>
+        <Link href={group.href} className="inline-flex min-h-10 items-center rounded-xl border border-slate-300 px-3 text-sm font-semibold text-navy hover:border-navy/40">
+          {group.action}
+        </Link>
+      </div>
+      {group.entries.length > 0 && (
+        <ul className="border-t border-slate-100">
+          {group.entries.map((entry, i) => (
+            <li key={`${entry.href}-${i}`}>
+              <Link href={entry.href} className="flex flex-col gap-0.5 px-4 py-2.5 text-sm hover:bg-slate-50 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 sm:px-5">
+                <span className="min-w-0 truncate text-slate-800">{entry.label}</span>
+                {entry.detail && <span className="text-xs text-slate-500 sm:shrink-0">{entry.detail}</span>}
+              </Link>
+            </li>
+          ))}
+          {group.count > group.entries.length && (
+            <li className="px-4 py-2 text-xs text-slate-500 sm:px-5">and {group.count - group.entries.length} more</li>
+          )}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+/**
+ * Admin home: the work queue. Everything waiting, most pressing first, each
+ * line opening the screen where it's handled, with this week's figures on
+ * top. Refreshes every 30 seconds. University admins keep their booking
+ * figures dashboard.
+ */
+export default function AdminHomePage() {
+  const [groups, setGroups] = useState<QueueGroup[] | null>(null);
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [checkedAt, setCheckedAt] = useState<string | null>(null);
+  const [mode, setMode] = useState<"queue" | "overview" | null>(null);
+  const [error, setError] = useState("");
+  const [showFigures, setShowFigures] = useState(false);
+
+  const load = useCallback(async () => {
     try {
-      const res = await authFetch("/api/admin/bookings", { method: "GET", cache: "no-store" });
-      if (!res.ok) return;
-      const data: unknown = await res.json();
-      const list = (data as { bookings?: unknown } | null | undefined)?.bookings;
-      const source: BookingRecord[] = Array.isArray(list) ? (list as BookingRecord[]) : [];
-      setBookings(
-        source.map((b) => ({
-          ...b,
-          status: typeof b.status === "string" && b.status.trim() ? (b.status as JourneyStatus) : "Booked",
-        }))
-      );
-    } catch (error) {
-      console.error("Failed to refresh bookings:", error);
-    }
-  };
-
-  useEffect(() => {
-    const timeoutId = window.setTimeout(async () => {
-      try {
-        await refreshBookings();
-      } finally {
-        setLoading(false);
+      const response = await authFetch("/api/admin/work-queue", { cache: "no-store" });
+      if (response.status === 403) {
+        setMode("overview");
+        return;
       }
-    }, 0);
-    return () => window.clearTimeout(timeoutId);
+      const result = await response.json();
+      if (!result.success) {
+        setError(result.error || "Couldn't load the work queue");
+        return;
+      }
+      setMode("queue");
+      setGroups(result.groups);
+      setSummary(result.summary);
+      setCheckedAt(result.checkedAt);
+      setError("");
+    } catch {
+      setError("Couldn't reach the server. Retrying…");
+    }
   }, []);
 
-  // Live operational view, same 15s refresh cadence as Trips/Bookings.
   useEffect(() => {
-    const intervalId = window.setInterval(() => {
-      void refreshBookings();
-    }, 15000);
-    return () => window.clearInterval(intervalId);
-  }, []);
+    const first = window.setTimeout(() => void load(), 0);
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 30_000);
+    return () => { window.clearTimeout(first); window.clearInterval(id); };
+  }, [load]);
 
-  // Real figures: driven by the per-booking bookingFeeStatus/fareStatus and
-  // their actual stored amounts (set by PayChangu webhooks and cash
-  // collection — see lib/payments/payment-service.ts), never by the legacy
-  // `paymentStatus` field or a settings-derived flat fee. That legacy field
-  // is only ever moved by the manual "Confirm Payment" admin action and had
-  // silently drifted from what customers actually paid.
-  const overviewStats = useMemo(() => {
-    const total = bookings.length;
-    const completed = bookings.filter((b) => b.status === "Completed" || b.status === "Arrived").length;
-    const cancelled = bookings.filter((b) => b.status === "Cancelled").length;
-    const activeDispatches = bookings.filter((b) => b.status === "Boarding").length;
-    const totalSeats = bookings.reduce((sum, b) => sum + (b.seats || 1), 0);
-    const uniqueTrips = new Set(bookings.map((b) => b.tripId).filter(Boolean)).size;
-    const uniqueStudents = new Set(bookings.map((b) => b.studentId).filter(Boolean)).size;
+  if (mode === "overview") return <BookingOverview />;
 
-    let bookingFeePaid = 0;
-    let bookingFeePaidCount = 0;
-    let bookingFeePending = 0;
-    let bookingFeePendingCount = 0;
-    let bookingFeeAttention = 0;
-    let bookingFeeAttentionCount = 0;
-
-    let farePaid = 0;
-    let farePaidCount = 0;
-    let farePending = 0;
-    let farePendingCount = 0;
-    let fareAttention = 0;
-    let fareAttentionCount = 0;
-
-    for (const b of bookings) {
-      const feeAmount = typeof b.bookingFeeAmount === "number" && Number.isFinite(b.bookingFeeAmount) ? b.bookingFeeAmount : 0;
-      const feeStatus = b.bookingFeeStatus || "unpaid";
-      if (feeStatus === "paid") {
-        bookingFeePaid += feeAmount;
-        bookingFeePaidCount += 1;
-      } else if (feeStatus === "unpaid" || feeStatus === "processing") {
-        bookingFeePending += feeAmount;
-        bookingFeePendingCount += 1;
-      } else {
-        // failed, refunded, partially_refunded
-        bookingFeeAttention += feeAmount;
-        bookingFeeAttentionCount += 1;
-      }
-
-      // A free-text/custom-destination booking with no admin-confirmed fare
-      // yet contributes 0 here rather than a guessed amount — see
-      // app/api/bookings/route.ts for why fare legitimately starts unset.
-      const seats = b.seats || 1;
-      const fareEach = typeof b.fare === "number" && Number.isFinite(b.fare) && b.fare > 0 ? b.fare : 0;
-      const fareTotal = fareEach * seats;
-      const fareStatusValue = b.fareStatus || "unpaid";
-
-      if (fareStatusValue === "paid" || fareStatusValue === "cash_collected") {
-        farePaid += fareTotal;
-        farePaidCount += 1;
-      } else if (fareStatusValue === "unpaid" || fareStatusValue === "cash_selected" || fareStatusValue === "processing" || fareStatusValue === "partially_paid") {
-        farePending += fareTotal;
-        farePendingCount += 1;
-      } else {
-        // failed, refunded
-        fareAttention += fareTotal;
-        fareAttentionCount += 1;
-      }
-    }
-
-    return {
-      total,
-      completed,
-      cancelled,
-      activeDispatches,
-      totalSeats,
-      uniqueTrips,
-      uniqueStudents,
-      bookingFeePaid,
-      bookingFeePaidCount,
-      bookingFeePending,
-      bookingFeePendingCount,
-      bookingFeeAttention,
-      bookingFeeAttentionCount,
-      farePaid,
-      farePaidCount,
-      farePending,
-      farePendingCount,
-      fareAttention,
-      fareAttentionCount,
-      totalCollected: bookingFeePaid + farePaid,
-      totalOutstanding: bookingFeePending + farePending,
-    };
-  }, [bookings]);
+  const total = (groups ?? []).filter((g) => !g.failed).reduce((a, g) => a + g.count, 0);
+  const urgent = (groups ?? []).filter((g) => g.tone === "urgent" && !g.failed).reduce((a, g) => a + g.count, 0);
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        eyebrow="Overview"
-        title="Dashboard"
-        actions={
-          <button
-            onClick={() => {
-              setLoading(true);
-              void refreshBookings().finally(() => setLoading(false));
-            }}
-            className="bg-navy hover:bg-navy-midnight text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm transition shrink-0"
-          >
-            Refresh
-          </button>
-        }
-      />
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Today</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Work queue</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            {groups === null
+              ? "Checking what's waiting…"
+              : total === 0
+                ? "Nothing waiting. New items appear here on their own."
+                : `${total} ${total === 1 ? "thing" : "things"} waiting${urgent ? `, ${urgent} with a person waiting on you` : ""}.`}
+          </p>
+        </div>
+        {checkedAt && (
+          <p className="text-xs text-slate-500">
+            Checked {new Date(checkedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Blantyre" })}, updates every 30 seconds
+          </p>
+        )}
+      </div>
 
-      {loading ? (
-        <LoadingState label="Loading dashboard…" />
-      ) : (
-        <div className="space-y-6">
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-7 gap-3 sm:gap-4">
-            <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-              <p className="text-xs text-slate-500">Total Bookings</p>
-              <h3 className="text-2xl font-extrabold text-primary-900">{overviewStats.total}</h3>
-            </div>
-            <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-              <p className="text-xs text-slate-500">Active Trips</p>
-              <h3 className="text-2xl font-extrabold text-primary-900">{overviewStats.uniqueTrips}</h3>
-            </div>
-            <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-              <p className="text-xs text-slate-500">Active Dispatches</p>
-              <h3 className="text-2xl font-extrabold text-primary-700">{overviewStats.activeDispatches}</h3>
-            </div>
-            <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-              <p className="text-xs text-slate-500">Completed</p>
-              <h3 className="text-2xl font-extrabold text-green-700">{overviewStats.completed}</h3>
-            </div>
-            <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-              <p className="text-xs text-slate-500">Cancelled</p>
-              <h3 className="text-2xl font-extrabold text-danger">{overviewStats.cancelled}</h3>
-            </div>
-            <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-              <p className="text-xs text-slate-500">Students</p>
-              <h3 className="text-2xl font-extrabold text-primary-900">{overviewStats.uniqueStudents}</h3>
-            </div>
-            <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-              <p className="text-xs text-slate-500">Total Seats</p>
-              <h3 className="text-2xl font-extrabold text-primary-900">{overviewStats.totalSeats}</h3>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <div className="rounded-xl border border-green-200 bg-green-50 p-4">
-              <p className="text-xs font-semibold text-green-700">Total Collected</p>
-              <h3 className="text-2xl font-extrabold text-green-800">MWK {overviewStats.totalCollected.toLocaleString()}</h3>
-              <p className="mt-1 text-[11px] text-green-700/80">Booking fees + fares actually received</p>
-            </div>
-            <div className="rounded-xl border border-warning/20 bg-warning/10 p-4">
-              <p className="text-xs font-semibold text-warning">Total Outstanding</p>
-              <h3 className="text-2xl font-extrabold text-warning">MWK {overviewStats.totalOutstanding.toLocaleString()}</h3>
-              <p className="mt-1 text-[11px] text-warning/80">Booking fees + fares still awaiting payment</p>
-            </div>
-          </div>
-
-          <div>
-            <h4 className="mb-2 text-sm font-bold text-primary-900">Booking Fees</h4>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              <div className="rounded-xl border border-green-200 bg-green-50 p-4">
-                <p className="text-xs text-green-700">Paid</p>
-                <h3 className="text-xl font-bold text-green-800">{overviewStats.bookingFeePaidCount}</h3>
-                <p className="text-[10px] text-green-700/80">MWK {overviewStats.bookingFeePaid.toLocaleString()}</p>
-              </div>
-              <div className="rounded-xl border border-warning/20 bg-warning/10 p-4">
-                <p className="text-xs text-warning">Pending</p>
-                <h3 className="text-xl font-bold text-warning">{overviewStats.bookingFeePendingCount}</h3>
-                <p className="text-[10px] text-warning/80">MWK {overviewStats.bookingFeePending.toLocaleString()}</p>
-              </div>
-              <div className="rounded-xl border border-danger/20 bg-danger/10 p-4">
-                <p className="text-xs text-danger">Needs attention</p>
-                <h3 className="text-xl font-bold text-danger">{overviewStats.bookingFeeAttentionCount}</h3>
-                <p className="text-[10px] text-danger/80">MWK {overviewStats.bookingFeeAttention.toLocaleString()}</p>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <h4 className="mb-2 text-sm font-bold text-primary-900">Transport Fares</h4>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              <div className="rounded-xl border border-green-200 bg-green-50 p-4">
-                <p className="text-xs text-green-700">Paid / Collected</p>
-                <h3 className="text-xl font-bold text-green-800">{overviewStats.farePaidCount}</h3>
-                <p className="text-[10px] text-green-700/80">MWK {overviewStats.farePaid.toLocaleString()}</p>
-              </div>
-              <div className="rounded-xl border border-warning/20 bg-warning/10 p-4">
-                <p className="text-xs text-warning">Pending</p>
-                <h3 className="text-xl font-bold text-warning">{overviewStats.farePendingCount}</h3>
-                <p className="text-[10px] text-warning/80">MWK {overviewStats.farePending.toLocaleString()}</p>
-              </div>
-              <div className="rounded-xl border border-danger/20 bg-danger/10 p-4">
-                <p className="text-xs text-danger">Needs attention</p>
-                <h3 className="text-xl font-bold text-danger">{overviewStats.fareAttentionCount}</h3>
-                <p className="text-[10px] text-danger/80">MWK {overviewStats.fareAttention.toLocaleString()}</p>
-              </div>
-            </div>
-          </div>
+      {summary && (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Stat label="Bookings, last 7 days" value={String(summary.bookingsWeek)} hint={`${summary.seatsWeek} ${summary.seatsWeek === 1 ? "seat" : "seats"}`} />
+          <Stat label="Booking fees paid, last 7 days" value={formatMwk(summary.feesWeek)} />
+          <Stat label="Trips on sale, next 7 days" value={String(summary.tripsNextWeek)} />
+          <Stat label="Seats sold on those trips" value={String(summary.seatsSoldNextWeek)} />
         </div>
       )}
+
+      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
+
+      {groups === null ? (
+        <p className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading…</p>
+      ) : groups.length === 0 ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
+          <p className="text-base font-semibold text-slate-900">All clear</p>
+          <p className="mt-1 text-sm text-slate-600">No chats, messages, reviews or unpaid trips waiting.</p>
+        </div>
+      ) : (
+        (["urgent", "review", "info"] as const).map((tone) => {
+          const list = groups.filter((g) => g.tone === tone);
+          if (!list.length) return null;
+          return (
+            <section key={tone} aria-labelledby={`queue-${tone}`} className="space-y-3">
+              <h2 id={`queue-${tone}`} className="text-xs font-semibold uppercase tracking-[0.15em] text-slate-500">{TONE[tone].label}</h2>
+              <ul className="space-y-3">{list.map((g) => <Group key={g.key} group={g} />)}</ul>
+            </section>
+          );
+        })
+      )}
+
+      <section className="rounded-2xl border border-slate-200 bg-white">
+        <button
+          type="button"
+          onClick={() => setShowFigures((v) => !v)}
+          aria-expanded={showFigures}
+          className="flex w-full items-center justify-between px-5 py-4 text-left text-sm font-semibold text-slate-900"
+        >
+          All booking and payment figures
+          <span className="text-slate-500">{showFigures ? "Hide" : "Show"}</span>
+        </button>
+        {showFigures && (
+          <div className="border-t border-slate-100 p-4 sm:p-5">
+            <BookingOverview embedded />
+          </div>
+        )}
+      </section>
     </div>
   );
 }
