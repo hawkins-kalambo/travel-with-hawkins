@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { IconCheck, IconChevronRight, IconClipboard, IconShield, IconWhatsApp } from "../components/Icon";
 import PlaceSelect from "../components/PlaceSelect";
+import SeatPicker from "../components/SeatPicker";
 import { formatMwk } from "@/lib/currency";
 import { normalizeMalawiPhone } from "@/lib/phoneNumbers";
 import { normalizeBookingRecord } from "@/lib/bookingClientUtils";
@@ -42,6 +43,7 @@ type Booked = {
   bookingFeeAmount?: number;
   expiresAt?: string;
   operator?: string;
+  seatNumbers?: string[];
 };
 
 type ReferralState = { state: "idle" | "checking" | "valid" | "invalid"; message?: string };
@@ -66,6 +68,10 @@ export default function BookClient({
   const [routeId, setRouteId] = useState(initialRouteId);
   const [busId, setBusId] = useState(initialBusId);
   const [stopId, setStopId] = useState("");
+  // Seat map of the chosen bus, when its operator drew one.
+  const [seatLabels, setSeatLabels] = useState<string[]>([]);
+  const [hasSeatMap, setHasSeatMap] = useState(false);
+  const [seatMapKey, setSeatMapKey] = useState(0);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -170,6 +176,8 @@ export default function BookClient({
     setTravelDate(value);
     setBusId("");
     setStopId("");
+    setSeatLabels([]);
+    setHasSeatMap(false);
   };
 
   const checkReferral = async (code: string): Promise<boolean> => {
@@ -217,6 +225,9 @@ export default function BookClient({
     if (name.trim().length < 2) return setError("Please enter the passenger's full name.");
     if (!normalizeMalawiPhone(phone)) return setError("Please enter a valid Malawi phone number, for example 0991 234 567.");
     if (chosenBus && seats > chosenBus.seatsLeft) return setError(`Only ${chosenBus.seatsLeft} seats are left on this bus.`);
+    if (chosenBus && hasSeatMap && seatLabels.length !== seats) {
+      return setError(`Please choose ${seats === 1 ? "your seat" : `${seats} seats`} on the seat map.`);
+    }
 
     let code = referralCode.trim();
     if (code && !(await checkReferral(code))) {
@@ -247,6 +258,7 @@ export default function BookClient({
             departureId: chosenBus?.departureId,
             referralCode: code,
             boardingStop,
+            seatLabels: chosenBus && hasSeatMap ? seatLabels : undefined,
           })
         ),
       });
@@ -270,9 +282,15 @@ export default function BookClient({
           bookingFeeAmount: record.bookingFeeAmount,
           expiresAt: record.bookingExpiresAt,
           operator: typeof result.operatorDisplayName === "string" ? result.operatorDisplayName : chosenBus?.operator.name,
+          seatNumbers: Array.isArray(result.seatNumbers) ? result.seatNumbers.map(String) : undefined,
         });
         window.scrollTo({ top: 0, behavior: "smooth" });
       } else {
+        if (res.status === 409) {
+          // Someone took a chosen seat first: show the map as it is now.
+          setSeatLabels([]);
+          setSeatMapKey((key) => key + 1);
+        }
         setError(String(result?.error || "Booking failed. Please try again."));
       }
     } catch {
@@ -358,6 +376,10 @@ export default function BookClient({
                           onChange={() => {
                             setBusId(bus.departureId);
                             setStopId("");
+                            if (bus.departureId !== chosenBus?.departureId) {
+                              setSeatLabels([]);
+                              setHasSeatMap(false);
+                            }
                             setRouteId(bus.routeId);
                             if (seats > bus.seatsLeft) setSeats(Math.max(1, bus.seatsLeft));
                           }}
@@ -375,6 +397,17 @@ export default function BookClient({
                   })}
                   {fullyBooked && <p className="text-sm font-semibold text-red-700">All buses are full on this date. Try another date.</p>}
                 </fieldset>
+              )}
+
+              {!loading && chosenBus && (
+                <SeatPicker
+                  departureId={chosenBus.departureId}
+                  seats={Math.min(seats, maxSeats)}
+                  selected={seatLabels}
+                  onChange={setSeatLabels}
+                  onMap={setHasSeatMap}
+                  reloadKey={seatMapKey}
+                />
               )}
 
               {!loading && buses && buses.length === 0 && routes && routes.length > 1 && (
@@ -451,7 +484,15 @@ export default function BookClient({
                   </Field>
                 )}
                 <Field label="Passengers">
-                  <select className="template-input" value={Math.min(seats, maxSeats)} onChange={(event) => setSeats(Number(event.target.value))}>
+                  <select
+                    className="template-input"
+                    value={Math.min(seats, maxSeats)}
+                    onChange={(event) => {
+                      const count = Number(event.target.value);
+                      setSeats(count);
+                      setSeatLabels((labels) => labels.slice(-count));
+                    }}
+                  >
                     {Array.from({ length: maxSeats }, (_, index) => index + 1).map((count) => (
                       <option key={count} value={count}>{count}</option>
                     ))}
@@ -524,6 +565,7 @@ export default function BookClient({
           pickup={boardingStop ? `${boardingStop.label}, ${boardingStop.time}` : routeChoice?.pickupLabel || null}
           farePerSeat={booked?.fare ?? farePerSeat}
           bookingFee={booked?.bookingFeeAmount ?? bookingFee}
+          seatNumbers={booked ? booked.seatNumbers ?? [] : hasSeatMap ? seatLabels : []}
         />
       </div>
 
@@ -568,6 +610,7 @@ function Summary({
   pickup,
   farePerSeat,
   bookingFee,
+  seatNumbers = [],
 }: {
   from: string;
   to: string;
@@ -578,6 +621,7 @@ function Summary({
   pickup: string | null;
   farePerSeat: number;
   bookingFee: number | null;
+  seatNumbers?: string[];
 }) {
   return (
     <aside className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-24">
@@ -590,6 +634,7 @@ function Summary({
         {operator && <Row label="Bus" value={operator} />}
         {pickup && <Row label="Pickup" value={pickup} />}
         <Row label="Passengers" value={passengersLabel(seats)} />
+        {seatNumbers.length > 0 && <Row label={seatNumbers.length === 1 ? "Seat" : "Seats"} value={[...seatNumbers].sort((a, b) => Number(a) - Number(b)).join(", ")} />}
       </dl>
       <dl className="mt-4 grid gap-2 border-t border-slate-100 pt-4 text-sm">
         {(() => {

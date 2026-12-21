@@ -1,0 +1,136 @@
+"use client";
+
+import { DRIVER, type SeatLayout } from "@/lib/seatLayout";
+
+// Draws a bus from above, front at the top. Three uses:
+//   pick: travellers tap free seats (taken seats are greyed out);
+//   edit: operators tap any place to turn a seat into a gap or back;
+//   view: just shows it.
+
+function SteeringWheel() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="2.2" />
+      <path d="M3.5 10.5h6.3M14.2 10.5h6.3M12 14.2V21" />
+    </svg>
+  );
+}
+
+export default function SeatMap({
+  layout,
+  mode = "view",
+  taken = [],
+  selected = [],
+  locked = [],
+  onSeat,
+  onCell,
+}: {
+  layout: SeatLayout;
+  mode?: "pick" | "edit" | "view";
+  taken?: string[];
+  selected?: string[];
+  /** Edit mode: seats sold on upcoming trips, marked so the operator leaves them. */
+  locked?: string[];
+  onSeat?: (label: string) => void;
+  onCell?: (row: number, column: number) => void;
+}) {
+  const takenSet = new Set(taken);
+  const chosen = new Set(selected);
+  const lockedSet = new Set(locked);
+  const columns = layout.rows[0]?.length ?? 4;
+
+  return (
+    <div className="inline-block rounded-[2rem] border-2 border-slate-300 bg-slate-50 px-3 pb-4 pt-3 sm:px-4">
+      <p className="mb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-500">Front</p>
+      <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 2.5rem))` }} role="group" aria-label="Seat map">
+        {layout.rows.flatMap((row, r) =>
+          row.map((cell, c) => {
+            const key = `${r}-${c}`;
+            if (cell === DRIVER) {
+              return (
+                <div key={key} className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-200 text-slate-500" title="Driver">
+                  <SteeringWheel />
+                  <span className="sr-only">Driver</span>
+                </div>
+              );
+            }
+            if (cell === null) {
+              return mode === "edit" ? (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => onCell?.(r, c)}
+                  className="h-10 w-10 rounded-lg border border-dashed border-slate-300 text-lg leading-none text-slate-300 hover:border-navy hover:text-navy"
+                  aria-label={`Add a seat in row ${r + 1}, place ${c + 1}`}
+                >
+                  +
+                </button>
+              ) : (
+                <div key={key} className="h-10 w-10" aria-hidden="true" />
+              );
+            }
+
+            if (mode === "edit") {
+              const isLocked = lockedSet.has(cell);
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => onCell?.(r, c)}
+                  className={`relative h-10 w-10 rounded-lg border-2 text-sm font-semibold transition ${
+                    isLocked ? "border-orange bg-orange/10 text-orange-text" : "border-navy/70 bg-white text-navy hover:bg-red-50 hover:border-red-400"
+                  }`}
+                  aria-label={`Seat ${cell}${isLocked ? ", booked on an upcoming trip" : ""}. Tap to remove.`}
+                  title={isLocked ? "Booked on an upcoming trip" : "Tap to remove"}
+                >
+                  {cell}
+                </button>
+              );
+            }
+
+            const isTaken = takenSet.has(cell);
+            const isChosen = chosen.has(cell);
+            if (mode === "view" || isTaken) {
+              return (
+                <div
+                  key={key}
+                  className={`flex h-10 w-10 items-center justify-center rounded-lg border text-sm font-semibold ${
+                    isTaken ? "border-slate-200 bg-slate-200 text-slate-400 line-through" : "border-slate-300 bg-white text-slate-700"
+                  }`}
+                  aria-label={`Seat ${cell}${isTaken ? ", taken" : ""}`}
+                >
+                  {cell}
+                </div>
+              );
+            }
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => onSeat?.(cell)}
+                aria-pressed={isChosen}
+                aria-label={`Seat ${cell}${isChosen ? ", chosen" : ", free"}`}
+                className={`h-10 w-10 rounded-lg border-2 text-sm font-semibold transition ${
+                  isChosen ? "border-orange bg-orange text-white shadow-sm" : "border-navy/40 bg-white text-navy hover:border-orange"
+                }`}
+              >
+                {cell}
+              </button>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function SeatLegend() {
+  return (
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+      <li className="flex items-center gap-1.5"><span className="h-4 w-4 rounded border-2 border-navy/40 bg-white" /> Free</li>
+      <li className="flex items-center gap-1.5"><span className="h-4 w-4 rounded bg-orange" /> Your seat</li>
+      <li className="flex items-center gap-1.5"><span className="h-4 w-4 rounded bg-slate-200" /> Taken</li>
+    </ul>
+  );
+}

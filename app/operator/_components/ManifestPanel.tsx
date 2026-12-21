@@ -18,6 +18,7 @@ type Booking = {
   destination?: string;
   travelDate?: string;
   seats?: number;
+  seatNumbers?: string[];
   departureId?: string;
   status?: string;
   paymentStatus?: string;
@@ -346,7 +347,13 @@ export default function ManifestPanel({
                       </td>
                       <td className="py-3 pr-4 text-slate-700">{passenger.pickup || "—"}</td>
                       <td className="py-3 pr-4 text-slate-700">{passenger.phone}</td>
-                      <td className="py-3 pr-4 text-slate-700">{passenger.seats}</td>
+                      <td className="py-3 pr-4 text-slate-700">
+                        {passenger.seatNumbers?.length ? (
+                          <span className="font-semibold text-navy">No. {passenger.seatNumbers.join(", ")}</span>
+                        ) : (
+                          passenger.seats
+                        )}
+                      </td>
                       <td className="py-3 pr-4 capitalize text-slate-700">{passenger.status}</td>
                       <td className="py-3 capitalize text-slate-700">{passenger.paymentStatus}</td>
                       {canCancelBookings && (

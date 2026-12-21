@@ -92,17 +92,24 @@ mock.module("@/lib/supabaseAdmin", {
     supabaseAdmin: {
       from: (table: string) => fromImpl(table),
       rpc: async (name: string, args?: Record<string, unknown>) => {
-        if (name === "create_capacity_checked_booking") rpcPickup = args?.p_pickup;
+        if (name === "create_capacity_checked_booking") {
+          rpcPickup = args?.p_pickup;
+          rpcSeatLabels = args?.p_seat_labels;
+          if (seatTaken) return { data: [{ outcome: "rejected", reason: "seat_taken", seat_labels: ["4"] }], error: null };
+        }
         // A dedupe outage fails open (see the route), which is all the
         // fare-per-seat test needs to reach the insert.
         if (allowInsert && name === "claim_booking_dedupe") return { data: null, error: { message: "not in this test" } };
         if (allowInsert && name === "get_or_create_route_departure") return { data: [{ outcome: "ready", departure_id: "dep-1" }], error: null };
-        if (allowInsert && name === "create_capacity_checked_booking") return { data: [{ outcome: "created", booking_id: "TWH-TEST", fare: 35000, booking_fee: 5000 }], error: null };
+        if (allowInsert && name === "create_capacity_checked_booking") return { data: [{ outcome: "created", booking_id: "TWH-TEST", fare: 35000, booking_fee: 5000, seat_labels: args?.p_seat_labels ?? [] }], error: null };
         throw new Error(`unexpected rpc call in this test: ${name}`);
       },
     },
   },
 });
+
+let rpcSeatLabels: unknown = undefined;
+let seatTaken = false;
 
 const { POST } = await import("./route.ts");
 
@@ -133,6 +140,8 @@ test.beforeEach(() => {
   departureRow = null;
   stopRow = null;
   rpcPickup = null;
+  rpcSeatLabels = undefined;
+  seatTaken = false;
 });
 
 function generalRoute() {
@@ -154,6 +163,33 @@ test("POST saves the boarding stop and builds the pickup time from the trip", as
   assert.ok(insertedBooking, `booking was not saved (status ${res.status}: ${JSON.stringify(await res.clone().json())})`);
   assert.equal(insertedBooking.boarding_stop_id, "stop-2");
   assert.equal(rpcPickup, "Uliwa, 05:40");
+});
+
+test("POST passes the chosen seats to the booking function", async () => {
+  flagState.public_intercity_enabled = true;
+  allowInsert = true;
+  routesRow = generalRoute();
+  departureRow = { id: "11111111-1111-1111-1111-111111111111", route_id: "route-1", travel_date: "2027-01-15", departure_time: "05:00:00", status: "published" };
+  await POST(makeRequest({ ...baseBody, seats: 2, travelDate: "2027-01-15", routeId: "route-1", departureId: departureRow.id, seatLabels: ["3", "4"] }));
+  assert.deepEqual(rpcSeatLabels, ["3", "4"]);
+  assert.ok(insertedBooking, "booking was saved");
+});
+
+test("POST without chosen seats doesn't send seat numbers, and a taken seat is a 409", async () => {
+  flagState.public_intercity_enabled = true;
+  allowInsert = true;
+  routesRow = generalRoute();
+  departureRow = { id: "11111111-1111-1111-1111-111111111111", route_id: "route-1", travel_date: "2027-01-15", departure_time: "05:00:00", status: "published" };
+  await POST(makeRequest({ ...baseBody, travelDate: "2027-01-15", routeId: "route-1", departureId: departureRow.id }));
+  assert.equal(rpcSeatLabels, undefined);
+
+  const wrongCount = await POST(makeRequest({ ...baseBody, seats: 2, travelDate: "2027-01-15", routeId: "route-1", departureId: departureRow.id, seatLabels: ["3"] }));
+  assert.equal(wrongCount.status, 400);
+
+  seatTaken = true;
+  const taken = await POST(makeRequest({ ...baseBody, travelDate: "2027-01-15", routeId: "route-1", departureId: departureRow.id, seatLabels: ["4"] }));
+  assert.equal(taken.status, 409);
+  assert.match((await taken.json()).error, /Seat 4 was just taken/);
 });
 
 test("POST refuses a boarding stop from another route", async () => {
