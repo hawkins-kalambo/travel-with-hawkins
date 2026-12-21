@@ -182,6 +182,20 @@ export default function AdminOperatorsPage() {
     }
   };
 
+  // Links from the work queue (?operator=<id>) open that operator's fleet
+  // and documents straight away, whatever its application status.
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("operator");
+    if (!requested) return;
+    const timeoutId = window.setTimeout(() => {
+      setFilter("all");
+      setExpandedId(requested);
+      void loadDocumentsFor(requested);
+      window.setTimeout(() => document.getElementById(`operator-${requested}`)?.scrollIntoView({ block: "start", behavior: "smooth" }), 800);
+    }, 0);
+    return () => window.clearTimeout(timeoutId);
+  }, []);
+
   const toggleExpand = async (operatorId: string) => {
     if (expandedId === operatorId) {
       setExpandedId(null);
@@ -308,7 +322,7 @@ export default function AdminOperatorsPage() {
         {!loading && operators.length === 0 && <p className="text-sm text-gray-500">No operators match this filter.</p>}
 
         {operators.map((operator) => (
-          <div key={operator.id} className="surface-card p-5">
+          <div key={operator.id} id={`operator-${operator.id}`} className="surface-card scroll-mt-4 p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="font-bold text-gray-800">{operator.display_name}</p>

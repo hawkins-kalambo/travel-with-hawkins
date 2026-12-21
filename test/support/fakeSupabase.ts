@@ -49,10 +49,14 @@ class Query {
   eq(col: string, value: unknown) { this.filters.push((r) => r[col] === value); return this; }
   neq(col: string, value: unknown) { this.filters.push((r) => r[col] !== value); return this; }
   gte(col: string, value: unknown) { this.filters.push((r) => String(r[col]) >= String(value)); return this; }
+  lte(col: string, value: unknown) { this.filters.push((r) => r[col] != null && String(r[col]) <= String(value)); return this; }
   gt(col: string, value: unknown) { this.filters.push((r) => r[col] != null && String(r[col]) > String(value)); return this; }
   not(col: string, op: string, value: unknown) {
     if (op === "is" && value === null) this.filters.push((r) => r[col] != null);
-    else throw new Error(`fake not(${op}) unsupported`);
+    else if (op === "in" && typeof value === "string") {
+      const list = value.replace(/^\(|\)$/g, "").split(",");
+      this.filters.push((r) => !list.includes(String(r[col])));
+    } else throw new Error(`fake not(${op}) unsupported`);
     return this;
   }
   in(col: string, values: unknown[]) { this.filters.push((r) => values.includes(r[col])); return this; }
