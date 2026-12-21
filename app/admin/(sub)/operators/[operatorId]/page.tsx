@@ -13,6 +13,7 @@ import DocumentsTab from "./DocumentsTab";
 import EarningsView, { type EarningsData } from "@/app/operator/_components/portal/EarningsView";
 import RecordPayout from "../../payouts/RecordPayout";
 import FleetTab from "./FleetTab";
+import ReviewsTab from "./ReviewsTab";
 
 type Operator = {
   id: string;
@@ -47,7 +48,7 @@ type Data = {
   team: TeamMember[];
   unreadMessages: number;
 };
-type Tab = "overview" | "routes" | "fleet" | "timetable" | "bookings" | "earnings" | "documents" | "messages" | "team";
+type Tab = "overview" | "routes" | "fleet" | "timetable" | "bookings" | "earnings" | "reviews" | "documents" | "messages" | "team";
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "overview", label: "Overview" },
@@ -57,6 +58,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "timetable", label: "Timetable" },
   { key: "bookings", label: "Bookings" },
   { key: "earnings", label: "Earnings" },
+  { key: "reviews", label: "Ratings" },
   { key: "documents", label: "Documents" },
   { key: "team", label: "Team" },
 ];
@@ -527,6 +529,8 @@ export default function AdminOperatorPage({ params }: { params: Promise<{ operat
       )}
 
       {tab === "earnings" && <EarningsPanel operatorId={operator.id} name={operator.display_name} />}
+
+      {tab === "reviews" && <ReviewsTab operatorId={operator.id} />}
 
       {tab === "documents" && <DocumentsTab operatorId={operator.id} />}
 

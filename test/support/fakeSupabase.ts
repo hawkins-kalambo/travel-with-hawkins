@@ -51,6 +51,7 @@ class Query {
   gte(col: string, value: unknown) { this.filters.push((r) => String(r[col]) >= String(value)); return this; }
   is(col: string, value: null) { this.filters.push((r) => (r[col] ?? null) === value); return this; }
   lte(col: string, value: unknown) { this.filters.push((r) => r[col] != null && String(r[col]) <= String(value)); return this; }
+  lt(col: string, value: unknown) { this.filters.push((r) => r[col] != null && String(r[col]) < String(value)); return this; }
   gt(col: string, value: unknown) { this.filters.push((r) => r[col] != null && String(r[col]) > String(value)); return this; }
   not(col: string, op: string, value: unknown) {
     if (op === "is" && value === null) this.filters.push((r) => r[col] != null);
