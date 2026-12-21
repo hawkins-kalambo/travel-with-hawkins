@@ -2,6 +2,7 @@
 
 import type { Overview, PortalTab } from "./types";
 import { buttonPrimary, buttonSecondary, Card, PageHeading } from "./ui";
+import ReviewsCard from "./ReviewsCard";
 
 type Step = { done: boolean; text: string; todo?: string; tab?: PortalTab; waiting?: boolean };
 
@@ -141,6 +142,8 @@ export default function HomeTab({ name, overview, hasIntercity, onGo }: { name: 
           )}
         </Card>
       </div>
+
+      {hasIntercity && <ReviewsCard />}
     </div>
   );
 }

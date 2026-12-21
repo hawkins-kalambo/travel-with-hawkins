@@ -11,6 +11,7 @@ import { buildWhatsAppLink } from "@/lib/whatsappLink";
 import type { ActiveRoute } from "@/lib/routesClient";
 import type { ActiveUniversity } from "@/lib/universitiesClient";
 import { lookupBuses, lookupRoutes, malawiToday, resolveTrip } from "@/lib/tripLookup";
+import OperatorStars from "../components/OperatorStars";
 import {
   buildBookHref,
   busHighlights,
@@ -331,7 +332,10 @@ function BusCard({
         <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-6">
           <p className="text-2xl font-extrabold tracking-tight text-navy sm:w-20">{bus.departureTime}</p>
           <div className="min-w-0">
-            <p className="font-bold text-slate-900">{bus.operator.name}</p>
+            <p className="flex flex-wrap items-center gap-x-2 font-bold text-slate-900">
+              {bus.operator.name}
+              <OperatorStars rating={bus.operator.rating} />
+            </p>
             {vehicleLine && <p className="text-sm text-slate-text">{vehicleLine}</p>}
           </div>
         </div>

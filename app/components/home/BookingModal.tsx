@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import SeatPicker from "@/app/components/SeatPicker";
+import OperatorStars from "@/app/components/OperatorStars";
 import { IconX } from "@/app/components/Icon";
 import PlaceSelect from "@/app/components/PlaceSelect";
 import { planTrip } from "@/lib/places";
@@ -43,7 +44,7 @@ type BusOption = {
   capacity: number;
   seatsLeft: number;
   available: boolean;
-  operator: { name: string; logoUrl: string | null };
+  operator: { name: string; logoUrl: string | null; rating?: { average: number; count: number } | null };
   vehicle: { name: string; features: string[]; photos: string[] } | null;
 };
 
@@ -617,6 +618,7 @@ export default function BookingModal({
                                 <img src={bus.operator.logoUrl} alt="" className="h-5 w-5 rounded object-contain" />
                               )}
                               <p className="truncate text-sm font-black text-slate-900">{bus.operator.name}</p>
+                              <OperatorStars rating={bus.operator.rating} />
                               <span className="ml-auto text-sm font-black text-slate-900">{bus.departureTime}</span>
                             </div>
                             <p className="truncate text-xs text-slate-600">

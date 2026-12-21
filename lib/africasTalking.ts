@@ -437,3 +437,13 @@ export async function sendPaymentReminderSms({ bookingId, phone, message }: { bo
   }
   return deliverSms({ phone: normalized, message, logLabel: "Payment reminder SMS", logContext: { bookingId } });
 }
+
+/** The one SMS after a trip asking the traveller to rate the bus company (lib/tripReviewsServer.ts). */
+export async function sendReviewRequestSms({ bookingId, phone, message }: { bookingId: string; phone: string; message: string }): Promise<SmsNotificationResult> {
+  const normalized = normalizeMalawiPhone(phone);
+  if (!normalized) {
+    logWarn("Review request SMS skipped because the phone is not a valid Malawi number", { bookingId, destination: maskPhoneNumber(phone) });
+    return { attempted: false, success: false, outcome: "skipped", status: "invalid_phone" };
+  }
+  return deliverSms({ phone: normalized, message, logLabel: "Review request SMS", logContext: { bookingId } });
+}

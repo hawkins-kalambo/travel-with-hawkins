@@ -12,7 +12,7 @@ export type BusOption = {
   capacity: number;
   seatsLeft: number;
   available: boolean;
-  operator: { name: string; logoUrl: string | null };
+  operator: { name: string; logoUrl: string | null; rating?: { average: number; count: number } | null };
   vehicle: { name: string; features: string[]; photos: string[] } | null;
   /** Boarding stops with their times on this trip; empty on older routes (board at the starting town). */
   stops: { id: string; label: string; time: string }[];
@@ -62,6 +62,7 @@ export function parseBusesResponse(data: unknown): BusOption[] {
       operator: {
         name: typeof operator.name === "string" && operator.name.trim() ? operator.name : "Bus company",
         logoUrl: typeof operator.logoUrl === "string" ? operator.logoUrl : null,
+        rating: parseRating(operator.rating),
       },
       vehicle: vehicle
         ? {
@@ -189,6 +190,13 @@ export type BookingPayloadInput = {
  * sends (app/page.tsx handleBooking) so the server sees exactly the same
  * shape from both screens.
  */
+function parseRating(value: unknown): { average: number; count: number } | null {
+  const r = value as { average?: unknown; count?: unknown } | null;
+  const average = Number(r?.average);
+  const count = Number(r?.count);
+  return r && Number.isFinite(average) && average >= 1 && average <= 5 && Number.isInteger(count) && count > 0 ? { average, count } : null;
+}
+
 export function buildBookingPayload(input: BookingPayloadInput): Record<string, unknown> {
   const { trip } = input;
   const isCampus = trip.kind === "campus";

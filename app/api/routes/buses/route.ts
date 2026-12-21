@@ -10,6 +10,8 @@ import { signOperatorImages } from "@/lib/operatorMedia";
 import { loadStops } from "@/lib/operatorRoutes";
 import { addMinutesToTime } from "@/lib/routeStops";
 import { featureLabel } from "@/lib/vehicleFeatures";
+import { loadRatingSummaries } from "@/lib/tripReviewsServer";
+import { publicRating } from "@/lib/tripReviews";
 
 // Bus choice part 3: the scheduled buses a traveller can pick for their
 // route options on one date. Public, so it only ever returns:
@@ -95,6 +97,8 @@ export async function GET(request: NextRequest) {
   if (vehiclesRes.error || photosRes.error) return jsonError("Unable to load buses right now", 500);
 
   const vehicleById = new Map((vehiclesRes.data ?? []).map((vehicle) => [String(vehicle.id), vehicle]));
+  // Stars from past travellers, once an operator has enough ratings.
+  const ratings = await loadRatingSummaries(routes.map((route) => String(route.operator?.id ?? "")));
   const logoPaths = routes.map((route) => route.operator?.logo_path).filter((path): path is string => Boolean(path));
   const urls = await signOperatorImages([...logoPaths, ...(photosRes.data ?? []).map((photo) => String(photo.file_path))]);
 
@@ -138,6 +142,7 @@ export async function GET(request: NextRequest) {
         operator: {
           name: route.operator?.display_name ?? "Operator",
           logoUrl: logoPath ? urls.get(logoPath) ?? null : null,
+          rating: publicRating(ratings.get(String(route.operator?.id ?? ""))),
         },
         vehicle: vehicle
           ? {

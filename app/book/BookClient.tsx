@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { IconCheck, IconChevronRight, IconClipboard, IconShield, IconWhatsApp } from "../components/Icon";
 import PlaceSelect from "../components/PlaceSelect";
 import SeatPicker from "../components/SeatPicker";
+import OperatorStars from "../components/OperatorStars";
 import { formatMwk } from "@/lib/currency";
 import { normalizeMalawiPhone } from "@/lib/phoneNumbers";
 import { normalizeBookingRecord } from "@/lib/bookingClientUtils";
@@ -386,7 +387,10 @@ export default function BookClient({
                         />
                         <span className="w-11 shrink-0 text-base font-extrabold text-navy sm:w-14 sm:text-lg">{bus.departureTime}</span>
                         <span className="min-w-0 flex-1">
-                          <span className="block font-semibold leading-snug">{bus.operator.name}</span>
+                          <span className="flex flex-wrap items-center gap-x-2 font-semibold leading-snug">
+                            {bus.operator.name}
+                            <OperatorStars rating={bus.operator.rating} />
+                          </span>
                           <span className={`block text-xs ${bus.available && bus.seatsLeft <= 5 ? "font-semibold text-amber-700" : "text-slate-text"}`}>
                             {seatsLeftLabel(bus)}
                           </span>
