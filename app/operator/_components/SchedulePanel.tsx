@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth";
 import { buttonPrimary, inputClass } from "./portal/ui";
+import { askAbout, askButtonClass } from "./portal/ask";
 
 type RouteOption = { id: string; label: string; fare: number | null };
 type VehicleOption = { id: string; registrationNumber: string; displayName: string | null; capacity: number };
@@ -181,6 +182,13 @@ export default function SchedulePanel() {
                     {item.label}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => askAbout({ kind: "trip", id: departure.id, label: `${departure.routeLabel}, ${departure.travelDate}${departure.departureTime ? ` ${departure.departureTime.slice(0, 5)}` : ""}` })}
+                  className={askButtonClass}
+                >
+                  Ask about this
+                </button>
               </div>
             </div>
           );

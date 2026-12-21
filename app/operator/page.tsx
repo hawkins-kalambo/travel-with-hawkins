@@ -10,6 +10,9 @@ import DocumentsPanel from "./_components/DocumentsPanel";
 import FleetPanel from "./_components/FleetPanel";
 import ManifestPanel from "./_components/ManifestPanel";
 import HomeTab from "./_components/portal/HomeTab";
+import MessagesTab from "./_components/portal/MessagesTab";
+import { ASK_EVENT } from "./_components/portal/ask";
+import type { Subject } from "./_components/portal/MessageThread";
 import PortalNav, { type NavItem } from "./_components/portal/PortalNav";
 import RoutesTab from "./_components/portal/RoutesTab";
 import TimetableTab from "./_components/portal/TimetableTab";
@@ -66,7 +69,7 @@ const APPLICATION_STATUS_COPY: Record<string, { label: string; tone: string; mes
 
 const SERVICE_NAMES: Record<string, string> = { intercity: "Bus", taxi: "Airport & taxi", car_hire: "Car hire" };
 
-const TABS: PortalTab[] = ["home", "routes", "timetable", "buses", "bookings", "services", "company"];
+const TABS: PortalTab[] = ["home", "messages", "routes", "timetable", "buses", "bookings", "services", "company"];
 
 function tabFromHash(): PortalTab {
   const hash = window.location.hash.replace("#", "") as PortalTab;
@@ -79,6 +82,8 @@ export default function OperatorDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<PortalTab>("home");
   const [overview, setOverview] = useState<Overview | null>(null);
+  const [unread, setUnread] = useState(0);
+  const [askSubject, setAskSubject] = useState<Subject | null>(null);
 
   const loadOverview = useCallback(async () => {
     try {
@@ -122,12 +127,41 @@ export default function OperatorDashboardPage() {
     };
   }, [loadOverview]);
 
+  // Unread messages for the badge. Checking also tells the system the portal
+  // is open, so the team's replies don't trigger an SMS while you're here.
+  useEffect(() => {
+    if (!data) return;
+    let cancelled = false;
+    const check = () =>
+      authFetch("/api/operators/messages?peek=1")
+        .then((r) => r.json() as Promise<{ unread?: number }>)
+        .then((b) => { if (!cancelled) setUnread(b.unread ?? 0); })
+        .catch(() => undefined);
+    void check();
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible") void check();
+    }, 30_000);
+    return () => { cancelled = true; window.clearInterval(id); };
+  }, [data]);
+
+  const markRead = useCallback(() => setUnread(0), []);
+
   const go = useCallback((next: PortalTab) => {
     setTab(next);
     window.history.replaceState(null, "", next === "home" ? window.location.pathname : `#${next}`);
     window.scrollTo({ top: 0 });
     if (next === "home") void loadOverview();
   }, [loadOverview]);
+
+  // "Ask about this" anywhere in the portal opens Messages, linked to it.
+  useEffect(() => {
+    const onAsk = (event: Event) => {
+      setAskSubject((event as CustomEvent<Subject>).detail);
+      go("messages");
+    };
+    window.addEventListener(ASK_EVENT, onAsk);
+    return () => window.removeEventListener(ASK_EVENT, onAsk);
+  }, [go]);
 
   if (loading) {
     return (
@@ -164,6 +198,7 @@ export default function OperatorDashboardPage() {
 
   const items: NavItem[] = [
     { tab: "home", label: "Home" },
+    { tab: "messages", label: "Messages", badge: unread ? String(unread) : undefined },
     ...(hasIntercity && (can("manageRoutes") || can("manageTrips")) ? [{ tab: "routes" as const, label: "Routes", badge: toFix ? `${toFix} to fix` : undefined }] : []),
     ...(hasIntercity && can("manageTrips") ? [{ tab: "timetable" as const, label: "Timetable" }] : []),
     ...(can("manageVehicles") || can("manageDrivers") ? [{ tab: "buses" as const, label: "Buses & drivers" }] : []),
@@ -179,6 +214,8 @@ export default function OperatorDashboardPage() {
 
       <main className="mx-auto w-full max-w-5xl min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         {current === "home" && <HomeTab name={data.operator.displayName} overview={overview} hasIntercity={hasIntercity} onGo={go} />}
+
+        {current === "messages" && <MessagesTab subject={askSubject} onClearSubject={() => setAskSubject(null)} onRead={markRead} />}
 
         {current === "routes" && <RoutesTab canManage={can("manageRoutes")} onChanged={() => void loadOverview()} />}
 

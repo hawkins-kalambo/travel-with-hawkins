@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordSystemMessage } from "@/lib/operatorMessages";
 import type { NextRequest } from "next/server";
 import { jsonError } from "@/lib/apiResponse";
 import { requireAdminUser } from "@/lib/supabaseServer";
@@ -99,6 +100,10 @@ export async function PATCH(request: NextRequest) {
     previous_value: existing,
     new_value: updated,
   });
+
+  const documentName = String(existing.document_type ?? "document").replace(/_/g, " ");
+  if (status === "verified") await recordSystemMessage(existing.operator_id, `Your ${documentName} was checked and accepted.`);
+  if (status === "rejected") await recordSystemMessage(existing.operator_id, `Your ${documentName} wasn't accepted.${rejectionReason ? ` Reason: ${rejectionReason}` : ""} Please upload a new one under Company.`);
 
   return NextResponse.json({ success: true, document: updated });
 }

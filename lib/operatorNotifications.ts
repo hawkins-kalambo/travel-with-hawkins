@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { sendEmail } from "@/lib/resend";
 import { logError } from "@/lib/logger";
+import { recordSystemMessage } from "@/lib/operatorMessages";
 
 type OperatorContact = { display_name: string; contact_email: string | null };
 
@@ -14,6 +15,7 @@ async function loadOperatorContact(operatorId: string): Promise<OperatorContact 
 // action that triggered it (pausing an operator, filing an incident), so
 // every call site awaits this but ignores its return value.
 export async function notifyOperatorOfStatusChange(operatorId: string, nextStatus: string, reason?: string | null): Promise<void> {
+  await recordSystemMessage(operatorId, `Your operator account is now ${nextStatus.replace(/_/g, " ")}.${reason ? ` Reason: ${reason}` : ""}`);
   const operator = await loadOperatorContact(operatorId);
   if (!operator?.contact_email) return;
 
@@ -37,6 +39,7 @@ export async function notifyOperatorOfStatusChange(operatorId: string, nextStatu
 }
 
 export async function notifyOperatorOfIncident(operatorId: string, incident: { case_number: string; severity: string; title: string }): Promise<void> {
+  await recordSystemMessage(operatorId, `Incident ${incident.case_number} (${incident.severity}) was filed: ${incident.title}. Reply here if you have details to add.`);
   const operator = await loadOperatorContact(operatorId);
   if (!operator?.contact_email) return;
 
@@ -146,8 +149,17 @@ export async function notifyAdminOfDocumentExpiry(
 // admin's note. Best-effort, like the others.
 export async function notifyOperatorOfRouteReview(
   operatorId: string,
-  review: { routeLabel: string; approved: boolean; kind: "route" | "fare"; note?: string | null }
+  review: { routeLabel: string; approved: boolean; kind: "route" | "fare"; note?: string | null; routeId?: string }
 ): Promise<void> {
+  const entry =
+    review.kind === "fare"
+      ? review.approved ? `New fare approved for ${review.routeLabel}.` : `Fare change for ${review.routeLabel} not approved.`
+      : review.approved ? `${review.routeLabel} approved and on sale. You can now add trips in Timetable.` : `${review.routeLabel} needs a change before it can go on sale.`;
+  await recordSystemMessage(
+    operatorId,
+    review.note ? `${entry}\nNote: ${review.note}` : entry,
+    review.routeId ? { kind: "route", id: review.routeId, label: review.routeLabel } : null
+  );
   const operator = await loadOperatorContact(operatorId);
   if (!operator?.contact_email) return;
   const what = review.kind === "fare" ? "fare change" : "route";

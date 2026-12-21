@@ -13,6 +13,7 @@ const NAV_LINKS = [
   { href: "/admin/students", label: "Students" },
   { href: "/admin/operators", label: "Operators" },
   { href: "/admin/route-reviews", label: "Route reviews" },
+  { href: "/admin/operator-messages", label: "Operator messages" },
   { href: "/admin/applications", label: "Applications" },
   { href: "/admin/ambassadors", label: "Ambassadors" },
   { href: "/admin/referral-bookings", label: "Referral bookings" },
@@ -58,6 +59,24 @@ export default function AdminSubLayout({ children }: { children: ReactNode }) {
   }, []);
 
   const isUniversityAdmin = role === "university_admin";
+
+  // Unread operator messages, for the menu badge. Checking also tells the
+  // system an admin is around, so operators' messages don't trigger an SMS.
+  const [operatorUnread, setOperatorUnread] = useState(0);
+  useEffect(() => {
+    if (role === undefined || isUniversityAdmin) return;
+    let cancelled = false;
+    const check = () =>
+      authFetch("/api/admin/operator-messages?peek=1")
+        .then((r) => r.json() as Promise<{ unreadTotal?: number }>)
+        .then((b) => { if (!cancelled) setOperatorUnread(b.unreadTotal ?? 0); })
+        .catch(() => undefined);
+    void check();
+    const id = window.setInterval(check, 30_000);
+    const onRead = () => void check();
+    window.addEventListener("twh:operator-messages-read", onRead);
+    return () => { cancelled = true; window.clearInterval(id); window.removeEventListener("twh:operator-messages-read", onRead); };
+  }, [role, isUniversityAdmin]);
   const isSuperAdmin = role === "super_admin";
   // "admin" here covers both the legacy admins-table "admin" row and any
   // other non-university/non-viewer admin role — same set NAV_LINKS already
@@ -137,6 +156,11 @@ export default function AdminSubLayout({ children }: { children: ReactNode }) {
                 }`}
               >
                 {link.label}
+                {link.href === "/admin/operator-messages" && operatorUnread > 0 && (
+                  <span className="ml-2 rounded-full bg-orange px-1.5 py-0.5 text-[11px] font-bold text-navy" aria-label={`${operatorUnread} unread`}>
+                    {operatorUnread}
+                  </span>
+                )}
               </Link>
             );
           })}

@@ -380,3 +380,34 @@ export async function sendOtpSms({
     logContext: {},
   });
 }
+
+// Operator messages: a new message is waiting in the admin's Operator
+// messages page. Sent only when no admin has had that page open recently
+// (see lib/operatorMessages.ts).
+export async function sendAdminOperatorMessageAlertSms({ operatorName, url }: { operatorName: string; url: string }): Promise<SmsNotificationResult> {
+  const phone = resolveAdminPhone("Admin operator message alert SMS");
+  if (!phone) return { attempted: false, success: false, outcome: "skipped", status: "not_configured" };
+  const who = operatorName.replace(/[^A-Za-z0-9' &.-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40) || "An operator";
+  return deliverSms({
+    phone,
+    message: `Travel with Hawkins: new message from ${who}. ${url}`,
+    logLabel: "Admin operator message alert SMS",
+    logContext: {},
+  });
+}
+
+// Operator messages: the Travel with Hawkins team wrote to an operator who
+// doesn't have the portal open. Goes to the operator's contact phone.
+export async function sendOperatorMessageAlertSms({ phone, url }: { phone: string; url: string }): Promise<SmsNotificationResult> {
+  const normalized = normalizeMalawiPhone(phone);
+  if (!normalized) {
+    logWarn("Operator message alert SMS skipped because the contact phone is not a valid Malawi number", { destination: maskPhoneNumber(phone) });
+    return { attempted: false, success: false, outcome: "skipped", status: "invalid_phone" };
+  }
+  return deliverSms({
+    phone: normalized,
+    message: `Travel with Hawkins sent you a message. Read and reply in your operator portal: ${url}`,
+    logLabel: "Operator message alert SMS",
+    logContext: {},
+  });
+}

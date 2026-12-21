@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordSystemMessage } from "@/lib/operatorMessages";
 import type { NextRequest } from "next/server";
 import { jsonError } from "@/lib/apiResponse";
 import { requireAdminUser } from "@/lib/supabaseServer";
@@ -106,6 +107,9 @@ export async function PATCH(request: NextRequest) {
     previousValue: existing,
     newValue: updated,
   });
+
+  const service = ({ intercity: "Bus service", taxi: "Airport & taxi service", car_hire: "Car hire service" } as Record<string, string>)[String(updated.service_type)] ?? "Service";
+  await recordSystemMessage(existing.operator_id, `${service} ${status}.${notes ? ` Note: ${notes}` : ""}`);
 
   return NextResponse.json({ success: true, serviceApproval: updated });
 }

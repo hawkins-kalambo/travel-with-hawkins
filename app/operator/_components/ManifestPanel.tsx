@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth";
+import { askAbout } from "./portal/ask";
 import { createCsvFromBookings } from "@/lib/csvUtils";
 import { canTransitionJourneyStatus } from "@/lib/bookingLifecycle";
 
@@ -331,7 +332,18 @@ export default function ManifestPanel({
                 <tbody>
                   {manifest.passengers.map((passenger) => (
                     <tr key={passenger.bookingId} className="border-b border-slate-100">
-                      <td className="py-3 pr-4 font-semibold text-slate-900">{passenger.name}</td>
+                      <td className="py-3 pr-4 font-semibold text-slate-900">
+                        {passenger.name}
+                        {passenger.bookingId && (
+                          <button
+                            type="button"
+                            onClick={() => askAbout({ kind: "booking", id: passenger.bookingId!, label: `${passenger.bookingId} · ${passenger.name}` })}
+                            className="ml-2 text-xs font-semibold text-navy underline-offset-2 hover:underline"
+                          >
+                            Ask
+                          </button>
+                        )}
+                      </td>
                       <td className="py-3 pr-4 text-slate-700">{passenger.pickup || "—"}</td>
                       <td className="py-3 pr-4 text-slate-700">{passenger.phone}</td>
                       <td className="py-3 pr-4 text-slate-700">{passenger.seats}</td>
