@@ -5,6 +5,7 @@ import { authFetch } from "@/lib/auth";
 import { formatMwk } from "@/lib/currency";
 import { formatDuration, operatorCanEditRoute } from "@/lib/routeStops";
 import RouteEditor, { type RoutePrefill } from "./RouteEditor";
+import { takePortalIntent } from "./intent";
 import { askAbout, askButtonClass } from "./ask";
 import type { OperatorRoute } from "./types";
 import { buttonPrimary, buttonSecondary, Card, inputClass, Notice, PageHeading, Pill, routeStatus } from "./ui";
@@ -99,9 +100,13 @@ export default function RoutesTab({ canManage, onChanged }: { canManage: boolean
   }, []);
 
   useEffect(() => {
-    const id = window.setTimeout(() => void load(), 0);
+    const id = window.setTimeout(() => {
+      void load();
+      // Opened from the setup guide's "Add a route" button.
+      if (canManage && takePortalIntent("new-route")) setEditing("new");
+    }, 0);
     return () => window.clearTimeout(id);
-  }, [load]);
+  }, [load, canManage]);
 
   const done = (text: string, saved?: RoutePrefill) => {
     setEditing(null);

@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth";
 import { askAbout, askButtonClass } from "./portal/ask";
 import SeatLayoutEditor from "./SeatLayoutEditor";
+import { takePortalIntent } from "./portal/intent";
 import VehicleMediaEditor, { type VehiclePhoto } from "./VehicleMediaEditor";
 
 const SERVICE_LABELS: Record<string, string> = { intercity: "Bus", taxi: "Airport & taxi", car_hire: "Car hire" };
@@ -18,6 +19,7 @@ type Vehicle = {
   status: string;
   display_name: string | null;
   features: string[] | null;
+  hasSeatLayout?: boolean;
   photos?: VehiclePhoto[];
 };
 
@@ -76,7 +78,17 @@ export default function FleetPanel() {
   const load = async () => {
     const [vehiclesRes, driversRes] = await Promise.all([authFetch("/api/operators/vehicles"), authFetch("/api/operators/drivers")]);
     const [vehiclesResult, driversResult] = await Promise.all([vehiclesRes.json(), driversRes.json()]);
-    if (vehiclesResult.success) setVehicles(vehiclesResult.vehicles);
+    if (vehiclesResult.success) {
+      const list = vehiclesResult.vehicles as Vehicle[];
+      setVehicles(list);
+      // Opened from the setup guide's "Draw the seats" button: open the first
+      // bus that has no seat map yet.
+      if (takePortalIntent("seat-layout")) {
+        const buses = list.filter((v) => v.service_type === "intercity" && v.status !== "retired");
+        const target = buses.find((v) => !v.hasSeatLayout) ?? buses[0];
+        if (target) setSeatsVehicleId(target.id);
+      }
+    }
     if (driversResult.success) setDrivers(driversResult.drivers);
     setLoaded(true);
   };
@@ -240,6 +252,7 @@ export default function FleetPanel() {
                   {vehicle.display_name ? `${vehicle.display_name} · ` : ""}
                   {SERVICE_LABELS[vehicle.service_type] ?? vehicle.service_type}
                   {vehicle.capacity ? ` · ${vehicle.capacity} seats` : ""}
+                  {vehicle.service_type === "intercity" && vehicle.status !== "retired" && (vehicle.hasSeatLayout ? " · Seat map set" : " · No seat map yet")}
                   {vehicle.photos?.length ? ` · ${vehicle.photos.length} photo${vehicle.photos.length === 1 ? "" : "s"}` : ""}
                 </p>
               </div>

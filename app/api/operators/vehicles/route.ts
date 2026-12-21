@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
 
   const { data, error } = await supabaseAdmin
     .from("vehicles")
-    .select("id, service_type, registration_number, make, model, capacity, status, display_name, features, created_at")
+    .select("id, service_type, registration_number, make, model, capacity, status, display_name, features, created_at, seat_layout")
     .eq("operator_id", auth.operatorId)
     .order("created_at", { ascending: false });
 
@@ -31,8 +31,9 @@ export async function GET(request: NextRequest) {
     .order("created_at", { ascending: true });
   const urls = await signOperatorImages((photoRows ?? []).map((row) => String(row.file_path)));
 
-  const vehicles = (data ?? []).map((vehicle) => ({
+  const vehicles = (data ?? []).map(({ seat_layout, ...vehicle }) => ({
     ...vehicle,
+    hasSeatLayout: Boolean(seat_layout),
     photos: (photoRows ?? [])
       .filter((photo) => photo.vehicle_id === vehicle.id)
       .map((photo) => ({
