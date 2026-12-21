@@ -11,6 +11,7 @@ import FleetPanel from "./_components/FleetPanel";
 import ManifestPanel from "./_components/ManifestPanel";
 import HomeTab from "./_components/portal/HomeTab";
 import MessagesTab from "./_components/portal/MessagesTab";
+import EarningsTab from "./_components/portal/EarningsTab";
 import { ASK_EVENT } from "./_components/portal/ask";
 import type { Subject } from "./_components/portal/MessageThread";
 import PortalNav, { type NavItem } from "./_components/portal/PortalNav";
@@ -69,7 +70,7 @@ const APPLICATION_STATUS_COPY: Record<string, { label: string; tone: string; mes
 
 const SERVICE_NAMES: Record<string, string> = { intercity: "Bus", taxi: "Airport & taxi", car_hire: "Car hire" };
 
-const TABS: PortalTab[] = ["home", "messages", "routes", "timetable", "buses", "bookings", "services", "company"];
+const TABS: PortalTab[] = ["home", "messages", "routes", "timetable", "buses", "bookings", "earnings", "services", "company"];
 
 function tabFromHash(): PortalTab {
   const hash = window.location.hash.replace("#", "") as PortalTab;
@@ -203,6 +204,7 @@ export default function OperatorDashboardPage() {
     ...(hasIntercity && can("manageTrips") ? [{ tab: "timetable" as const, label: "Timetable" }] : []),
     ...(can("manageVehicles") || can("manageDrivers") ? [{ tab: "buses" as const, label: "Buses & drivers" }] : []),
     ...(can("viewBookings") ? [{ tab: "bookings" as const, label: "Bookings" }] : []),
+    ...(can("manageFinance") ? [{ tab: "earnings" as const, label: "Earnings" }] : []),
     ...(can("manageRoutes") || can("viewBookings") ? [{ tab: "services" as const, label: "Car hire & taxi" }] : []),
     { tab: "company", label: "Company" },
   ];
@@ -235,6 +237,8 @@ export default function OperatorDashboardPage() {
             <BookingsPanel />
           </div>
         )}
+
+        {current === "earnings" && <EarningsTab />}
 
         {current === "services" && (
           <div className="space-y-5">

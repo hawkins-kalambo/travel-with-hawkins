@@ -26,6 +26,7 @@ const NAV_GROUPS: NavGroup[] = [
     links: [
       { href: "/admin/operators", label: "Operators" },
       { href: "/admin/route-reviews", label: "Route reviews" },
+      { href: "/admin/payouts", label: "Payouts" },
     ],
   },
   {
