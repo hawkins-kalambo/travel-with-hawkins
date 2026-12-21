@@ -238,3 +238,4 @@ are correct even before this is applied; this makes the database agree.
 - `2026_12_22_seat_layouts.sql` — vehicles.seat_layout, booking_seats, seat map and seat release functions; create_capacity_checked_booking() takes and returns seat numbers
 - `2026_12_22b_trip_reviews.sql` — trip_reviews (operator ratings), bookings.review_token / review_requested_at, the hourly review-requests job
 - `2026_12_22c_tickets_and_boarding.sql` — bookings.ticket_code (random, unique, filled for existing bookings), boarded_at, boarded_by
+- `2026_12_22d_service_requests.sql` — service_requests (taxi, airport, car hire, tour requests from the website and WhatsApp)

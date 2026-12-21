@@ -158,6 +158,13 @@ export const english = {
   busChosen: "Great — {bus}.",
   busGone: "That bus is no longer available. Here's what's still going:",
   reviewBusLine: "Bus: {bus}",
+  serviceRequestLogged: "Thank you! We've sent your {service} request ({reference}) to our team and someone will reply here shortly.\n\nTo help us arrange it faster, please send:\n{fields}\n\nOr fill in the 1-minute form: {link}",
+  serviceRequestAdded: "Thanks, we've added that to your request {reference}. Our team will reply here shortly.",
+  serviceFieldsTaxi: "• Pickup place\n• Where you're going\n• Date and time (or \"now\")\n• Number of people",
+  serviceFieldsAirportPickup: "• Airport and flight number\n• Date and time you land\n• Where you're going\n• Number of people and bags",
+  serviceFieldsAirportDropoff: "• Pickup place\n• Airport and flight time\n• Date\n• Number of people and bags",
+  serviceFieldsCarHire: "• Town to collect the car\n• First day and number of days\n• With a driver or self-drive",
+  serviceFieldsTour: "• Where you'd like to go\n• Date\n• Number of people\n• Where to pick you up",
 } as const;
 
 export type TranslationKey = keyof typeof english;
@@ -320,6 +327,13 @@ export const chichewa: Record<TranslationKey, string> = {
   busChosen: "Zabwino — {bus}.",
   busGone: "Basi imeneyo sikupezekanso. Nawa omwe akupitabe:",
   reviewBusLine: "Basi: {bus}",
+  serviceRequestLogged: "Zikomo! Pempho lanu la {service} ({reference}) tatumiza ku gulu lathu ndipo wina ayankha pano posachedwa.\n\nKuti tikonze msanga, tumizani:\n{fields}\n\nKapena lembani fomu ya mphindi imodzi: {link}",
+  serviceRequestAdded: "Zikomo, tawonjezera izi pa pempho lanu {reference}. Gulu lathu liyankha pano posachedwa.",
+  serviceFieldsTaxi: "• Komwe tikutengeni\n• Komwe mukupita\n• Tsiku ndi nthawi (kapena \"pano\")\n• Chiwerengero cha anthu",
+  serviceFieldsAirportPickup: "• Bwalo la ndege ndi nambala ya ndege\n• Tsiku ndi nthawi yofika\n• Komwe mukupita\n• Anthu ndi katundu",
+  serviceFieldsAirportDropoff: "• Komwe tikutengeni\n• Bwalo la ndege ndi nthawi ya ndege\n• Tsiku\n• Anthu ndi katundu",
+  serviceFieldsCarHire: "• Tauni yotengera galimoto\n• Tsiku loyamba ndi masiku angati\n• Ndi driver kapena kuyendetsa nokha",
+  serviceFieldsTour: "• Komwe mukufuna kupita\n• Tsiku\n• Chiwerengero cha anthu\n• Komwe tikutengeni",
 };
 
 // Product/legal reviewers should review these mixed operational terms before
@@ -347,6 +361,8 @@ export const chichewaHumanReviewKeys: TranslationKey[] = [
   "tripConfirmedLine", "noTripLine", "reviewUniversityLine", "reviewDeadlineLine",
   "continueBooking", "changeRoute", "bookNextPassenger",
   "askBus", "busChoiceIntro", "busChosen", "busGone", "reviewBusLine", "routeOptStudent", "routeOptOther",
+  "serviceRequestLogged", "serviceRequestAdded", "serviceFieldsTaxi", "serviceFieldsAirportPickup",
+  "serviceFieldsAirportDropoff", "serviceFieldsCarHire", "serviceFieldsTour",
 ];
 
 export function t(language: WhatsAppLanguage, key: TranslationKey, values: Record<string, string | number> = {}): string {

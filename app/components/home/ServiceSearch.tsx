@@ -3,13 +3,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { formatMwk } from "@/lib/currency";
-import { buildWhatsAppLink } from "@/lib/whatsappLink";
 import type { VisitorTransferOffer } from "@/lib/visitorTransfers";
 import { isCityTaxi } from "@/lib/serviceKinds";
-import { IconBus, IconCar, IconChevronRight, IconCompass, IconPlane, IconWhatsApp } from "../Icon";
+import { IconBus, IconCar, IconChevronRight, IconCompass, IconPlane } from "../Icon";
 import type { CarHireListing } from "./CarHireSection";
 import type { TaxiFare } from "./TaxiSection";
-import CarRequestForm from "../services/CarRequestForm";
 
 export type ServiceTab = "bus" | "car" | "airport" | "tours";
 type TabId = ServiceTab;
@@ -192,19 +190,6 @@ function MoreLink({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-function WhatsAppButton({ message, children }: { message: string; children: ReactNode }) {
-  return (
-    <a
-      href={buildWhatsAppLink(message)}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-orange px-5 text-sm font-bold text-navy transition hover:bg-orange-bright"
-    >
-      <IconWhatsApp className="h-4 w-4" />
-      {children}
-    </a>
-  );
-}
 
 function CarPanel({ listings, onBook }: { listings: CarHireListing[] | null; onBook: (listing: CarHireListing) => void }) {
   if (!listings) return <Loading />;
@@ -236,8 +221,13 @@ function CarPanel({ listings, onBook }: { listings: CarHireListing[] | null; onB
 
   return (
     <div>
-      <p className="mb-3 text-sm text-slate-text">Tell us what you need and we&apos;ll find a car from a trusted partner.</p>
-      <CarRequestForm />
+      <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
+        <div>
+          <p className="font-semibold text-slate-900">Cars with or without a driver, in any town</p>
+          <p className="mt-1 text-sm text-slate-text">Tell us the town, the days and whether you need a driver. We call you back with a car from a trusted partner.</p>
+        </div>
+        <RequestLink href="/request/car-hire">Request a car</RequestLink>
+      </div>
     </div>
   );
 }
@@ -284,7 +274,7 @@ function AirportPanel({ offers, fares, onBookTaxi }: { offers: VisitorTransferOf
             <p className="font-semibold text-slate-900">Pickups at Kamuzu International (LLW) and Chileka (BLZ)</p>
             <p className="mt-1 text-sm text-slate-text">Send your flight number and where you&apos;re going. A trusted driver meets you at arrivals.</p>
           </div>
-          <WhatsAppButton message="Hello Travel With Hawkins, I need an airport pickup. My flight number is ">Request a pickup</WhatsAppButton>
+          <RequestLink href="/request/airport-pickup">Request a pickup</RequestLink>
         </div>
       )}
       <MoreLink href="/airport-taxi">Airport pickups and taxis</MoreLink>
@@ -320,10 +310,18 @@ function ToursPanel({ offers }: { offers: VisitorTransferOffer[] | null }) {
             <p className="font-semibold text-slate-900">Private trips to Lake Malawi, Liwonde, Mulanje and more</p>
             <p className="mt-1 text-sm text-slate-text">Tell us where and when. We arrange a vehicle and a trusted driver for your group.</p>
           </div>
-          <WhatsAppButton message="Hello Travel With Hawkins, I would like to plan a trip to ">Plan a trip</WhatsAppButton>
+          <RequestLink href="/request/tour">Plan a trip</RequestLink>
         </div>
       )}
       <MoreLink href="/tours">All tours and trips</MoreLink>
     </div>
+  );
+}
+
+function RequestLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="inline-flex min-h-12 items-center justify-center rounded-lg bg-orange px-5 text-sm font-bold text-navy transition hover:bg-orange-bright">
+      {children}
+    </Link>
   );
 }
