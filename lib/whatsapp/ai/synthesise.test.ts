@@ -5,7 +5,7 @@ let config: unknown;
 let reply: string;
 
 mock.module("@/lib/whatsapp/env", {
-  exports: { getWhatsAppAiConfig: () => config, WhatsAppConfigError: class extends Error {} },
+  exports: { getWhatsAppAiConfig: () => config, getWhatsAppAiConfigs: () => (config ? [config] : []), WhatsAppConfigError: class extends Error {} },
 });
 mock.module("@/lib/logger", { exports: { logWarn() {}, logError() {}, logInfo() {} } });
 // Avoid pulling the whole domain/tools chain — only renderPack is used.

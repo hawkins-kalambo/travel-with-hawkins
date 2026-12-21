@@ -1,8 +1,6 @@
 import "server-only";
 
-import { logWarn } from "@/lib/logger";
-import { aiErrorDetail } from "@/lib/whatsapp/ai/errorDetail";
-import { getWhatsAppAiConfig, WhatsAppConfigError } from "@/lib/whatsapp/env";
+import { postChatCompletion } from "@/lib/whatsapp/ai/chatClient";
 import { APPROVED_BUSINESS_FACTS } from "@/lib/whatsapp/knowledge";
 import {
   AI_ASSISTANT_INTENTS, SAFE_CONTROLLER_OUTPUT, parseControllerOutput, type ControllerOutput,
@@ -61,51 +59,22 @@ export async function interpretTurn(
   text: string, language: WhatsAppLanguage,
   recent: { role: "user" | "bot"; text: string }[] = [],
 ): Promise<ControllerOutput> {
-  let config;
-  try {
-    config = getWhatsAppAiConfig();
-  } catch (error) {
-    logWarn("AI controller misconfigured", { reason: error instanceof WhatsAppConfigError ? "incomplete_config" : "unknown" });
-    return SAFE_CONTROLLER_OUTPUT;
-  }
-  if (!config) return SAFE_CONTROLLER_OUTPUT;
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  try {
-    const response = await fetch(config.endpoint, {
-      method: "POST",
-      signal: controller.signal,
-      headers: { Authorization: `Bearer ${config.apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: config.model,
-        temperature: 0,
-        max_tokens: MAX_TOKENS,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          {
-            role: "user",
-            content: [
-              recent.length ? `Recent turns:\n${recent.slice(-4).map((r) => `${r.role === "user" ? "Customer" : "Assistant"}: ${r.text}`).join("\n")}\n` : "",
-              `Language hint: ${language}. Message: ${String(text).slice(0, MAX_INPUT_CHARS)}`,
-            ].filter(Boolean).join("\n"),
-          },
-        ],
-      }),
-    });
-    if (!response.ok) {
-      logWarn("AI controller request rejected", await aiErrorDetail(response));
-      return SAFE_CONTROLLER_OUTPUT;
-    }
-    const parsed = extractJson(await response.json());
-    return parsed ? parseControllerOutput(parsed) : SAFE_CONTROLLER_OUTPUT;
-  } catch (error) {
-    logWarn("AI controller request failed", {
-      reason: error instanceof Error && error.name === "AbortError" ? "timeout" : "network_error",
-    });
-    return SAFE_CONTROLLER_OUTPUT;
-  } finally {
-    clearTimeout(timeout);
-  }
+  const result = await postChatCompletion("AI controller", {
+    temperature: 0,
+    max_tokens: MAX_TOKENS,
+    response_format: { type: "json_object" },
+    messages: [
+      { role: "system", content: SYSTEM_PROMPT },
+      {
+        role: "user",
+        content: [
+          recent.length ? `Recent turns:\n${recent.slice(-4).map((r) => `${r.role === "user" ? "Customer" : "Assistant"}: ${r.text}`).join("\n")}\n` : "",
+          `Language hint: ${language}. Message: ${String(text).slice(0, MAX_INPUT_CHARS)}`,
+        ].filter(Boolean).join("\n"),
+      },
+    ],
+  }, REQUEST_TIMEOUT_MS);
+  if (result.status !== "ok") return SAFE_CONTROLLER_OUTPUT;
+  const parsed = extractJson(result.body);
+  return parsed ? parseControllerOutput(parsed) : SAFE_CONTROLLER_OUTPUT;
 }

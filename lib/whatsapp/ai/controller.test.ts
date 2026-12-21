@@ -7,6 +7,7 @@ let fetchImpl: () => Promise<unknown>;
 mock.module("@/lib/whatsapp/env", {
   exports: {
     getWhatsAppAiConfig: () => config,
+    getWhatsAppAiConfigs: () => (config ? [config] : []),
     WhatsAppConfigError: class WhatsAppConfigError extends Error {},
   },
 });

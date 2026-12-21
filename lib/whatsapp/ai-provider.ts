@@ -1,8 +1,8 @@
 import "server-only";
 
 import { logWarn } from "@/lib/logger";
-import { aiErrorDetail } from "@/lib/whatsapp/ai/errorDetail";
-import { getWhatsAppAiConfig, WhatsAppConfigError } from "@/lib/whatsapp/env";
+import { getWhatsAppAiConfigs, WhatsAppConfigError } from "@/lib/whatsapp/env";
+import { postChatCompletion } from "@/lib/whatsapp/ai/chatClient";
 import { APPROVED_BUSINESS_FACTS } from "@/lib/whatsapp/knowledge";
 import type { WhatsAppLanguage } from "@/lib/whatsapp/types";
 
@@ -111,60 +111,31 @@ function parseJson(body: unknown): unknown {
 }
 
 class HttpAiProvider implements WhatsAppAiProvider {
-  private readonly endpoint: string;
-  private readonly apiKey: string;
-  private readonly model: string;
-
-  constructor(endpoint: string, apiKey: string, model: string) {
-    this.endpoint = endpoint;
-    this.apiKey = apiKey;
-    this.model = model;
-  }
-
   async interpret(text: string, language: WhatsAppLanguage, channel?: AiChannelOptions): Promise<AiInterpretation> {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-    try {
-      const response = await fetch(this.endpoint, {
-        method: "POST",
-        signal: controller.signal,
-        headers: { Authorization: `Bearer ${this.apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: this.model,
-          temperature: 0,
-          max_tokens: 200,
-          response_format: { type: "json_object" },
-          messages: [
-            { role: "system", content: channel ? buildSystemPrompt(channel) : SYSTEM_PROMPT },
-            { role: "user", content: `Language: ${language}. Message: ${text.slice(0, MAX_INPUT_CHARS)}` },
-          ],
-        }),
-      });
-      if (!response.ok) {
-        // 401 bad key, 404 unknown model, 429 quota — all degrade the same way.
-        logWarn("WhatsApp AI request rejected", await aiErrorDetail(response));
-        return SAFE_DEFAULT;
-      }
-      const parsed = parseJson(await response.json());
-      return parsed ? coerce(parsed) : SAFE_DEFAULT;
-    } catch (error) {
-      logWarn("WhatsApp AI request failed", { reason: error instanceof Error && error.name === "AbortError" ? "timeout" : "network_error" });
-      return SAFE_DEFAULT;
-    } finally {
-      clearTimeout(timeout);
-    }
+    const result = await postChatCompletion("WhatsApp AI", {
+      temperature: 0,
+      max_tokens: 200,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: channel ? buildSystemPrompt(channel) : SYSTEM_PROMPT },
+        { role: "user", content: `Language: ${language}. Message: ${text.slice(0, MAX_INPUT_CHARS)}` },
+      ],
+    }, REQUEST_TIMEOUT_MS);
+    if (result.status !== "ok") return SAFE_DEFAULT;
+    const parsed = parseJson(result.body);
+    return parsed ? coerce(parsed) : SAFE_DEFAULT;
   }
 }
 
 export function getWhatsAppAiProvider(): WhatsAppAiProvider | null {
-  let config;
+  let configs;
   try {
-    config = getWhatsAppAiConfig();
+    configs = getWhatsAppAiConfigs();
   } catch (error) {
     // Set-but-invalid config must not break the conversation: log once, disable.
     logWarn("WhatsApp AI misconfigured; running without AI", { reason: error instanceof WhatsAppConfigError ? "incomplete_config" : "unknown" });
     return null;
   }
-  if (!config) return null;
-  return new HttpAiProvider(config.endpoint, config.apiKey, config.model);
+  if (!configs.length) return null;
+  return new HttpAiProvider();
 }
