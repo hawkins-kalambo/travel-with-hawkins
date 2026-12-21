@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { authFetch } from "@/lib/auth";
 import { formatDuration, MAX_STOPS } from "@/lib/routeStops";
+import { BUS_ROUTE_TOWNS, canonicalBusTown, QUICK_PICK_ROUTES } from "@/lib/tripSearchData";
 import type { OperatorRoute } from "./types";
 import { buttonPrimary, buttonSecondary, Card, inputClass, labelClass, Notice } from "./ui";
 
@@ -28,10 +29,24 @@ function toMinutes(hours: string, minutes: string): number {
  * and how long the whole journey takes. Operators save a draft or send it to
  * Travel with Hawkins for review.
  */
-export default function RouteEditor({ route, onDone, onCancel }: { route: OperatorRoute | null; onDone: (message: string) => void; onCancel: () => void }) {
-  const [origin, setOrigin] = useState(route?.origin ?? "");
-  const [destination, setDestination] = useState(route?.destination ?? "");
-  const [fare, setFare] = useState(route ? String(route.fare) : "");
+export type RoutePrefill = { origin: string; destination: string; fare: number };
+
+export default function RouteEditor({
+  route,
+  prefill = null,
+  onDone,
+  onCancel,
+}: {
+  route: OperatorRoute | null;
+  prefill?: RoutePrefill | null;
+  onDone: (message: string, saved?: RoutePrefill) => void;
+  onCancel: () => void;
+}) {
+  // Towns come from the same list travellers search. An older route typed by
+  // hand that isn't on the list shows blank until the operator picks a town.
+  const [origin, setOrigin] = useState(canonicalBusTown(route?.origin ?? prefill?.origin) ?? "");
+  const [destination, setDestination] = useState(canonicalBusTown(route?.destination ?? prefill?.destination) ?? "");
+  const [fare, setFare] = useState(route ? String(route.fare) : prefill ? String(prefill.fare) : "");
   const [stops, setStops] = useState<StopDraft[]>(() =>
     route?.stops.length
       ? route.stops.map((s) => ({ key: nextKey++, label: s.label, ...splitMinutes(s.minutesAfterStart) }))
@@ -80,7 +95,8 @@ export default function RouteEditor({ route, onDone, onCancel }: { route: Operat
         setError(result.error || "Couldn't save the route");
         return;
       }
-      onDone(submit ? `${origin} → ${destination} was sent for review. We'll email you when it's checked.` : "Draft saved.");
+      const message = submit ? `${origin} → ${destination} was sent for review. We'll email you when it's checked.` : "Draft saved.";
+      onDone(message, route ? undefined : { origin, destination, fare: body.fare });
     } catch {
       setError("Couldn't reach the server. Check your connection and try again.");
     } finally {
@@ -100,14 +116,51 @@ export default function RouteEditor({ route, onDone, onCancel }: { route: Operat
       )}
 
       <Card title="Route">
-        <div className="grid gap-4 sm:grid-cols-3">
+        {!route && !prefill && (
+          <div className="mb-4">
+            <p className="mb-2 text-sm text-slate-600">Main routes. Tap one, or choose any two towns below.</p>
+            <div className="flex flex-wrap gap-2">
+              {QUICK_PICK_ROUTES.map(([from, to]) => {
+                const chosen = origin === from && destination === to;
+                return (
+                  <button
+                    key={`${from}-${to}`}
+                    type="button"
+                    aria-pressed={chosen}
+                    onClick={() => { setOrigin(from); setDestination(to); }}
+                    className={`rounded-full border px-3 py-1.5 text-sm font-medium transition ${chosen ? "border-navy bg-navy text-white" : "border-slate-300 bg-white text-slate-700 hover:border-navy"}`}
+                  >
+                    {from} → {to}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        <div className="grid gap-4 sm:grid-cols-[1fr_auto_1fr_1fr] sm:items-end">
           <div>
             <label className={labelClass} htmlFor="route-origin">From</label>
-            <input id="route-origin" className={inputClass} value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="e.g. Karonga" maxLength={80} />
+            <select id="route-origin" className={inputClass} value={origin} onChange={(e) => setOrigin(e.target.value)}>
+              <option value="">Choose a town</option>
+              {BUS_ROUTE_TOWNS.map((town) => <option key={town} value={town} disabled={town === destination}>{town}</option>)}
+            </select>
           </div>
+          <button
+            type="button"
+            onClick={() => { setOrigin(destination); setDestination(origin); }}
+            disabled={!origin && !destination}
+            aria-label="Swap the towns"
+            title="Swap the towns"
+            className="hidden h-11 w-11 items-center justify-center rounded-lg border border-slate-300 text-lg text-navy hover:border-navy disabled:opacity-40 sm:flex"
+          >
+            ⇄
+          </button>
           <div>
             <label className={labelClass} htmlFor="route-destination">To</label>
-            <input id="route-destination" className={inputClass} value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="e.g. Mzuzu City" maxLength={80} />
+            <select id="route-destination" className={inputClass} value={destination} onChange={(e) => setDestination(e.target.value)}>
+              <option value="">Choose a town</option>
+              {BUS_ROUTE_TOWNS.map((town) => <option key={town} value={town} disabled={town === origin}>{town}</option>)}
+            </select>
           </div>
           <div>
             <label className={labelClass} htmlFor="route-fare">Fare per seat (MWK)</label>

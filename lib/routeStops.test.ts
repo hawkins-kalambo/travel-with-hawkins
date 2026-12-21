@@ -27,6 +27,8 @@ test("the first stop always starts at minute 0", () => {
 test("route problems are explained in plain words", () => {
   const cases: [Record<string, unknown>, RegExp][] = [
     [{ ...good, origin: "" }, /starts from/],
+    [{ ...good, origin: "Karonga Boma" }, /starts from/],
+    [{ ...good, destination: "Likoma" }, /goes to/],
     [{ ...good, destination: "karonga" }, /different town/],
     [{ ...good, fare: 0 }, /fare per seat/],
     [{ ...good, stops: [] }, /at least the stop/],
@@ -78,4 +80,9 @@ test("approved routes are locked; drafts and sent-back routes can be edited", ()
   assert.equal(operatorCanEditRoute("approved", true), false);
   // Approved but not on sale (e.g. set up by Travel with Hawkins before): editable, goes back to review.
   assert.equal(operatorCanEditRoute("approved", false), true);
+});
+
+test("towns are matched to the list travellers search", () => {
+  const r = parseOperatorRoute({ ...good, origin: "mzuzu", destination: "  LILONGWE " });
+  assert.equal(r.ok && `${r.route.origin} → ${r.route.destination}`, "Mzuzu City → Lilongwe");
 });
