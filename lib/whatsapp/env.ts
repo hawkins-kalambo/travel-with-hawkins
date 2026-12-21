@@ -10,7 +10,9 @@ export type AiConfig = { provider: WhatsAppAiProviderName; endpoint: string; api
 // Google's OpenAI-compatible endpoint for Gemini: same request and reply
 // shape as Groq, with the key sent as a Bearer token.
 export const GEMINI_CHAT_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
-export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash-lite";
+// Google retired gemini-2.5-flash-lite for new accounts (Dec 2026) and
+// points to this one instead.
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 export class WhatsAppConfigError extends Error {
   readonly missing: string[];
