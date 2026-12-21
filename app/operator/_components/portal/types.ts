@@ -19,6 +19,7 @@ export type Overview = {
     serviceStatus: string;
     busesApproved: number;
     busesWaiting: number;
+    busesWithSeatMap?: number;
     routesLive: number;
     routesSubmitted: number;
     routesToFix: number;

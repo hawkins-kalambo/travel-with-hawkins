@@ -14,6 +14,7 @@ export type OperatorOverview = {
     serviceStatus: string;
     busesApproved: number;
     busesWaiting: number;
+    busesWithSeatMap: number;
     routesLive: number;
     routesSubmitted: number;
     routesToFix: number;
@@ -29,7 +30,7 @@ export async function buildOperatorOverview(operatorId: string, operatorStatus: 
 
   const [approvalRes, vehiclesRes, routesRes] = await Promise.all([
     supabaseAdmin.from("service_approvals").select("service_type, status").eq("operator_id", operatorId),
-    supabaseAdmin.from("vehicles").select("id, status, service_type").eq("operator_id", operatorId),
+    supabaseAdmin.from("vehicles").select("id, status, service_type, seat_layout").eq("operator_id", operatorId),
     supabaseAdmin
       .from("routes")
       .select("id, origin_district, destination_district, status, review_status, pending_fare")
@@ -91,6 +92,7 @@ export async function buildOperatorOverview(operatorId: string, operatorStatus: 
       serviceStatus: intercity?.status ?? "none",
       busesApproved: buses.filter((b) => b.status === "active").length,
       busesWaiting: buses.filter((b) => b.status === "pending").length,
+      busesWithSeatMap: buses.filter((b) => b.status !== "retired" && b.seat_layout).length,
       routesLive: liveRouteIds.length,
       routesSubmitted: count("submitted"),
       routesToFix: count("changes_requested"),

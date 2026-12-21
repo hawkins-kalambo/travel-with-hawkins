@@ -18,6 +18,7 @@ export const PUBLIC_PREFIXES = [
   "/terms",
   "/privacy",
   "/payment",
+  "/rate",
   "/apply",
   "/ambassador/apply",
 ] as const;
