@@ -26,6 +26,15 @@ export type ChatResult =
 const TOTAL_BUDGET_MS = 9_000;
 const MIN_ATTEMPT_MS = 1_500;
 
+// Gemini 3 models think before answering by default; for short chat replies
+// that only adds delay and can use up the reply's token allowance, so ask for
+// the least thinking. GEMINI_REASONING_EFFORT can change it ("none" sends nothing).
+function providerExtras(config: AiConfig): Record<string, unknown> {
+  if (config.provider !== "gemini") return {};
+  const effort = process.env.GEMINI_REASONING_EFFORT?.trim().toLowerCase() || "minimal";
+  return effort === "none" ? {} : { reasoning_effort: effort };
+}
+
 function loadConfigs(label: string): AiConfig[] | null {
   try {
     return getWhatsAppAiConfigs();
@@ -51,7 +60,7 @@ export async function postChatCompletion(label: string, payload: ChatPayload, at
         method: "POST",
         signal: controller.signal,
         headers: { Authorization: `Bearer ${config.apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: config.model, ...payload }),
+        body: JSON.stringify({ model: config.model, ...providerExtras(config), ...payload }),
       });
       if (response.ok) return { status: "ok", body: await response.json(), provider: config.provider };
       // 401 bad key, 404 unknown model, 429 busy or over the limit: try the next one.
@@ -88,8 +97,10 @@ export async function checkAiServices(): Promise<{ configured: boolean; services
         headers: { Authorization: `Bearer ${config.apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           model: config.model,
+          ...providerExtras(config),
           temperature: 0,
-          max_tokens: 20,
+          // The same allowance the assistant's JSON replies get.
+          max_tokens: 200,
           response_format: { type: "json_object" },
           messages: [{ role: "user", content: 'Reply with exactly this JSON and nothing else: {"ok":true}' }],
         }),

@@ -6,7 +6,7 @@ mock.module("@/lib/logger", { exports: { logWarn: (message: string, meta?: Recor
 
 const { postChatCompletion, checkAiServices } = await import("./chatClient.ts");
 
-type Call = { url: string; auth: string; model: string };
+type Call = { url: string; auth: string; model: string; effort?: string };
 let calls: Call[];
 let answers: Array<() => Response | Promise<Response>>;
 const realFetch = globalThis.fetch;
@@ -26,7 +26,7 @@ beforeEach(() => {
   answers = [];
   warnings.length = 0;
   (globalThis as { fetch: unknown }).fetch = (async (url: string, init: RequestInit) => {
-    calls.push({ url, auth: String((init.headers as Record<string, string>).Authorization), model: JSON.parse(String(init.body)).model });
+    calls.push({ url, auth: String((init.headers as Record<string, string>).Authorization), model: JSON.parse(String(init.body)).model, effort: JSON.parse(String(init.body)).reasoning_effort });
     const next = answers.shift();
     if (!next) throw new Error("unexpected call");
     return next();
@@ -46,7 +46,8 @@ test("with a Gemini key, Gemini answers first with the default model", async () 
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions");
   assert.equal(calls[0].auth, "Bearer AIzaTestKey");
-  assert.equal(calls[0].model, "gemini-2.5-flash-lite");
+  assert.equal(calls[0].model, "gemini-3.5-flash-lite");
+  assert.equal(calls[0].effort, "minimal");
 });
 
 test("GEMINI_MODEL picks another Gemini model", async () => {
@@ -90,6 +91,8 @@ test("without a Gemini key, the old Groq setup is used as before", async () => {
   const result = await postChatCompletion("test", payload, 1_000);
   assert.equal(result.status === "ok" && result.provider, "groq");
   assert.equal(calls[0].url, "https://api.groq.com/openai/v1/chat/completions");
+  // Groq never gets Gemini's thinking setting.
+  assert.equal(calls[0].effort, undefined);
 });
 
 test("a broken Groq setup doesn't stop Gemini", async () => {
