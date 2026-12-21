@@ -8,6 +8,11 @@ type PartnersResponse = { success: boolean; partners: Partner[]; stats?: { route
 // Below this many partners the strip would show the same logo side by side,
 // so the logos sit in a still, centred row instead.
 const MIN_FOR_SCROLL = 5;
+// From this many, each row gets its own half of the partners; below it, both
+// rows show everyone (the second in reverse order) so the rows still differ.
+const SPLIT_FROM = 12;
+// Each copy of a row is at least this many logos wide, wider than any screen.
+const MIN_PER_ROW = 12;
 
 function Logo({ partner, hidden = false }: { partner: Partner; hidden?: boolean }) {
   return (
@@ -18,10 +23,26 @@ function Logo({ partner, hidden = false }: { partner: Partner; hidden?: boolean 
   );
 }
 
+/** One looping row: the list repeated to fill the screen, then rendered twice for a seamless loop. */
+function Row({ partners, reverse, labelled }: { partners: Partner[]; reverse: boolean; labelled: boolean }) {
+  const copy = Array.from({ length: Math.ceil(MIN_PER_ROW / partners.length) }, () => partners).flat();
+  return (
+    <ul
+      className="twh-marquee flex w-max gap-4"
+      style={{ ["--twh-marquee-duration" as string]: `${Math.max(30, copy.length * 4)}s`, animationDirection: reverse ? "reverse" : undefined }}
+      aria-hidden={labelled ? undefined : true}
+      aria-label={labelled ? "Partner operators" : undefined}
+    >
+      {copy.map((p, i) => <Logo key={`a-${p.id}-${i}`} partner={p} hidden={!labelled || i >= partners.length} />)}
+      {copy.map((p, i) => <Logo key={`b-${p.id}-${i}`} partner={p} hidden />)}
+    </ul>
+  );
+}
+
 /**
  * "On the road with our partners": the bus companies and operators the admin
- * chose to show, as a looping strip of logos, with a few real figures.
- * Shows nothing until at least one partner is switched on.
+ * chose to show, as two rows of logos rolling in opposite directions, with a
+ * few real figures. Shows nothing until at least one partner is switched on.
  */
 export default function OperatorPartnersSection() {
   const [data, setData] = useState<PartnersResponse | null>(null);
@@ -39,8 +60,9 @@ export default function OperatorPartnersSection() {
   if (partners.length === 0) return null;
 
   const scrolls = partners.length >= MIN_FOR_SCROLL;
-  // Repeat short lists so one copy is wider than the screen, then render it twice.
-  const copy = scrolls ? Array.from({ length: Math.ceil(12 / partners.length) }, () => partners).flat() : partners;
+  const half = Math.ceil(partners.length / 2);
+  const rows =
+    partners.length >= SPLIT_FROM ? [partners.slice(0, half), partners.slice(half)] : [partners, [...partners].reverse()];
   const stats = [
     { value: String(partners.length), label: partners.length === 1 ? "partner operator" : "partner operators" },
     ...(data?.stats?.routes ? [{ value: String(data.stats.routes), label: data.stats.routes === 1 ? "route on sale" : "routes on sale" }] : []),
@@ -68,15 +90,12 @@ export default function OperatorPartnersSection() {
         </dl>
 
         {scrolls ? (
-          <div className="twh-marquee-wrap relative mt-10 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
-            <ul
-              className="twh-marquee flex w-max gap-4"
-              style={{ ["--twh-marquee-duration" as string]: `${Math.max(25, copy.length * 4)}s` }}
-              aria-label="Partner operators"
-            >
-              {copy.map((p, i) => <Logo key={`a-${p.id}-${i}`} partner={p} hidden={i >= partners.length} />)}
-              {copy.map((p, i) => <Logo key={`b-${p.id}-${i}`} partner={p} hidden />)}
-            </ul>
+          <div
+            className="twh-marquee-wrap relative mt-10 space-y-4 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
+          >
+            {rows.map((row, i) => (
+              <Row key={i} partners={row} reverse={i === 1} labelled={partners.length >= SPLIT_FROM || i === 0} />
+            ))}
           </div>
         ) : (
           <ul className="mt-10 flex flex-wrap justify-center gap-4" aria-label="Partner operators">
