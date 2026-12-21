@@ -223,6 +223,19 @@ function PaymentContent() {
                 <span className="text-sm font-bold text-slate-700">{result.destination}</span>
               </div>
 
+              {result.ticketCode && (
+                <Link
+                  href={`/t/${result.ticketCode}`}
+                  className="mb-3 flex items-center justify-between rounded-md border-2 border-navy bg-sky-50 p-4 text-navy"
+                >
+                  <span>
+                    <span className="block text-xs font-black uppercase tracking-wide">Your ticket</span>
+                    <span className="block text-sm">Show its QR code to the conductor when you board.</span>
+                  </span>
+                  <span className="text-sm font-black">Open →</span>
+                </Link>
+              )}
+
               {result.bookingFeeAmount != null && result.bookingFeeAmount > 0 && !feeSettled && (
                 <div className="mb-3 rounded-md border-2 border-amber-300 bg-amber-50 p-4">
                   <div className="flex items-center justify-between gap-2">
