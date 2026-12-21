@@ -86,6 +86,7 @@ export async function PATCH(request: NextRequest) {
     approved: decision === "approve",
     kind,
     note: decision === "changes" ? note : null,
+    routeId: route.id,
   });
 
   return NextResponse.json({ success: true });

@@ -49,6 +49,12 @@ class Query {
   eq(col: string, value: unknown) { this.filters.push((r) => r[col] === value); return this; }
   neq(col: string, value: unknown) { this.filters.push((r) => r[col] !== value); return this; }
   gte(col: string, value: unknown) { this.filters.push((r) => String(r[col]) >= String(value)); return this; }
+  gt(col: string, value: unknown) { this.filters.push((r) => r[col] != null && String(r[col]) > String(value)); return this; }
+  not(col: string, op: string, value: unknown) {
+    if (op === "is" && value === null) this.filters.push((r) => r[col] != null);
+    else throw new Error(`fake not(${op}) unsupported`);
+    return this;
+  }
   in(col: string, values: unknown[]) { this.filters.push((r) => values.includes(r[col])); return this; }
   or(expr: string) {
     const parts = expr.split(",").map((p) => p.split("."));

@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth";
+import { askAbout, askButtonClass } from "./portal/ask";
 import VehicleMediaEditor, { type VehiclePhoto } from "./VehicleMediaEditor";
 
 const SERVICE_LABELS: Record<string, string> = { intercity: "Bus", taxi: "Airport & taxi", car_hire: "Car hire" };
@@ -247,6 +248,13 @@ export default function FleetPanel() {
                   className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-navy transition hover:border-navy/40 disabled:cursor-not-allowed disabled:opacity-60 px-3 py-1 text-xs"
                 >
                   {openVehicleId === vehicle.id ? "Close" : "Details & photos"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => askAbout({ kind: "vehicle", id: vehicle.id, label: [vehicle.display_name, vehicle.registration_number].filter(Boolean).join(" · ") })}
+                  className={askButtonClass}
+                >
+                  Ask about this
                 </button>
                 {(VEHICLE_OPERATOR_ACTIONS[vehicle.status] ?? []).map((action) => (
                   <button key={action.label} onClick={() => changeVehicleStatus(vehicle.id, action.next)} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-navy transition hover:border-navy/40 disabled:cursor-not-allowed disabled:opacity-60 px-3 py-1 text-xs">

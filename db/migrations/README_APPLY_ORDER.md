@@ -230,3 +230,5 @@ are correct even before this is applied; this makes the database agree.
 
 - `2026_12_20b_fare_stored_per_seat.sql` — reverts `2026_12_20_fare_per_seat.sql`: bookings store the per-seat fare; payment multiplies by seats. Apply right after it.
 - `2026_12_20c_lock_down_server_functions.sql` — only the server (service_role) may run record_manual_fare_payment, claim_payment_receipt_email and the two cleanup functions.
+- `2026_12_21_operator_routes_and_stops.sql` — operator routes, boarding stops, route reviews (applied 20 Dec 2026)
+- `2026_12_21b_operator_messages.sql` — operator ↔ admin messages and the private attachments bucket

@@ -5,6 +5,7 @@ import { authFetch } from "@/lib/auth";
 import { formatMwk } from "@/lib/currency";
 import { formatDuration, operatorCanEditRoute } from "@/lib/routeStops";
 import RouteEditor from "./RouteEditor";
+import { askAbout, askButtonClass } from "./ask";
 import type { OperatorRoute } from "./types";
 import { buttonPrimary, buttonSecondary, Card, inputClass, Notice, PageHeading, Pill, routeStatus } from "./ui";
 
@@ -189,19 +190,22 @@ export default function RoutesTab({ canManage, onChanged }: { canManage: boolean
                     <p className="mt-3 text-sm text-slate-600">Not on sale yet. {route.stops.length === 0 ? "Add where passengers board and send it for review; " : ""}Travel with Hawkins puts it on sale when it&apos;s approved.</p>
                   )}
 
-                  {canManage && (
+                  {(
                     <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
                       {editable && (
                         <button type="button" onClick={() => { setMessage(""); setEditing(route); }} className={buttonSecondary}>
                           {route.reviewStatus === "changes_requested" ? "Fix and resend" : route.reviewStatus === "approved" ? "Add stops or edit" : "Edit"}
                         </button>
                       )}
-                      {route.reviewStatus === "draft" && (
+                      {canManage && route.reviewStatus === "draft" && (
                         <button type="button" onClick={() => void remove(route)} disabled={deleting !== null} className="text-sm font-semibold text-red-700 hover:underline disabled:opacity-50">
                           {deleting === route.id ? "Deleting…" : "Delete draft"}
                         </button>
                       )}
-                      {route.reviewStatus === "approved" && route.live && <FareChange route={route} onDone={done} />}
+                      {canManage && route.reviewStatus === "approved" && route.live && <FareChange route={route} onDone={done} />}
+                      <button type="button" onClick={() => askAbout({ kind: "route", id: route.id, label: `${route.origin} → ${route.destination}` })} className={`${askButtonClass} ml-auto`}>
+                        Ask about this
+                      </button>
                     </div>
                   )}
                 </Card>

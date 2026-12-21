@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordSystemMessage } from "@/lib/operatorMessages";
 import type { NextRequest } from "next/server";
 import { jsonError } from "@/lib/apiResponse";
 import { requireAdminUser } from "@/lib/supabaseServer";
@@ -116,6 +117,18 @@ export async function PATCH(request: NextRequest) {
     previousValue: existing,
     newValue: updated,
   });
+
+  if (entityType === "vehicle") {
+    const label = [existing.display_name, existing.registration_number].filter(Boolean).join(" · ") || "Your vehicle";
+    const said: Record<string, string> = { active: "approved and can now be put on trips", rejected: "not approved", suspended: "paused", inactive: "taken off trips" };
+    await recordSystemMessage(existing.operator_id, `${label} is ${said[nextStatus] ?? nextStatus}.${typeof body.reason === "string" && body.reason.trim() ? ` Reason: ${body.reason.trim()}` : ""}`, {
+      kind: "vehicle",
+      id: String(entityId),
+      label,
+    });
+  } else {
+    await recordSystemMessage(existing.operator_id, `Driver ${existing.full_name ?? ""} is now ${String(nextStatus).replace(/_/g, " ")}.`.replace("  ", " "));
+  }
 
   return NextResponse.json({ success: true, [entityType]: updated });
 }
