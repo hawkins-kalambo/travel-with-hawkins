@@ -8,6 +8,7 @@ import BookingsPanel from "./_components/BookingsPanel";
 import CarHirePanel from "./_components/CarHirePanel";
 import DocumentsPanel from "./_components/DocumentsPanel";
 import FleetPanel from "./_components/FleetPanel";
+import BoardingTab from "./_components/portal/BoardingTab";
 import ManifestPanel from "./_components/ManifestPanel";
 import HomeTab from "./_components/portal/HomeTab";
 import MessagesTab from "./_components/portal/MessagesTab";
@@ -70,7 +71,7 @@ const APPLICATION_STATUS_COPY: Record<string, { label: string; tone: string; mes
 
 const SERVICE_NAMES: Record<string, string> = { intercity: "Bus", taxi: "Airport & taxi", car_hire: "Car hire" };
 
-const TABS: PortalTab[] = ["home", "messages", "routes", "timetable", "buses", "bookings", "earnings", "services", "company"];
+const TABS: PortalTab[] = ["home", "messages", "routes", "timetable", "boarding", "buses", "bookings", "earnings", "services", "company"];
 
 function tabFromHash(): PortalTab {
   const hash = window.location.hash.replace("#", "") as PortalTab;
@@ -202,6 +203,7 @@ export default function OperatorDashboardPage() {
     { tab: "messages", label: "Messages", badge: unread ? String(unread) : undefined },
     ...(hasIntercity && (can("manageRoutes") || can("manageTrips")) ? [{ tab: "routes" as const, label: "Routes", badge: toFix ? `${toFix} to fix` : undefined }] : []),
     ...(hasIntercity && can("manageTrips") ? [{ tab: "timetable" as const, label: "Timetable" }] : []),
+    ...(hasIntercity && can("manageBoarding") ? [{ tab: "boarding" as const, label: "Boarding" }] : []),
     ...(can("manageVehicles") || can("manageDrivers") ? [{ tab: "buses" as const, label: "Buses & drivers" }] : []),
     ...(can("viewBookings") ? [{ tab: "bookings" as const, label: "Bookings" }] : []),
     ...(can("manageFinance") ? [{ tab: "earnings" as const, label: "Earnings" }] : []),
@@ -222,6 +224,8 @@ export default function OperatorDashboardPage() {
         {current === "routes" && <RoutesTab canManage={can("manageRoutes")} onChanged={() => void loadOverview()} />}
 
         {current === "timetable" && <TimetableTab onChanged={() => void loadOverview()} />}
+
+        {current === "boarding" && <BoardingTab />}
 
         {current === "buses" && (
           <div className="space-y-5">

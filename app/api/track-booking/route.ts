@@ -41,6 +41,8 @@ function toGuestSafeView(record: BookingRecord) {
     farePaymentMethod: record.farePaymentMethod,
     farePaidAt: record.farePaidAt,
     fareCashCollectedAt: record.fareCashCollectedAt,
+    // The ticket (QR) once the seat is confirmed.
+    ticketCode: record.bookingFeeStatus === "paid" || record.paymentMode === "full_upfront" ? record.ticketCode : undefined,
   };
 }
 

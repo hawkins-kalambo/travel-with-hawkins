@@ -7,6 +7,7 @@ import { emailReceiptForPayment, enqueueReceiptDeliveries } from "./receipt-serv
 import { logError } from "@/lib/logger";
 import { deliverWhatsAppReceipt } from "@/lib/whatsapp/receipt-delivery";
 import { notifyVisitorTransferPaid } from "@/lib/visitorTransferNotifications";
+import { sendTicketSmsForBooking } from "@/lib/ticketsServer";
 
 // Shared by the webhook route and the browser return/callback route — both
 // are just different triggers for the same "independently verify with
@@ -112,6 +113,11 @@ export async function verifyAndFinalizePayment(txRef: string, paymentEventId: st
   // visitor what happens next. Only on the first finalization, never twice.
   if (outcome.outcome === "finalized" && outcome.payment_type === "transport_fare" && outcome.booking_id) {
     await notifyVisitorTransferPaid(String(outcome.booking_id));
+  }
+
+  // Bus booking confirmed: text the ticket with its QR code. Once only.
+  if (outcome.outcome === "finalized" && outcome.payment_type === "booking_fee" && outcome.booking_id) {
+    await sendTicketSmsForBooking(String(outcome.booking_id));
   }
 
   if (outcome.outcome === "finalized") {

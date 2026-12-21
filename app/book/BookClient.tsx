@@ -745,7 +745,7 @@ function PayStep({ booked }: { booked: Booked }) {
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="text-base font-bold">Pay the booking fee</h2>
         <p className="mt-1 text-sm text-slate-text">
-          This confirms your seat{holdUntil ? `. We hold it until ${holdUntil}` : ""}.
+          This confirms your seat{holdUntil ? `. We hold it until ${holdUntil}` : ""}. Once it&apos;s paid, we text you your ticket with a QR code to show when you board.
         </p>
         <ol className="mt-4 grid gap-3 text-sm">
           <li className="flex items-center justify-between gap-3 rounded-xl border border-navy bg-sky-50 p-3">

@@ -61,6 +61,8 @@ export type BookingRecord = {
   paymentStatus?: PaymentStatus;
   paymentConfirmedAt?: string;
   receiptNumber?: string;
+  /** Random code behind the ticket link /t/<code> and its QR. */
+  ticketCode?: string;
   receiptSent?: boolean;
   paymentNotes?: string;
 

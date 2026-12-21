@@ -447,3 +447,19 @@ export async function sendReviewRequestSms({ bookingId, phone, message }: { book
   }
   return deliverSms({ phone: normalized, message, logLabel: "Review request SMS", logContext: { bookingId } });
 }
+
+/** The ticket link, sent once the booking fee is paid (lib/ticketsServer.ts). */
+export async function sendTicketSms({ bookingId, name, phone, link }: { bookingId: string; name: string; phone: string; link: string }): Promise<SmsNotificationResult> {
+  const normalized = normalizeMalawiPhone(phone);
+  if (!normalized) {
+    logWarn("Ticket SMS skipped because the phone is not a valid Malawi number", { bookingId, destination: maskPhoneNumber(phone) });
+    return { attempted: false, success: false, outcome: "skipped", status: "invalid_phone" };
+  }
+  const first = sanitizeCustomerName(name);
+  return deliverSms({
+    phone: normalized,
+    message: `Hello ${first}, booking ${bookingId} is confirmed. Your ticket: ${link} Show its QR code to the conductor when you board.`,
+    logLabel: "Ticket SMS",
+    logContext: { bookingId },
+  });
+}

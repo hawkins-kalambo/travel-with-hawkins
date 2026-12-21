@@ -57,6 +57,7 @@ export type BookingRecord = {
   paymentStatus?: PaymentStatus;
   paymentConfirmedAt?: string;
   receiptNumber?: string;
+  ticketCode?: string;
   receiptSent?: boolean;
   paymentNotes?: string;
 
@@ -125,6 +126,7 @@ const SNAKE_TO_CAMEL: Record<string, keyof BookingRecord> = {
   payment_status: "paymentStatus",
   payment_confirmed_at: "paymentConfirmedAt",
   receipt_number: "receiptNumber",
+  ticket_code: "ticketCode",
   receipt_sent: "receiptSent",
   payment_notes: "paymentNotes",
   booking_fee_amount: "bookingFeeAmount",
@@ -181,6 +183,7 @@ const CAMEL_TO_SNAKE: Record<string, string> = {
   paymentStatus: "payment_status",
   paymentConfirmedAt: "payment_confirmed_at",
   receiptNumber: "receipt_number",
+  ticketCode: "ticket_code",
   receiptSent: "receipt_sent",
   paymentNotes: "payment_notes",
   bookingFeeAmount: "booking_fee_amount",
@@ -261,6 +264,7 @@ export function normalizeBookingRecord(record: Record<string, unknown> | null | 
       else if (camelKey === "paymentStatus") normalized.paymentStatus = (toSafeString(value) as PaymentStatus | undefined) || "Pending";
       else if (camelKey === "paymentConfirmedAt") normalized.paymentConfirmedAt = toSafeString(value);
       else if (camelKey === "receiptNumber") normalized.receiptNumber = toSafeString(value);
+      else if (camelKey === "ticketCode") normalized.ticketCode = toSafeString(value);
       else if (camelKey === "receiptSent") {
         if (typeof value === "boolean") normalized.receiptSent = value;
         else if (typeof value === "string") normalized.receiptSent = value === "true";
