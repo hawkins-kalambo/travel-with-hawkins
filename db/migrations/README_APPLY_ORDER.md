@@ -232,3 +232,4 @@ are correct even before this is applied; this makes the database agree.
 - `2026_12_20c_lock_down_server_functions.sql` — only the server (service_role) may run record_manual_fare_payment, claim_payment_receipt_email and the two cleanup functions.
 - `2026_12_21_operator_routes_and_stops.sql` — operator routes, boarding stops, route reviews (applied 20 Dec 2026)
 - `2026_12_21b_operator_messages.sql` — operator ↔ admin messages and the private attachments bucket
+- `2026_12_21c_operator_homepage_partners.sql` — operators.show_on_homepage and homepage_added_at, for the partners section of the home page

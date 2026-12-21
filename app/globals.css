@@ -352,3 +352,20 @@ input::placeholder, select::placeholder, textarea::placeholder {
 }
 .stepper-connector.active::after { background: var(--orange); }
 .stepper-connector:last-child::after { display: none; }
+
+/* Home page partner logos: one continuous strip that loops. The list is
+   rendered twice, so moving by half its width lands on an identical frame. */
+@keyframes twh-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.twh-marquee {
+  animation: twh-marquee var(--twh-marquee-duration, 40s) linear infinite;
+}
+.twh-marquee-wrap:hover .twh-marquee,
+.twh-marquee-wrap:focus-within .twh-marquee {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .twh-marquee { animation: none; }
+}

@@ -7,6 +7,7 @@ import TripSearchCard from "./components/home/TripSearchCard";
 import ServiceSearch, { type ServiceTab } from "./components/home/ServiceSearch";
 import { PartnerSection, VisitMalawiSection } from "./components/home/VisitAndPartnerSections";
 import PopularRoutesSection from "./components/home/PopularRoutesSection";
+import OperatorPartnersSection from "./components/home/OperatorPartnersSection";
 import TaxiSection, { type TaxiFare } from "./components/home/TaxiSection";
 import TaxiBookingModal from "./components/home/TaxiBookingModal";
 import CarHireSection, { type CarHireListing } from "./components/home/CarHireSection";
@@ -502,6 +503,8 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
       <WhyChooseUsSection />
 
       <StudentsSection />
+
+      <OperatorPartnersSection />
 
       <PartnerSection />
 

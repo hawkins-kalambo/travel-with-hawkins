@@ -29,6 +29,9 @@ type Operator = {
   suspension_reason: string | null;
   paychangu_connect_status: string | null;
   notes: string | null;
+  logoUrl: string | null;
+  logo_status: string | null;
+  show_on_homepage: boolean | null;
 };
 type Service = { id: string; service_type: string; status: string; notes: string | null };
 type Booking = { booking_id: string; name: string; phone: string; destination: string; travel_date: string; seats: number; status: string; booking_fee_status: string; fare: number | null; pickup: string | null; created_at: string };
@@ -103,6 +106,14 @@ function StatusActions({ operator, onDone }: { operator: Operator; onDone: (mess
             <button type="button" disabled={busy} onClick={() => void run({ applicationStatus: "changes_required" }, "Marked as needing changes. Tell the operator what to change under Messages.")} className={buttonSecondary}>
               Ask for changes
             </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => window.confirm(`Refuse ${operator.display_name}'s application? They won't be able to sell trips.`) && void run({ applicationStatus: "rejected" }, "Application refused.")}
+              className="inline-flex min-h-11 items-center rounded-xl border border-red-200 bg-white px-4 text-sm font-semibold text-red-700 hover:bg-red-50"
+            >
+              Refuse
+            </button>
           </>
         )}
         {operator.status === "active" && (
@@ -133,6 +144,54 @@ function StatusActions({ operator, onDone }: { operator: Operator; onDone: (mess
           <button type="button" onClick={() => setMode(null)} className="min-h-11 px-2 text-sm font-semibold text-slate-600">Cancel</button>
         </div>
       )}
+      {error && <Notice tone="error">{error}</Notice>}
+    </div>
+  );
+}
+
+function HomePageListing({ operator, onDone, onOpenLogo }: { operator: Operator; onDone: (message: string) => void; onOpenLogo: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const on = Boolean(operator.show_on_homepage);
+  const canShow = Boolean(operator.logoUrl) && operator.status === "active";
+  const toggle = async () => {
+    setBusy(true);
+    setError("");
+    const problem = await patchOperator({ operatorId: operator.id, showOnHomepage: !on });
+    setBusy(false);
+    if (problem) setError(problem);
+    else onDone(on ? "Taken off the home page." : "Now shown on the home page under “On the road with our partners”. It can take up to 15 minutes to appear.");
+  };
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-4">
+        {operator.logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link from storage
+          <img src={operator.logoUrl} alt={`${operator.display_name} logo`} className="h-20 w-36 rounded-xl border border-slate-200 bg-white object-contain p-2" />
+        ) : (
+          <div className="flex h-20 w-36 items-center justify-center rounded-xl border border-dashed border-slate-300 text-xs text-slate-500">No approved logo</div>
+        )}
+        <div className="min-w-0 text-sm">
+          <p className="font-semibold text-slate-900">{on ? "Shown on the home page" : "Not on the home page"}</p>
+          <p className="text-slate-600">
+            {canShow
+              ? "Partners appear as a strip of logos on the public home page."
+              : !operator.logoUrl
+                ? operator.logo_status === "pending" ? "Their logo is waiting for your approval." : "They haven't uploaded a logo yet."
+                : "Only active operators can be shown."}
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {(on || canShow) && (
+          <button type="button" disabled={busy} onClick={() => void toggle()} className={on ? buttonSecondary : buttonPrimary}>
+            {busy ? "Saving…" : on ? "Remove from home page" : "Show on home page"}
+          </button>
+        )}
+        {!operator.logoUrl && (
+          <button type="button" onClick={onOpenLogo} className={buttonSecondary}>{operator.logo_status === "pending" ? "Review logo" : "Upload a logo for them"}</button>
+        )}
+      </div>
       {error && <Notice tone="error">{error}</Notice>}
     </div>
   );
@@ -287,8 +346,13 @@ export default function AdminOperatorPage({ params }: { params: Promise<{ operat
       <div>
         <Link href="/admin/operators" className="text-sm font-semibold text-navy hover:underline">← Operators</Link>
         <div className="mt-2 flex flex-wrap items-center gap-3">
+          {operator.logoUrl && (
+            // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link from storage
+            <img src={operator.logoUrl} alt="" className="h-11 w-11 rounded-xl border border-slate-200 bg-white object-contain p-0.5" />
+          )}
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">{operator.display_name}</h1>
           <Pill tone={statusTone(operator.status)}>{operator.status}</Pill>
+          {operator.show_on_homepage && <Pill tone="blue">On home page</Pill>}
           {operator.application_status !== "approved" && <Pill tone={statusTone(operator.application_status)}>Application {operator.application_status.replace(/_/g, " ")}</Pill>}
         </div>
         <p className="mt-1 text-sm text-slate-600">{[operator.contact_name, operator.contact_phone, operator.contact_email].filter(Boolean).join(" · ")}</p>
@@ -345,6 +409,9 @@ export default function AdminOperatorPage({ params }: { params: Promise<{ operat
           </Card>
           <Card title="Services">
             <Services services={data.services} onDone={done} />
+          </Card>
+          <Card title="Logo and home page" className="lg:col-span-2">
+            <HomePageListing operator={operator} onDone={done} onOpenLogo={() => go("fleet")} />
           </Card>
         </div>
       )}

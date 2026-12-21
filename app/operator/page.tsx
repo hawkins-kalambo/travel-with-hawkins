@@ -210,7 +210,7 @@ export default function OperatorDashboardPage() {
 
   return (
     <div className="min-h-screen bg-[#F4F6FA] lg:flex">
-      <PortalNav name={data.operator.displayName} role={data.staffRole} items={items} current={current} onGo={go} />
+      <PortalNav logoUrl={data.operator.logo?.url ?? null} name={data.operator.displayName} role={data.staffRole} items={items} current={current} onGo={go} />
 
       <main className="mx-auto w-full max-w-5xl min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         {current === "home" && <HomeTab name={data.operator.displayName} overview={overview} hasIntercity={hasIntercity} onGo={go} />}
