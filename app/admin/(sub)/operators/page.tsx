@@ -1,545 +1,199 @@
 "use client";
 
-import OperatorMediaReview from "./OperatorMediaReview";
-import AddOperatorForm from "./AddOperatorForm";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { authFetch } from "@/lib/auth";
-import { daysUntilExpiry } from "@/lib/documentExpiry";
-import Badge from "@/app/components/ui/Badge";
-import { operatorApplicationStatusTone, operatorDocumentStatusTone } from "@/lib/statusTones";
+import { buttonPrimary, inputClass, Notice, Pill } from "@/app/operator/_components/portal/ui";
+import AddOperatorForm from "./AddOperatorForm";
 
-type Operator = {
+type OperatorRow = {
   id: string;
-  legal_name: string;
   display_name: string;
-  is_individual: boolean;
+  legal_name: string | null;
+  is_individual: boolean | null;
   contact_name: string | null;
   contact_email: string | null;
   contact_phone: string | null;
   application_status: string;
   status: string;
   created_at: string;
-  commission_percent?: number | string | null;
+  logo_status: string | null;
+  logoUrl: string | null;
+  show_on_homepage: boolean | null;
+  services: { type: string; status: string }[];
+  busesActive: number;
+  routesLive: number;
+  waiting: number;
 };
+type Filter = "review" | "active" | "paused" | "all";
 
-type OperatorDocument = {
-  id: string;
-  operatorId: string;
-  subjectType: string;
-  documentType: string;
-  status: string;
-  expiresAt: string | null;
-  rejectionReason: string | null;
-  signedUrl: string | null;
-  createdAt: string;
-};
+const SERVICE = { intercity: "Bus", taxi: "Airport & taxi", car_hire: "Car hire" } as Record<string, string>;
+const REVIEW = new Set(["submitted", "under_review", "changes_required"]);
 
-type Vehicle = {
-  id: string;
-  service_type: string;
-  registration_number: string;
-  make: string | null;
-  model: string | null;
-  status: string;
-  display_name?: string | null;
-};
+function initials(name: string): string {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
+}
 
-type Driver = {
-  id: string;
-  full_name: string;
-  phone: string;
-  license_number: string;
-  status: string;
-};
+function inFilter(o: OperatorRow, filter: Filter): boolean {
+  if (filter === "review") return REVIEW.has(o.application_status) || o.waiting > 0;
+  if (filter === "active") return o.status === "active";
+  if (filter === "paused") return o.status === "paused" || o.status === "suspended";
+  return true;
+}
 
-type ServiceApproval = {
-  id: string;
-  service_type: string;
-  status: string;
-  notes: string | null;
-};
+function statusPill(o: OperatorRow) {
+  if (REVIEW.has(o.application_status)) {
+    return <Pill tone="orange">{o.application_status === "changes_required" ? "Waiting on changes" : "Application to review"}</Pill>;
+  }
+  if (o.application_status === "rejected") return <Pill tone="red">Refused</Pill>;
+  const tone = o.status === "active" ? "green" : o.status === "suspended" || o.status === "closed" ? "red" : o.status === "paused" ? "orange" : "grey";
+  return <Pill tone={tone}>{o.status === "active" ? "Active" : o.status.charAt(0).toUpperCase() + o.status.slice(1)}</Pill>;
+}
 
-const SERVICE_APPROVAL_ADMIN_ACTIONS: Record<string, { label: string; next: string }[]> = {
-  pending: [
-    { label: "Approve", next: "approved" },
-    { label: "Reject", next: "rejected" },
-  ],
-  approved: [{ label: "Suspend", next: "suspended" }],
-  suspended: [{ label: "Reinstate", next: "approved" }],
-  rejected: [{ label: "Approve", next: "approved" }],
-};
-
-const VEHICLE_ADMIN_ACTIONS: Record<string, { label: string; next: string }[]> = {
-  pending: [
-    { label: "Verify", next: "active" },
-    { label: "Suspend", next: "suspended" },
-  ],
-  active: [{ label: "Suspend", next: "suspended" }],
-  maintenance: [{ label: "Suspend", next: "suspended" }],
-  // E5: reactivate once a valid replacement document has been verified.
-  expired_documents: [
-    { label: "Reactivate", next: "active" },
-    { label: "Suspend", next: "suspended" },
-  ],
-  suspended: [{ label: "Reinstate", next: "active" }],
-};
-
-const OPERATOR_STATUS_ACTIONS: Record<string, { label: string; next: string }[]> = {
-  active: [
-    { label: "Pause", next: "paused" },
-    { label: "Suspend", next: "suspended" },
-    { label: "Close", next: "closed" },
-  ],
-  paused: [
-    { label: "Reinstate", next: "active" },
-    { label: "Suspend", next: "suspended" },
-    { label: "Close", next: "closed" },
-  ],
-  suspended: [
-    { label: "Reinstate", next: "active" },
-    { label: "Close", next: "closed" },
-  ],
-  closed: [{ label: "Reinstate", next: "active" }],
-};
-
-const DRIVER_ADMIN_ACTIONS: Record<string, { label: string; next: string }[]> = {
-  pending: [
-    { label: "Verify", next: "verified" },
-    { label: "Suspend", next: "suspended" },
-  ],
-  verified: [{ label: "Suspend", next: "suspended" }],
-  inactive: [{ label: "Suspend", next: "suspended" }],
-  // E5: reactivate once a valid replacement licence has been verified.
-  expired_licence: [
-    { label: "Reactivate", next: "verified" },
-    { label: "Suspend", next: "suspended" },
-  ],
-  suspended: [{ label: "Reinstate", next: "verified" }],
-};
-
-const APPLICATION_FILTERS = ["all", "submitted", "under_review", "changes_required", "approved", "rejected"];
-
+/**
+ * Admin: every operator, sorted into what needs review, active, and paused
+ * or suspended. Each row opens the operator's own page, where applications,
+ * buses, documents and the home page listing are handled.
+ */
 export default function AdminOperatorsPage() {
-  const [operators, setOperators] = useState<Operator[]>([]);
-  const [filter, setFilter] = useState("submitted");
-  const [loading, setLoading] = useState(true);
+  const router = useRouter();
+  const [operators, setOperators] = useState<OperatorRow[] | null>(null);
+  const [filter, setFilter] = useState<Filter>("review");
+  const [search, setSearch] = useState("");
+  const [adding, setAdding] = useState(false);
   const [error, setError] = useState("");
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [documents, setDocuments] = useState<OperatorDocument[]>([]);
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-  const [drivers, setDrivers] = useState<Driver[]>([]);
-  const [serviceApprovals, setServiceApprovals] = useState<ServiceApproval[]>([]);
-  const [documentsLoading, setDocumentsLoading] = useState(false);
-  const [actionError, setActionError] = useState("");
-  const [showAddForm, setShowAddForm] = useState(false);
-  // Inline commission editor for one operator at a time.
-  const [commissionEdit, setCommissionEdit] = useState<{ operatorId: string; value: string } | null>(null);
 
-  const loadOperators = async () => {
-    setLoading(true);
-    setError("");
+  const load = useCallback(async () => {
     try {
-      const query = filter === "all" ? "" : `?applicationStatus=${filter}`;
-      const response = await authFetch(`/api/admin/operators${query}`);
-      const result = await response.json();
-      if (!result.success) {
-        setError(result.error || "Unable to load operators");
-        return;
-      }
-      setOperators(result.operators);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to load operators");
-    } finally {
-      setLoading(false);
+      const result = await (await authFetch("/api/admin/operators")).json();
+      if (result.success) {
+        setOperators(result.operators);
+        setError("");
+      } else setError(result.error || "Couldn't load operators");
+    } catch {
+      setError("Couldn't reach the server.");
     }
-  };
-
-  useEffect(() => {
-    const timeoutId = window.setTimeout(() => {
-      void loadOperators();
-    }, 0);
-    return () => window.clearTimeout(timeoutId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filter]);
-
-  const loadDocumentsFor = async (operatorId: string) => {
-    setDocumentsLoading(true);
-    try {
-      const [documentsRes, fleetRes, serviceApprovalsRes] = await Promise.all([
-        authFetch(`/api/admin/operators/documents?operatorId=${operatorId}`),
-        authFetch(`/api/admin/operators/fleet?operatorId=${operatorId}`),
-        authFetch(`/api/admin/operators/service-approvals?operatorId=${operatorId}`),
-      ]);
-      const [documentsResult, fleetResult, serviceApprovalsResult] = await Promise.all([documentsRes.json(), fleetRes.json(), serviceApprovalsRes.json()]);
-      if (documentsResult.success) setDocuments(documentsResult.documents);
-      if (fleetResult.success) {
-        setVehicles(fleetResult.vehicles);
-        setDrivers(fleetResult.drivers);
-      }
-      if (serviceApprovalsResult.success) setServiceApprovals(serviceApprovalsResult.serviceApprovals);
-    } finally {
-      setDocumentsLoading(false);
-    }
-  };
-
-  // Links from the work queue (?operator=<id>) open that operator's fleet
-  // and documents straight away, whatever its application status.
-  useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("operator");
-    if (!requested) return;
-    const timeoutId = window.setTimeout(() => {
-      setFilter("all");
-      setExpandedId(requested);
-      void loadDocumentsFor(requested);
-      window.setTimeout(() => document.getElementById(`operator-${requested}`)?.scrollIntoView({ block: "start", behavior: "smooth" }), 800);
-    }, 0);
-    return () => window.clearTimeout(timeoutId);
   }, []);
 
-  const toggleExpand = async (operatorId: string) => {
-    if (expandedId === operatorId) {
-      setExpandedId(null);
+  useEffect(() => {
+    // Old links (?operator=<id>) go straight to that operator's page.
+    const requested = new URLSearchParams(window.location.search).get("operator");
+    if (requested) {
+      router.replace(`/admin/operators/${requested}`);
       return;
     }
+    const id = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(id);
+  }, [load, router]);
 
-    setExpandedId(operatorId);
-    await loadDocumentsFor(operatorId);
-  };
+  // Open on "Needs review" only when something needs it.
+  useEffect(() => {
+    if (!operators) return;
+    const id = window.setTimeout(() => {
+      setFilter((current) => (current === "review" && !operators.some((o) => inFilter(o, "review")) ? "active" : current));
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [operators]);
 
-  const updateFleetEntity = async (entityType: "vehicle" | "driver", entityId: string, status: string) => {
-    setActionError("");
-    const response = await authFetch("/api/admin/operators/fleet", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ entityType, entityId, status }),
-    });
-    const result = await response.json();
-    if (!result.success) {
-      setActionError(result.error || "Action failed");
-      return;
-    }
-    if (expandedId) await loadDocumentsFor(expandedId);
-  };
+  const counts = useMemo(() => {
+    const list = operators ?? [];
+    return { review: list.filter((o) => inFilter(o, "review")).length, active: list.filter((o) => inFilter(o, "active")).length, paused: list.filter((o) => inFilter(o, "paused")).length, all: list.length };
+  }, [operators]);
 
-  const updateServiceApproval = async (serviceApprovalId: string, status: string) => {
-    setActionError("");
-    const response = await authFetch("/api/admin/operators/service-approvals", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ serviceApprovalId, status }),
-    });
-    const result = await response.json();
-    if (!result.success) {
-      setActionError(result.error || "Action failed");
-      return;
-    }
-    if (expandedId) await loadDocumentsFor(expandedId);
-  };
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return (operators ?? []).filter((o) => inFilter(o, filter) && (!q || [o.display_name, o.legal_name, o.contact_name, o.contact_phone, o.contact_email].some((v) => v?.toLowerCase().includes(q))));
+  }, [operators, filter, search]);
 
-  const updateOperator = async (operatorId: string, payload: Record<string, unknown>) => {
-    setActionError("");
-    const response = await authFetch("/api/admin/operators", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ operatorId, ...payload }),
-    });
-    const result = await response.json();
-    if (!result.success) {
-      setActionError(result.error || "Action failed");
-      return;
-    }
-    await loadOperators();
-  };
-
-  const reviewDocument = async (documentId: string, status: "verified" | "rejected") => {
-    setActionError("");
-    let rejectionReason: string | undefined;
-    if (status === "rejected") {
-      rejectionReason = window.prompt("Reason for rejecting this document?") || undefined;
-      if (!rejectionReason || rejectionReason.length < 5) {
-        setActionError("A rejection reason of at least 5 characters is required");
-        return;
-      }
-    }
-
-    const response = await authFetch("/api/admin/operators/documents", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ documentId, status, rejectionReason }),
-    });
-    const result = await response.json();
-    if (!result.success) {
-      setActionError(result.error || "Action failed");
-      return;
-    }
-    if (expandedId) await loadDocumentsFor(expandedId);
-  };
+  const onHome = (operators ?? []).filter((o) => o.show_on_homepage).length;
 
   return (
-    <div className="p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="mx-auto max-w-5xl space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-gray-800">Operators</h1>
-          <p className="mt-1 text-sm text-gray-600">Add bus companies, and review new applications and their documents.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Operators</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Bus companies and transport partners.{" "}
+            {operators && `${counts.active} active${onHome ? `, ${onHome} on the home page` : ""}.`}
+          </p>
         </div>
-        {!showAddForm && (
-          <button onClick={() => setShowAddForm(true)} className="btn-primary">
-            + Add operator
-          </button>
-        )}
+        <button type="button" onClick={() => setAdding((v) => !v)} className={buttonPrimary}>
+          {adding ? "Close" : "Add operator"}
+        </button>
       </div>
 
-      {showAddForm && (
+      {adding && (
         <AddOperatorForm
-          onClose={() => setShowAddForm(false)}
-          onCreated={() => {
-            // Show the new operator in the list whichever way it was added.
-            if (filter === "all") void loadOperators();
-            else setFilter("all");
-          }}
+          onCreated={() => void load()}
+          onClose={() => setAdding(false)}
         />
       )}
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        {APPLICATION_FILTERS.map((value) => (
-          <button
-            key={value}
-            onClick={() => setFilter(value)}
-            className={`rounded-full px-3 py-1.5 text-sm font-semibold capitalize ${
-              filter === value ? "bg-primary-600 text-white" : "bg-gray-100 text-gray-700"
-            }`}
-          >
-            {value.replace(/_/g, " ")}
-          </button>
-        ))}
+      {error && <Notice tone="error">{error}</Notice>}
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex gap-1 overflow-x-auto" role="tablist" aria-label="Show">
+          {([["review", "Needs review"], ["active", "Active"], ["paused", "Paused or suspended"], ["all", "All"]] as [Filter, string][]).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={filter === key}
+              onClick={() => setFilter(key)}
+              className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold ${filter === key ? "bg-navy text-white" : "text-slate-600 hover:bg-white"}`}
+            >
+              {label}
+              <span className={`rounded-full px-1.5 text-xs ${filter === key ? "bg-white/20" : key === "review" && counts.review ? "bg-orange text-navy" : "bg-slate-200"}`}>{counts[key]}</span>
+            </button>
+          ))}
+        </div>
+        <input className={`${inputClass} sm:max-w-xs`} placeholder="Search name, contact or phone" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search operators" />
       </div>
 
-      {error && <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-      {actionError && <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{actionError}</p>}
-
-      <div className="mt-6 space-y-3">
-        {loading && <p className="text-sm text-gray-500">Loading…</p>}
-        {!loading && operators.length === 0 && <p className="text-sm text-gray-500">No operators match this filter.</p>}
-
-        {operators.map((operator) => (
-          <div key={operator.id} id={`operator-${operator.id}`} className="surface-card scroll-mt-4 p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="font-bold text-gray-800">{operator.display_name}</p>
-                <p className="text-sm text-gray-500">{operator.legal_name}</p>
-                <p className="mt-1 text-sm text-gray-600">
-                  {operator.contact_name} · {operator.contact_email} · {operator.contact_phone}
-                </p>
-                {commissionEdit?.operatorId === operator.id ? (
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                    <label className="flex items-center gap-1 text-gray-700">
-                      Commission
-                      <input
-                        type="number"
-                        min={0}
-                        max={50}
-                        step={0.5}
-                        value={commissionEdit.value}
-                        onChange={(e) => setCommissionEdit({ operatorId: operator.id, value: e.target.value })}
-                        className="w-20 rounded-lg border border-gray-200 px-2 py-1"
-                        aria-label="Commission percent"
-                      />
-                      %
-                    </label>
-                    <button
-                      onClick={async () => {
-                        await updateOperator(operator.id, { commissionPercent: Number(commissionEdit.value) });
-                        setCommissionEdit(null);
-                      }}
-                      className="btn-primary px-3 py-1 text-xs"
-                    >
-                      Save
-                    </button>
-                    <button onClick={() => setCommissionEdit(null)} className="btn-secondary px-3 py-1 text-xs">
-                      Cancel
-                    </button>
-                  </div>
-                ) : (
-                  <p className="mt-1 text-sm text-gray-600">
-                    Commission on transfers &amp; car hire: <strong>{Number(operator.commission_percent ?? 10)}%</strong>{" "}
-                    <button
-                      onClick={() => setCommissionEdit({ operatorId: operator.id, value: String(Number(operator.commission_percent ?? 10)) })}
-                      className="ml-1 text-xs font-semibold text-primary-700 underline"
-                    >
-                      Change
-                    </button>
-                  </p>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge tone={operatorApplicationStatusTone(operator.application_status)}>{operator.application_status.replace(/_/g, " ")}</Badge>
-                <Badge tone="neutral">{operator.status}</Badge>
-              </div>
-            </div>
-
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Link href={`/admin/operators/${operator.id}`} className="btn-primary">
-                Open operator page
-              </Link>
-              <button onClick={() => toggleExpand(operator.id)} className="btn-secondary">
-                {expandedId === operator.id ? "Hide details" : "Review fleet & documents"}
-              </button>
-              {operator.application_status !== "approved" && (
-                <button onClick={() => updateOperator(operator.id, { applicationStatus: "approved" })} className="btn-primary">
-                  Approve
-                </button>
-              )}
-              {operator.application_status !== "rejected" && (
-                <button onClick={() => updateOperator(operator.id, { applicationStatus: "rejected" })} className="btn-secondary">
-                  Reject
-                </button>
-              )}
-              {(OPERATOR_STATUS_ACTIONS[operator.status] ?? []).map((action) => (
-                <button
-                  key={action.label}
-                  onClick={() => {
-                    if (action.next === "suspended") {
-                      const reason = window.prompt("Reason for suspending this operator?");
-                      if (reason && reason.length >= 5) updateOperator(operator.id, { status: "suspended", suspensionReason: reason });
-                      return;
-                    }
-                    if (action.next === "closed" && !window.confirm(`Close ${operator.display_name}? This operator will no longer be able to take bookings.`)) {
-                      return;
-                    }
-                    updateOperator(operator.id, { status: action.next });
-                  }}
-                  className="btn-secondary"
-                >
-                  {action.label}
-                </button>
-              ))}
-            </div>
-
-            {expandedId === operator.id && (
-              <div className="mt-4 border-t border-gray-100 pt-4">
-                {documentsLoading && <p className="text-sm text-gray-500">Loading…</p>}
-
-                {!documentsLoading && serviceApprovals.length > 0 && (
-                  <div className="mb-4 space-y-2">
-                    <h3 className="text-sm font-bold uppercase tracking-wide text-gray-500">Services</h3>
-                    {serviceApprovals.map((service) => (
-                      <div key={service.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-100 px-4 py-3">
-                        <p className="text-sm font-semibold capitalize text-gray-800">{service.service_type.replace(/_/g, " ")}</p>
-                        <div className="flex items-center gap-2">
-                          <Badge tone="neutral">{service.status}</Badge>
-                          {(SERVICE_APPROVAL_ADMIN_ACTIONS[service.status] ?? []).map((action) => (
-                            <button
-                              key={action.label}
-                              onClick={() => updateServiceApproval(service.id, action.next)}
-                              className="btn-secondary px-3 py-1 text-xs"
-                            >
-                              {action.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {!documentsLoading && (vehicles.length > 0 || drivers.length > 0) && (
-                  <div className="mb-4 space-y-2">
-                    <h3 className="text-sm font-bold uppercase tracking-wide text-gray-500">Fleet</h3>
-                    {vehicles.map((vehicle) => (
-                      <div key={vehicle.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-100 px-4 py-3">
-                        <p className="text-sm font-semibold text-gray-800">
-                          {vehicle.registration_number} {vehicle.make && `· ${vehicle.make} ${vehicle.model ?? ""}`}
-                        </p>
-                        <div className="flex items-center gap-2">
-                          <Badge tone="neutral">{vehicle.status}</Badge>
-                          {(VEHICLE_ADMIN_ACTIONS[vehicle.status] ?? []).map((action) => (
-                            <button
-                              key={action.label}
-                              onClick={() => updateFleetEntity("vehicle", vehicle.id, action.next)}
-                              className="btn-secondary px-3 py-1 text-xs"
-                            >
-                              {action.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                    {drivers.map((driver) => (
-                      <div key={driver.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-100 px-4 py-3">
-                        <p className="text-sm font-semibold text-gray-800">
-                          {driver.full_name} · {driver.license_number}
-                        </p>
-                        <div className="flex items-center gap-2">
-                          <Badge tone="neutral">{driver.status}</Badge>
-                          {(DRIVER_ADMIN_ACTIONS[driver.status] ?? []).map((action) => (
-                            <button
-                              key={action.label}
-                              onClick={() => updateFleetEntity("driver", driver.id, action.next)}
-                              className="btn-secondary px-3 py-1 text-xs"
-                            >
-                              {action.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <OperatorMediaReview key={operator.id} operatorId={operator.id} vehicles={vehicles} />
-
-                <h3 className="text-sm font-bold uppercase tracking-wide text-gray-500">Documents</h3>
-                {!documentsLoading && documents.length === 0 && <p className="text-sm text-gray-500">No documents uploaded yet.</p>}
-                <div className="mt-2 space-y-2">
-                  {documents.map((doc) => (
-                    <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-100 px-4 py-3">
-                      <div>
-                        <p className="text-sm font-semibold capitalize text-gray-800">{doc.documentType.replace(/_/g, " ")}</p>
-                        {doc.signedUrl && (
-                          <a href={doc.signedUrl} target="_blank" rel="noreferrer" className="text-xs text-primary-600 underline">
-                            View document
-                          </a>
-                        )}
-                        {doc.expiresAt && doc.status !== "replaced" && (
-                          <p
-                            className={`text-xs ${
-                              (daysUntilExpiry(doc.expiresAt) ?? 99) < 0
-                                ? "text-red-600"
-                                : (daysUntilExpiry(doc.expiresAt) ?? 99) <= 30
-                                  ? "text-orange-600"
-                                  : "text-gray-500"
-                            }`}
-                          >
-                            {(daysUntilExpiry(doc.expiresAt) ?? 0) < 0 ? "Expired" : "Expires"} {doc.expiresAt.slice(0, 10)}
-                            {(daysUntilExpiry(doc.expiresAt) ?? 99) >= 0 && (daysUntilExpiry(doc.expiresAt) ?? 99) <= 30
-                              ? ` · in ${daysUntilExpiry(doc.expiresAt)} day(s)`
-                              : ""}
-                          </p>
-                        )}
-                        {doc.rejectionReason && <p className="text-xs text-red-600">{doc.rejectionReason}</p>}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Badge tone={operatorDocumentStatusTone(doc.status)}>{doc.status}</Badge>
-                        {doc.status === "pending" && (
-                          <>
-                            <button onClick={() => reviewDocument(doc.id, "verified")} className="btn-secondary px-3 py-1 text-xs">
-                              Verify
-                            </button>
-                            <button onClick={() => reviewDocument(doc.id, "rejected")} className="btn-secondary px-3 py-1 text-xs">
-                              Reject
-                            </button>
-                          </>
-                        )}
-                      </div>
+      {operators === null ? (
+        <p className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading…</p>
+      ) : visible.length === 0 ? (
+        <p className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+          {filter === "review" ? "Nothing to review. New applications, buses, routes and documents will show here." : "No operators here."}
+        </p>
+      ) : (
+        <ul className="space-y-3">
+          {visible.map((o) => (
+            <li key={o.id}>
+              <Link href={`/admin/operators/${o.id}`} className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-navy/30 hover:shadow-sm sm:flex-row sm:items-center sm:p-5">
+                <div className="flex min-w-0 flex-1 items-center gap-4">
+                  {o.logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link from storage
+                    <img src={o.logoUrl} alt="" className="h-14 w-14 shrink-0 rounded-xl border border-slate-200 bg-white object-contain p-1" />
+                  ) : (
+                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-base font-bold text-slate-600" aria-hidden>{initials(o.display_name)}</span>
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="truncate text-base font-semibold text-slate-900">{o.display_name}</h2>
+                      {statusPill(o)}
+                      {o.show_on_homepage && <Pill tone="blue">On home page</Pill>}
                     </div>
-                  ))}
+                    <p className="mt-0.5 truncate text-sm text-slate-600">{[o.contact_name, o.contact_phone].filter(Boolean).join(" · ") || o.contact_email}</p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {[
+                        o.services.map((s) => `${SERVICE[s.type] ?? s.type}${s.status === "approved" ? "" : ` (${s.status})`}`).join(", ") || "No services yet",
+                        `${o.busesActive} ${o.busesActive === 1 ? "bus" : "buses"}`,
+                        `${o.routesLive} ${o.routesLive === 1 ? "route" : "routes"} on sale`,
+                      ].join(" · ")}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
+                <div className="flex shrink-0 items-center gap-3 sm:flex-col sm:items-end">
+                  {o.waiting > 0 && <span className="text-sm font-semibold text-orange-text">{o.waiting} to review</span>}
+                  <span className="text-sm font-semibold text-navy">Open →</span>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

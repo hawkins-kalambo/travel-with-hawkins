@@ -6,6 +6,7 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { buildOperatorOverview } from "@/lib/operatorOverview";
 import { loadStops, ROUTE_COLUMNS, toOperatorRoute, type RouteRow } from "@/lib/operatorRoutes";
 import { countUnread, loadConversation } from "@/lib/operatorMessages";
+import { signOperatorImages } from "@/lib/operatorMedia";
 
 type Context = { params: Promise<{ operatorId: string }> };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest, context: Context) {
 
   const { data: operator, error } = await supabaseAdmin
     .from("operators")
-    .select("id, display_name, legal_name, is_individual, contact_name, contact_email, contact_phone, status, application_status, commission_percent, created_at, approved_at, suspended_at, suspension_reason, paychangu_connect_status, notes")
+    .select("id, display_name, legal_name, is_individual, contact_name, contact_email, contact_phone, status, application_status, commission_percent, created_at, approved_at, suspended_at, suspension_reason, paychangu_connect_status, notes, logo_path, logo_status, show_on_homepage")
     .eq("id", operatorId)
     .maybeSingle();
   if (error) return jsonError("Unable to load the operator", 500);
@@ -41,6 +42,7 @@ export async function GET(request: NextRequest, context: Context) {
     loadConversation(operatorId),
   ]);
 
+  const logoUrl = operator.logo_path ? (await signOperatorImages([String(operator.logo_path)])).get(String(operator.logo_path)) ?? null : null;
   const rows = (routeRows.data ?? []) as (RouteRow & { route_type: string })[];
   const stops = await loadStops(rows.map((r) => r.id));
   const routes = rows.map((r) => ({ ...toOperatorRoute(r, stops.filter((s) => s.route_id === r.id)), routeType: r.route_type }));
@@ -54,7 +56,7 @@ export async function GET(request: NextRequest, context: Context) {
   return NextResponse.json(
     {
       success: true,
-      operator,
+      operator: { ...operator, logo_path: undefined, logoUrl },
       services: services.data ?? [],
       overview,
       routes,

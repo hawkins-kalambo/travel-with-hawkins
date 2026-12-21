@@ -5,6 +5,7 @@ import { requireAdminUser } from "@/lib/supabaseServer";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { notifyOperatorOfStatusChange } from "@/lib/operatorNotifications";
 import { recordSystemMessage } from "@/lib/operatorMessages";
+import { signOperatorImages } from "@/lib/operatorMedia";
 import { generateTemporaryPassword, registerOperator } from "@/lib/operatorRegistration";
 
 const APPLICATION_STATUSES = ["draft", "submitted", "under_review", "changes_required", "approved", "rejected"] as const;
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
 
   let query = supabaseAdmin
     .from("operators")
-    .select("id, legal_name, display_name, is_individual, contact_name, contact_email, contact_phone, application_status, status, created_at, commission_percent")
+    .select("id, legal_name, display_name, is_individual, contact_name, contact_email, contact_phone, application_status, status, created_at, commission_percent, logo_path, logo_status, show_on_homepage")
     .order("created_at", { ascending: false });
 
   if (statusFilter && (APPLICATION_STATUSES as readonly string[]).includes(statusFilter)) {
@@ -55,8 +56,43 @@ export async function GET(request: NextRequest) {
 
   const { data, error } = await query;
   if (error) return jsonError("Unable to load operators", 500);
+  const rows = data ?? [];
+  const ids = rows.map((o) => o.id);
 
-  return NextResponse.json({ success: true, operators: data ?? [] });
+  // What each operator has, for the list: services, buses, live routes and
+  // anything waiting for the admin team.
+  const [services, vehicles, routes, documents] = ids.length
+    ? await Promise.all([
+        supabaseAdmin.from("service_approvals").select("operator_id, service_type, status").in("operator_id", ids),
+        supabaseAdmin.from("vehicles").select("operator_id, status").in("operator_id", ids),
+        supabaseAdmin.from("routes").select("operator_id, status, review_status, pending_fare").in("operator_id", ids),
+        supabaseAdmin.from("operator_documents").select("operator_id, status").in("operator_id", ids).eq("status", "pending"),
+      ])
+    : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
+  const logoUrls = await signOperatorImages(rows.map((o) => o.logo_path).filter((p): p is string => typeof p === "string"));
+  const of = <T extends { operator_id: unknown }>(list: T[] | null | undefined, id: string) => (list ?? []).filter((r) => r.operator_id === id);
+
+  return NextResponse.json({
+    success: true,
+    operators: rows.map((o) => {
+      const v = of(vehicles.data as { operator_id: string; status: string }[], o.id);
+      const r = of(routes.data as { operator_id: string; status: string; review_status: string; pending_fare: number | null }[], o.id);
+      const pendingDocs = of(documents.data as { operator_id: string }[], o.id).length;
+      return {
+        ...o,
+        logo_path: undefined,
+        logoUrl: o.logo_path ? logoUrls.get(o.logo_path) ?? null : null,
+        services: of(services.data as { operator_id: string; service_type: string; status: string }[], o.id).map((sv) => ({ type: sv.service_type, status: sv.status })),
+        busesActive: v.filter((x) => x.status === "active").length,
+        routesLive: r.filter((x) => x.status === "active").length,
+        waiting:
+          v.filter((x) => x.status === "pending").length +
+          r.filter((x) => x.review_status === "submitted" || x.pending_fare !== null).length +
+          pendingDocs +
+          (o.logo_status === "pending" ? 1 : 0),
+      };
+    }),
+  });
 }
 
 // Admin adds an operator (bus company or individual) together with its owner
@@ -125,6 +161,7 @@ export async function PATCH(request: NextRequest) {
   // Travel With Hawkins' share of this partner's transfer / car-hire bookings.
   const commissionProvided = body.commissionPercent !== undefined;
   const commissionPercent = Number(body.commissionPercent);
+  const showOnHomepage = typeof body.showOnHomepage === "boolean" ? body.showOnHomepage : undefined;
 
   if (!operatorId) return jsonError("operatorId is required", 400);
   if (commissionProvided && (!Number.isFinite(commissionPercent) || commissionPercent < 0 || commissionPercent > 50)) {
@@ -136,8 +173,8 @@ export async function PATCH(request: NextRequest) {
   if (operatorStatus && !(OPERATOR_STATUSES as readonly string[]).includes(operatorStatus)) {
     return jsonError("Unsupported status", 400);
   }
-  if (!applicationStatus && !operatorStatus && !commissionProvided) {
-    return jsonError("Provide applicationStatus, status and/or commissionPercent", 400);
+  if (!applicationStatus && !operatorStatus && !commissionProvided && showOnHomepage === undefined) {
+    return jsonError("Provide applicationStatus, status, commissionPercent and/or showOnHomepage", 400);
   }
   if (operatorStatus === "suspended" && (!suspensionReason || suspensionReason.length < 5)) {
     return jsonError("A suspension reason of at least 5 characters is required", 400);
@@ -152,7 +189,20 @@ export async function PATCH(request: NextRequest) {
   if (lookupError) return jsonError("Unable to load operator", 500);
   if (!existing) return jsonError("Operator not found", 404);
 
+  // Only an active operator with an approved logo can be shown as a partner
+  // on the public home page.
+  if (showOnHomepage === true) {
+    if (!existing.logo_path) return jsonError("Approve this operator's logo first. The home page shows partners by their logo.", 409);
+    if ((operatorStatus ?? existing.status) !== "active") return jsonError("Only an active operator can be shown on the home page", 409);
+  }
+
   const updatePayload: Record<string, unknown> = {};
+  if (showOnHomepage !== undefined) {
+    updatePayload.show_on_homepage = showOnHomepage;
+    updatePayload.homepage_added_at = showOnHomepage ? existing.homepage_added_at ?? new Date().toISOString() : null;
+  }
+  // Pausing or suspending also takes them off the home page.
+  if (operatorStatus === "paused" || operatorStatus === "suspended" || operatorStatus === "closed") updatePayload.show_on_homepage = false;
   if (commissionProvided) updatePayload.commission_percent = Math.round(commissionPercent * 100) / 100;
   if (applicationStatus) {
     updatePayload.application_status = applicationStatus;
@@ -189,6 +239,7 @@ export async function PATCH(request: NextRequest) {
     actorRole: auth.role ?? "admin",
     action: applicationStatus === "approved" ? "approve_operator"
       : operatorStatus === "suspended" ? "suspend_operator"
+      : !applicationStatus && !operatorStatus && showOnHomepage !== undefined ? (showOnHomepage ? "show_operator_on_homepage" : "hide_operator_from_homepage")
       : !applicationStatus && !operatorStatus && commissionProvided ? "set_operator_commission"
       : "update_operator_status",
     operatorId,
@@ -200,6 +251,9 @@ export async function PATCH(request: NextRequest) {
     await notifyOperatorOfStatusChange(operatorId, operatorStatus, suspensionReason ?? null);
   } else if (operatorStatus === "active" && (existing.status === "paused" || existing.status === "suspended")) {
     await recordSystemMessage(operatorId, "Your operator account is active again. Your routes and trips can be booked.");
+  }
+  if (showOnHomepage === true && !existing.show_on_homepage) {
+    await recordSystemMessage(operatorId, "Your logo is now shown on the Travel with Hawkins home page, in the list of partner operators.");
   }
   if (applicationStatus === "approved" && existing.application_status !== "approved") {
     await recordSystemMessage(operatorId, "Your application is approved. Next: add your buses, then your routes with their boarding points.");

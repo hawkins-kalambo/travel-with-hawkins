@@ -24,16 +24,29 @@ async function signOut() {
  * The operator portal's navigation: a navy sidebar on a computer, and a
  * header with a row of tabs that scrolls sideways on a phone.
  */
-export default function PortalNav({ name, role, items, current, onGo }: { name: string; role: string; items: NavItem[]; current: PortalTab; onGo: (tab: PortalTab) => void }) {
+function Badge({ name, logoUrl, size }: { name: string; logoUrl?: string | null; size: "lg" | "sm" }) {
+  const box = size === "lg" ? "h-10 w-10 rounded-xl" : "h-9 w-9 rounded-lg";
+  if (logoUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link from storage
+      <img src={logoUrl} alt={`${name} logo`} className={`${box} shrink-0 bg-white object-contain p-0.5`} />
+    );
+  }
+  return (
+    <div className={`flex ${box} shrink-0 items-center justify-center text-sm font-bold ${size === "lg" ? "bg-orange text-navy" : "bg-navy text-xs text-white"}`} aria-hidden>
+      {initials(name) || "TW"}
+    </div>
+  );
+}
+
+export default function PortalNav({ name, role, items, current, onGo, logoUrl }: { name: string; role: string; items: NavItem[]; current: PortalTab; onGo: (tab: PortalTab) => void; logoUrl?: string | null }) {
   const roleLabel = role.replace(/_/g, " ");
   return (
     <>
       {/* Computer: sidebar */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-6 bg-navy px-3.5 py-5 text-white lg:flex">
         <div className="flex items-center gap-3 px-1.5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange text-sm font-bold text-navy" aria-hidden>
-            {initials(name) || "TW"}
-          </div>
+          <Badge name={name} logoUrl={logoUrl} size="lg" />
           <div className="min-w-0">
             <p className="truncate text-[15px] font-semibold">{name}</p>
             <p className="text-xs capitalize text-slate-300">Operator portal · {roleLabel}</p>
@@ -71,9 +84,7 @@ export default function PortalNav({ name, role, items, current, onGo }: { name: 
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white lg:hidden">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-navy text-xs font-bold text-white" aria-hidden>
-              {initials(name) || "TW"}
-            </div>
+            <Badge name={name} logoUrl={logoUrl} size="sm" />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-slate-900">{name}</p>
               <p className="text-[11px] capitalize text-slate-500">Operator portal · {roleLabel}</p>
