@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import VisitorOfferCard from "../components/services/VisitorOfferCard";
-import { HowItWorks, RequestCard, ServiceHero, ServiceSection } from "../components/services/ServicePage";
-import { IconCompass } from "../components/Icon";
+import { HowItWorks, ServiceHero, ServiceSection } from "../components/services/ServicePage";
+import ServiceRequestForm from "../components/services/ServiceRequestForm";
 import { isFeatureEnabled } from "@/lib/featureFlags";
 import { getUsdExchangeRate, listVisitorTransfers, type VisitorTransferOffer } from "@/lib/visitorTransfers";
 
@@ -51,13 +51,9 @@ export default async function ToursPage() {
             </div>
           </ServiceSection>
         ) : (
-          <RequestCard
-            icon={<IconCompass className="h-6 w-6" />}
-            title="Plan a trip with us"
-            text="Our partners are adding their trips. Tell us where you'd like to go, the dates and how many people, and we'll arrange a vehicle and driver."
-            message="Hello Travel With Hawkins, I would like to plan a trip to "
-            button="Plan a trip on WhatsApp"
-          />
+          <ServiceSection id="request" title="Plan a trip with us" intro="Tell us where you'd like to go, when and how many people. Our team calls you back with a vehicle, a driver and the price.">
+            <ServiceRequestForm services={["tour"]} />
+          </ServiceSection>
         )}
 
         <ServiceSection title="Popular places" intro="Ask us about any of these, or somewhere else you'd like to see.">
@@ -71,12 +67,9 @@ export default async function ToursPage() {
         </ServiceSection>
 
         {offers.length > 0 && (
-          <RequestCard
-            title="Somewhere else in mind?"
-            text="Tell us where, when and how many people. We'll find a partner who can take you."
-            message="Hello Travel With Hawkins, I would like to plan a trip to "
-            button="Plan a trip on WhatsApp"
-          />
+          <ServiceSection id="request" title="Somewhere else in mind?" intro="Tell us where, when and how many people. We'll find a partner who can take you.">
+            <ServiceRequestForm services={["tour"]} />
+          </ServiceSection>
         )}
 
         <HowItWorks

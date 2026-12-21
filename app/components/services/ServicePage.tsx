@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { buildWhatsAppLink } from "@/lib/whatsappLink";
-import { IconCheck, IconWhatsApp } from "../Icon";
+import { IconCheck } from "../Icon";
 
 // Shared layout pieces for the service pages (/car-hire, /airport-taxi, /tours).
 
@@ -31,26 +30,6 @@ export function ServiceSection({ id, title, intro, children }: { id?: string; ti
       {intro && <p className="mt-1 text-sm text-slate-text">{intro}</p>}
       <div className="mt-4">{children}</div>
     </section>
-  );
-}
-
-/** Shown when partners haven't listed anything yet: a request by WhatsApp. */
-export function RequestCard({ title, text, message, button, icon }: { title: string; text: string; message: string; button: string; icon?: ReactNode }) {
-  return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-      {icon && <span className="grid h-12 w-12 place-items-center rounded-xl bg-sky-50 text-navy">{icon}</span>}
-      <h3 className={`${icon ? "mt-4 " : ""}text-lg font-bold text-slate-900`}>{title}</h3>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-text">{text}</p>
-      <a
-        href={buildWhatsAppLink(message)}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="mt-5 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-orange px-5 text-sm font-bold text-navy transition hover:bg-orange-bright"
-      >
-        <IconWhatsApp className="h-4 w-4" />
-        {button}
-      </a>
-    </div>
   );
 }
 

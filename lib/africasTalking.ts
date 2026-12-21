@@ -463,3 +463,17 @@ export async function sendTicketSms({ bookingId, name, phone, link }: { bookingI
     logContext: { bookingId },
   });
 }
+
+/** A new taxi / airport / car hire / tour request, to the admin's phone straight away (lib/serviceRequestsServer.ts). */
+export async function sendAdminServiceRequestSms({ reference, message }: { reference: string; message: string }): Promise<SmsNotificationResult> {
+  const phone = resolveAdminPhone("Admin service request SMS");
+  if (!phone) return { attempted: false, success: false, outcome: "skipped", status: "not_configured" };
+  return deliverSms({ phone, message, logLabel: "Admin service request SMS", logContext: { reference } });
+}
+
+/** "We got your request" to the customer, Malawi numbers only. */
+export async function sendServiceRequestConfirmationSms({ reference, phone, message }: { reference: string; phone: string; message: string }): Promise<SmsNotificationResult> {
+  const normalized = normalizeMalawiPhone(phone);
+  if (!normalized) return { attempted: false, success: false, outcome: "skipped", status: "invalid_phone" };
+  return deliverSms({ phone: normalized, message, logLabel: "Service request confirmation SMS", logContext: { reference } });
+}

@@ -71,6 +71,13 @@ function baseConversation(overrides: Record<string, unknown> = {}) {
 mock.module("@/lib/logger", { exports: { logInfo() {}, logWarn() {}, logError() {} } });
 mock.module("@/lib/rateLimit", { exports: { isRateLimited: async () => false } });
 mock.module("@/lib/whatsapp/client", { exports: { markWhatsAppMessageRead: async () => {} } });
+const serviceRequests = { created: [] as Record<string, unknown>[], appended: [] as string[], humanOptions: [] as unknown[] };
+mock.module("@/lib/serviceRequestsServer", {
+  exports: {
+    createWhatsAppServiceRequest: async (args: Record<string, unknown>) => { serviceRequests.created.push(args); return { id: "sr-1", reference: "RQ-1234" }; },
+    appendRequestDetails: async (_id: string, message: string) => { serviceRequests.appended.push(message); },
+  },
+});
 let controllerImpl: (text: string, lang: string) => Promise<unknown>;
 let factsImpl: (controller: { intent: string }) => Promise<Record<string, unknown>>;
 let formatImpl: (controller: { intent: string }, pack: unknown) => unknown;
@@ -156,7 +163,7 @@ mock.module("@/lib/whatsapp/repository", {
     },
     setLanguage: async (conversation: Record<string, unknown>, language: string) => ({ ...conversation, language }),
     setOptOut: async () => {},
-    requestHuman: async (conversation: Record<string, unknown>) => ({ ...conversation, status: "waiting" }),
+    requestHuman: async (conversation: Record<string, unknown>, options?: unknown) => { serviceRequests.humanOptions.push(options); return { ...conversation, status: "waiting" }; },
     cancelHumanRequest: async (conversation: Record<string, unknown>) => ({ ...conversation, status: "bot_controlled" }),
   },
 });
@@ -179,6 +186,7 @@ beforeEach(() => {
   state.listCalls = 0; state.cancelCalls = 0; state.aiCalls = 0;
   state.popularRoutesCalls = 0; state.routeRequestCalls = 0;
   state.aiAuditRows = [];
+  serviceRequests.created = []; serviceRequests.appended = []; serviceRequests.humanOptions = [];
   aiFeedbackCalls = [];
   controllerImpl = async () => ({ intent: "unknown", language: "en", confidence: 0, entities: {}, missingFields: [], requestedTool: null, requiresConfirmation: false, requiresHuman: false, urgency: "normal", schemaVersion: 1 });
   factsImpl = async (c) => ({ intent: c.intent, facts: [], allowedTool: null, toolOutcome: "none", route: null, trip: null, popular: [], universities: [], bookings: [], booking: null, payment: null, deadline: null });
@@ -1588,4 +1596,29 @@ test("§10 after a held booking, My Bookings lists them", async () => {
   await processWhatsAppEvent("evt");
   assert.deepEqual(steps(), ["my_bookings"]);
   assert.equal(state.delivered.at(-1)?.type, "list");
+});
+
+// ---------------------------------------------------------------------------
+// Taxi / airport requests go to the team with an alert, not to the website
+// ---------------------------------------------------------------------------
+test("a taxi request on WhatsApp is logged for the team, and later details are added to it", async () => {
+  inbound("Hello I need a taxi from Area 47 to the airport tomorrow at 6");
+  await processWhatsAppEvent("evt");
+  assert.equal(serviceRequests.created.length, 1);
+  assert.equal(serviceRequests.created[0].service, "airport_dropoff");
+  assert.deepEqual(serviceRequests.humanOptions, [{ alert: false }], "into the inbox without a second, vaguer alert");
+  const reply = texts().join("\n");
+  assert.match(reply, /RQ-1234/);
+  assert.match(reply, /\/request\/airport-dropoff/);
+  const saved = state.transitions.at(-1)?.data as { serviceRequest?: { reference: string } };
+  assert.equal(saved.serviceRequest?.reference, "RQ-1234");
+
+  // Next message in the same chat: added to the request, no new request.
+  conversationRow = baseConversation({ status: "waiting", data: { serviceRequest: { id: "sr-1", reference: "RQ-1234", at: new Date().toISOString() } } });
+  state.delivered = [];
+  inbound("2 people, flight at 9am to Joburg");
+  await processWhatsAppEvent("evt");
+  assert.equal(serviceRequests.created.length, 1);
+  assert.deepEqual(serviceRequests.appended, ["2 people, flight at 9am to Joburg"]);
+  assert.match(texts().join("\n"), /added that to your request RQ-1234/);
 });

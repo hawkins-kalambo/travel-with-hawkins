@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import TaxiFaresClient from "./TaxiFaresClient";
 import VisitorOfferCard from "../components/services/VisitorOfferCard";
-import { HowItWorks, RequestCard, ServiceHero, ServiceSection } from "../components/services/ServicePage";
-import { IconCar, IconPlane } from "../components/Icon";
+import { HowItWorks, ServiceHero, ServiceSection } from "../components/services/ServicePage";
+import ServiceRequestForm from "../components/services/ServiceRequestForm";
 import { isFeatureEnabled } from "@/lib/featureFlags";
 import { isCityTaxi } from "@/lib/serviceKinds";
 import { listTaxiFares, type TaxiFareListing } from "@/lib/serviceListings";
@@ -74,28 +74,18 @@ export default async function AirportTaxiPage() {
           </ServiceSection>
         )}
 
-        {offers.length === 0 && (
-          <RequestCard
-            icon={<IconPlane className="h-6 w-6" />}
-            title="Need an airport pickup or drop-off?"
-            text="Our partners are adding their airport trips. Send your flight number, date and where you're going, and we'll arrange a trusted driver."
-            message="Hello Travel With Hawkins, I need an airport pickup. My flight number is "
-            button="Request an airport ride"
-          />
+        {taxis.length > 0 && (
+          <ServiceSection id="taxi" title="Taxi trips" intro="Fixed fares, agreed before you ride.">
+            <TaxiFaresClient fares={taxis} />
+          </ServiceSection>
         )}
 
-        <ServiceSection id="taxi" title="Taxi trips" intro="Fixed fares, agreed before you ride.">
-          {taxis.length > 0 ? (
-            <TaxiFaresClient fares={taxis} />
-          ) : (
-            <RequestCard
-              icon={<IconCar className="h-6 w-6" />}
-              title="Need a taxi?"
-              text="Tell us where you are, where you're going and when. We'll send a driver from one of our partners."
-              message="Hello Travel With Hawkins, I need a taxi from "
-              button="Request a taxi"
-            />
-          )}
+        <ServiceSection
+          id="request"
+          title={offers.length || taxis.length ? "Don't see your trip? Request a ride" : "Request an airport ride or a taxi"}
+          intro="Tell us where and when. Our team gets your request straight away and calls you back with a driver and the price."
+        >
+          <ServiceRequestForm services={["airport_pickup", "airport_dropoff", "taxi"]} />
         </ServiceSection>
 
         <HowItWorks

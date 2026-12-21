@@ -163,6 +163,9 @@ export type WhatsAppStateData = {
   // The last AI-answer audit row, so a Helpful / Still-need-help tap can be
   // attributed to it.
   lastAiInteractionId?: string;
+  // An open taxi / airport / car hire / tour request from this chat: more
+  // details sent within 2 hours are added to it (lib/serviceRequests.ts).
+  serviceRequest?: { id: string; reference: string; at: string };
 };
 
 export type WhatsAppConversationState = {

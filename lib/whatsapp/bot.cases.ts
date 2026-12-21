@@ -15,7 +15,7 @@
 
 export type BotCase = {
   q: string;
-  expect: "answer" | "booking" | "bookingId" | "list" | "handoff" | "menu" | "offerAgent" | "refuse";
+  expect: "answer" | "booking" | "bookingId" | "list" | "handoff" | "menu" | "offerAgent" | "refuse" | "request";
   has?: string[];
   not?: string[];
   language?: "en" | "ny";
@@ -64,13 +64,16 @@ export const BOT_CASES: BotCase[] = [
   // People
   { q: "agent", expect: "handoff" },
   { q: "I want to talk to a person", expect: "handoff" },
-  { q: "can someone pick me up from the airport", expect: "answer", has: ["travelwithhawkins.com/airport-taxi"] },
+  { q: "can someone pick me up from the airport", expect: "request", has: ["/request/airport-pickup"] },
   { q: "the bus left me behind and I'm stranded", expect: "handoff" },
 
-  // Other services (booked on the website)
-  { q: "do you have car hire", expect: "answer", has: ["travelwithhawkins.com/car-hire"] },
-  { q: "I need an airport pickup", expect: "answer", has: ["travelwithhawkins.com/airport-taxi"] },
-  { q: "do you have taxis", expect: "answer", has: ["travelwithhawkins.com/airport-taxi"] },
+  // Other services: logged for the team, who call back (22 Dec 2026)
+  { q: "do you have car hire", expect: "request", has: ["/request/car-hire"] },
+  { q: "I need an airport pickup", expect: "request", has: ["/request/airport-pickup", "flight number"] },
+  { q: "do you have taxis", expect: "request", has: ["/request/taxi"] },
+  { q: "I need a taxi from Area 47 to Old Town now", expect: "request", has: ["/request/taxi", "pickup place"] },
+  { q: "drop me at the airport tomorrow, my flight is at 10", expect: "request", has: ["/request/airport-dropoff"] },
+  { q: "we want a safari tour in Liwonde", expect: "request", has: ["/request/tour"] },
   { q: "can you take us to lake malawi", expect: "answer", has: ["travelwithhawkins.com/tours"] },
   { q: "do you have a website", expect: "answer", has: ["travelwithhawkins.com"] },
 
@@ -96,8 +99,8 @@ export const BOT_CASES: BotCase[] = [
   { q: "do you take mpamba?", expect: "answer", has: ["mpamba"] },
   { q: "pay at the bus station?", expect: "answer", has: ["cash"] },
   { q: "what happens if I don't pay", expect: "answer", has: ["released"] },
-  { q: "need a car for the weekend", expect: "answer", has: ["travelwithhawkins.com/car-hire"] },
-  { q: "pick me up at chileka airport", expect: "answer", has: ["travelwithhawkins.com/airport-taxi"] },
+  { q: "need a car for the weekend", expect: "request", has: ["/request/car-hire"] },
+  { q: "pick me up at chileka airport", expect: "request", has: ["/request/airport-pickup"] },
   { q: "can I get a refund", expect: "answer", has: ["case by case"] },
   { q: "please let me speak to customer care", expect: "handoff" },
   { q: "the driver is drunk", expect: "handoff" },

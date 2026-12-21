@@ -92,6 +92,7 @@ export async function buildWorkQueue(now = new Date()): Promise<WorkQueue> {
     incidents,
     ambassadors,
     routeRequests,
+    customerRequests,
   ] = await Promise.all([
     rows("website chat", supabaseAdmin.from("website_chat_conversations").select("conversation_id, updated_at, last_message_at").eq("status", "waiting").order("updated_at", { ascending: true }).limit(50)),
     rows("whatsapp", supabaseAdmin.from("whatsapp_conversations").select("conversation_id, last_message_preview, updated_at").eq("status", "waiting").order("updated_at", { ascending: true }).limit(50)),
@@ -108,7 +109,15 @@ export async function buildWorkQueue(now = new Date()): Promise<WorkQueue> {
     rows("incidents", supabaseAdmin.from("incidents").select("id, case_number, title, severity, status").in("status", ["open", "acknowledged", "investigating"]).order("created_at", { ascending: true }).limit(50)),
     rows("ambassador applications", supabaseAdmin.from("ambassador_applications").select("id, full_name, university, created_at").eq("status", "pending").order("created_at", { ascending: true }).limit(50)),
     rows("route requests", supabaseAdmin.from("route_requests").select("id, origin, destination, travel_date, created_at").eq("status", "new").order("created_at", { ascending: true }).limit(50)),
+    rows("customer requests", supabaseAdmin.from("service_requests").select("id, reference, service, name, pickup, destination, created_at").eq("status", "new").order("created_at", { ascending: true }).limit(50)),
   ]);
+
+  // Taxi, airport, car hire and tour requests: someone is waiting for a call.
+  add({ key: "customer-requests", title: "", tone: "urgent", href: "/admin/requests", action: "Call them back" }, customerRequests, (r) => ({
+    label: `${r.name ?? "Customer"} · ${String(r.service ?? "").replace("_", " ")}`,
+    detail: [r.reference, r.pickup && r.destination ? `${r.pickup} → ${r.destination}` : r.destination ?? r.pickup].filter(Boolean).join(" · ") || undefined,
+    href: `/admin/requests?id=${r.id}`,
+  }));
 
   // People waiting first.
   add({ key: "website-chat", title: "", tone: "urgent", href: "/admin/communication?tab=website", action: "Open live chat" }, chatsWaiting, (r) => ({
@@ -211,6 +220,7 @@ export async function buildWorkQueue(now = new Date()): Promise<WorkQueue> {
   }));
 
   const titles: Record<string, (n: number) => string> = {
+    "customer-requests": (n) => `${plural(n, "customer request")} waiting for a call back`,
     "website-chat": (n) => `${plural(n, "customer")} waiting on live chat`,
     whatsapp: (n) => `${plural(n, "customer")} waiting on WhatsApp`,
     "operator-messages": (n) => `${plural(n, "operator")} waiting for a reply`,
@@ -229,7 +239,7 @@ export async function buildWorkQueue(now = new Date()): Promise<WorkQueue> {
     "route-requests": (n) => `${plural(n, "route request")} from customers`,
   };
   const things: Record<string, string> = {
-    "website-chat": "live chat", whatsapp: "WhatsApp", "operator-messages": "operator messages", "unpaid-soon": "unpaid bookings",
+    "customer-requests": "customer requests", "website-chat": "live chat", whatsapp: "WhatsApp", "operator-messages": "operator messages", "unpaid-soon": "unpaid bookings",
     incidents: "incidents", "route-reviews": "route reviews", applications: "operator applications", services: "service requests",
     vehicles: "buses", media: "photos and logos", drivers: "drivers", documents: "documents",
     "ambassador-applications": "ambassador applications", payouts: "payouts", "expiring-documents": "expiring documents", "route-requests": "route requests",

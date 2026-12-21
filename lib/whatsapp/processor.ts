@@ -19,7 +19,9 @@ import { recordAiInteraction, setInteractionFeedback } from "@/lib/whatsapp/ai/a
 import { prepareBookingDraft } from "@/lib/whatsapp/ai/bookingBridge";
 import { classifyUrgency } from "@/lib/whatsapp/ai/urgency";
 import { detectIntent, languageFromInput } from "@/lib/whatsapp/intent";
-import { t } from "@/lib/whatsapp/i18n";
+import { t, type TranslationKey } from "@/lib/whatsapp/i18n";
+import { detectServiceRequest, isBusQuestion, SERVICE_LABEL, SERVICE_SLUG, WHATSAPP_REQUEST_WINDOW_MS, type ServiceKind } from "@/lib/serviceRequests";
+import { appendRequestDetails, createWhatsAppServiceRequest } from "@/lib/serviceRequestsServer";
 import { POPULAR_PAGE_SIZE, agentWaitingMessage, bookingActionMessage, bookingDoneMessage, bookingsListMessage, confirmPromptMessage, discardConfirmMessage, feedbackPromptMessage, languageMessage, mainMenuMessage, passengerForMessage, popularRoutesMessage, reviewActionsMessage, routeClarifyMessage, routeEntryMessage, routeRequestMessage, routeSelectedMessage, routesListMessage, studentDirectionMessage, universityListMessage } from "@/lib/whatsapp/messages";
 import { matchDistrict, parseTypedRoute } from "@/lib/routeParsing";
 import { cancelHumanRequest, claimWebhookEvent, deliverAndRecord, ensureConversation, failWebhookEvent, finishWebhookEvent, recordInbound, requestHuman, setLanguage, setOptOut, transitionState, updateDeliveryStatus } from "@/lib/whatsapp/repository";
@@ -370,6 +372,53 @@ async function resolveCorridor(
 // conversations returned earlier (mode === "human") — the AI never sees those.
 // AI output only picks which existing prompt to show; it never books, pays,
 // or changes state. Any failure falls back to a prompt, never silence.
+const SERVICE_FIELDS: Record<ServiceKind, TranslationKey> = {
+  taxi: "serviceFieldsTaxi",
+  airport_pickup: "serviceFieldsAirportPickup",
+  airport_dropoff: "serviceFieldsAirportDropoff",
+  car_hire: "serviceFieldsCarHire",
+  tour: "serviceFieldsTour",
+};
+
+async function handleServiceRequest(conversation: WhatsAppConversationState, message: string): Promise<boolean> {
+  const open = conversation.data.serviceRequest;
+  const openFresh = Boolean(open && Date.now() - Date.parse(open.at) < WHATSAPP_REQUEST_WINDOW_MS);
+  const kind = detectServiceRequest(message);
+
+  // More details for the request already made in this chat.
+  if (open && openFresh && !isBusQuestion(message)) {
+    try {
+      await appendRequestDetails(open.id, message);
+    } catch (error) {
+      logError("Couldn't add WhatsApp details to a service request", { error: error instanceof Error ? error.message : String(error) });
+    }
+    const next = await transitionState(conversation, conversation.step, { ...conversation.data, serviceRequest: { ...open, at: new Date().toISOString() } });
+    await send(next, textMessage(t(next.language, "serviceRequestAdded", { reference: open.reference })));
+    return true;
+  }
+  if (!kind) return false;
+
+  const saved = await createWhatsAppServiceRequest({
+    service: kind,
+    message,
+    waId: conversation.waId,
+    contactId: conversation.contactId,
+    conversationId: conversation.conversationId,
+  });
+  if (!saved) return false;
+  // Into the admin's WhatsApp inbox; the request already sent its own alert.
+  let next = await requestHuman(conversation, { alert: false });
+  next = await transitionState(next, next.step, { ...next.data, serviceRequest: { id: saved.id, reference: saved.reference, at: new Date().toISOString() } });
+  const site = (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://www.travelwithhawkins.com").replace(/\/+$/, "");
+  await send(next, textMessage(t(next.language, "serviceRequestLogged", {
+    service: SERVICE_LABEL[kind].toLowerCase(),
+    reference: saved.reference,
+    fields: t(next.language, SERVICE_FIELDS[kind]),
+    link: `${site}/request/${SERVICE_SLUG[kind]}`,
+  })));
+  return true;
+}
+
 async function answerQuestion(conversation: WhatsAppConversationState, question: string): Promise<void> {
   // Stage 5 (§19): an urgent message goes straight to a person — no AI advice,
   // works even with AI disabled. The bot keeps serving while they wait (§14).
@@ -386,6 +435,10 @@ async function answerQuestion(conversation: WhatsAppConversationState, question:
     });
     return;
   }
+
+  // Taxi, airport, car hire and tour requests go straight to the team, with
+  // an SMS and email alert, instead of a link to the website.
+  if (await handleServiceRequest(conversation, question)) return;
 
   // A bare pleasantry (thanks / hello / goodbye) with no real question in it:
   // answer warmly and stop. Neither the knowledge base nor the model handles

@@ -17,6 +17,7 @@ const NAV_GROUPS: NavGroup[] = [
     title: "Bookings",
     links: [
       { href: "/admin/bookings", label: "Bookings" },
+      { href: "/admin/requests", label: "Customer requests" },
       { href: "/admin/trips", label: "Trips" },
       { href: "/admin/students", label: "Students" },
     ],

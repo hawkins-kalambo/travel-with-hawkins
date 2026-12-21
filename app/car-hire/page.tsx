@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import CarHireClient from "./CarHireClient";
-import CarRequestForm from "../components/services/CarRequestForm";
+import ServiceRequestForm from "../components/services/ServiceRequestForm";
 import { HowItWorks, ServiceHero, ServiceSection } from "../components/services/ServicePage";
 import { listCarHireListings, type CarHireListing } from "@/lib/serviceListings";
 
@@ -43,17 +43,13 @@ export default async function CarHirePage() {
           </ServiceSection>
         ) : (
           <ServiceSection title="Request a car" intro="Our partners are adding their cars. Tell us what you need and we'll find one for you.">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <CarRequestForm />
-            </div>
+            <ServiceRequestForm services={["car_hire"]} />
           </ServiceSection>
         )}
 
         {listings.length > 0 && (
           <ServiceSection title="Can't find the right car?" intro="Tell us the town, how many days and whether you need a driver.">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <CarRequestForm />
-            </div>
+            <ServiceRequestForm services={["car_hire"]} />
           </ServiceSection>
         )}
 

@@ -18,6 +18,7 @@ export async function setupBotHarness() {
   mock.module("@/lib/rateLimit", { exports: { isRateLimited: async () => false } });
   mock.module("@/lib/whatsapp/client", { exports: { markWhatsAppMessageRead: async () => {} } });
   mock.module("@/lib/whatsapp/ai-provider", { exports: { getWhatsAppAiProvider: () => null } });
+  mock.module("@/lib/serviceRequestsServer", { exports: { createWhatsAppServiceRequest: async () => ({ id: "sr-1", reference: "RQ-1234" }), appendRequestDetails: async () => {} } });
   mock.module("@/lib/whatsapp/ai/audit", { exports: { recordAiInteraction: async () => null, setInteractionFeedback: async () => {} } });
   // No admin-managed answers in this test: the bot's own approved answers are what's measured.
   const empty = { select: () => empty, eq: () => empty, order: () => empty, limit: async () => ({ data: [], error: null }) };

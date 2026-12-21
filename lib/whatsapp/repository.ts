@@ -220,7 +220,7 @@ export async function setOptOut(conversation: WhatsAppConversationState, optedOu
 // admin is alerted, but the bot KEEPS control (mode stays "bot") and the
 // customer's step + draft are untouched — self-service stays available while
 // they wait (§14). Only an explicit admin "Take Over" sets mode = "human".
-export async function requestHuman(conversation: WhatsAppConversationState): Promise<WhatsAppConversationState> {
+export async function requestHuman(conversation: WhatsAppConversationState, options: { alert?: boolean } = {}): Promise<WhatsAppConversationState> {
   // Alert the on-call admin only on a genuine new request for a human — not
   // when the conversation is already waiting, or an agent already holds it.
   const isNewRequest = conversation.status === "bot_controlled" || conversation.status === "resolved";
@@ -230,7 +230,10 @@ export async function requestHuman(conversation: WhatsAppConversationState): Pro
     }).eq("conversation_id", conversation.conversationId);
     if (result.error) throw result.error;
     // Fail-soft: an SMS/email problem must never break the handoff itself.
-    try { await notifyAdminOfWhatsAppHandoff(conversation); } catch { /* logged inside */ }
+    // A service request sends its own, more detailed alert.
+    if (options.alert !== false) {
+      try { await notifyAdminOfWhatsAppHandoff(conversation); } catch { /* logged inside */ }
+    }
   }
   return { ...conversation, status: "waiting" };
 }
