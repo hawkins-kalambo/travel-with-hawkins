@@ -4,6 +4,7 @@ import { jsonError } from "@/lib/apiResponse";
 import { requireAdminUser } from "@/lib/supabaseServer";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { notifyOperatorOfStatusChange } from "@/lib/operatorNotifications";
+import { recordSystemMessage } from "@/lib/operatorMessages";
 import { generateTemporaryPassword, registerOperator } from "@/lib/operatorRegistration";
 
 const APPLICATION_STATUSES = ["draft", "submitted", "under_review", "changes_required", "approved", "rejected"] as const;
@@ -197,6 +198,13 @@ export async function PATCH(request: NextRequest) {
 
   if (operatorStatus === "paused" || operatorStatus === "suspended") {
     await notifyOperatorOfStatusChange(operatorId, operatorStatus, suspensionReason ?? null);
+  } else if (operatorStatus === "active" && (existing.status === "paused" || existing.status === "suspended")) {
+    await recordSystemMessage(operatorId, "Your operator account is active again. Your routes and trips can be booked.");
+  }
+  if (applicationStatus === "approved" && existing.application_status !== "approved") {
+    await recordSystemMessage(operatorId, "Your application is approved. Next: add your buses, then your routes with their boarding points.");
+  } else if (applicationStatus === "changes_required") {
+    await recordSystemMessage(operatorId, "Your application needs a change before it can be approved. We'll explain here.");
   }
 
   return NextResponse.json({ success: true, operator: updated });

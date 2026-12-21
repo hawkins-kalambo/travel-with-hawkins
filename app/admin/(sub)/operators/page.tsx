@@ -3,6 +3,7 @@
 import OperatorMediaReview from "./OperatorMediaReview";
 import AddOperatorForm from "./AddOperatorForm";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { authFetch } from "@/lib/auth";
 import { daysUntilExpiry } from "@/lib/documentExpiry";
 import Badge from "@/app/components/ui/Badge";
@@ -378,6 +379,9 @@ export default function AdminOperatorsPage() {
             </div>
 
             <div className="mt-4 flex flex-wrap gap-2">
+              <Link href={`/admin/operators/${operator.id}`} className="btn-primary">
+                Open operator page
+              </Link>
               <button onClick={() => toggleExpand(operator.id)} className="btn-secondary">
                 {expandedId === operator.id ? "Hide details" : "Review fleet & documents"}
               </button>
