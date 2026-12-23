@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { requireAuthenticatedUser } from "@/lib/supabaseServer";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { emailIsProven, provenPhones } from "@/lib/emailOwnership";
 import { normalizeBookingRecord } from "@/lib/bookingUtils";
 
 export async function GET(req: NextRequest) {
@@ -29,10 +30,16 @@ export async function GET(req: NextRequest) {
     // PostgREST's or= syntax still treats commas/dots/parens in a value as
     // grammar — wrapping it in double quotes (PostgREST's own escape
     // syntax for filter values) keeps it literal regardless.
-    const quotedEmail = authResult.user.email ? `"${authResult.user.email.replace(/["\\]/g, "\\$&")}"` : null;
-    const ownerClause = quotedEmail
-      ? `customer_id.eq.${authResult.user.id},email.eq.${quotedEmail}`
-      : `customer_id.eq.${authResult.user.id}`;
+    //
+    // The email only counts once the person has proven it's theirs; a phone
+    // counts once they've entered a code sent to it (lib/emailOwnership.ts).
+    const [emailProven, phones] = await Promise.all([emailIsProven(authResult.user), provenPhones(authResult.user.id)]);
+    const quotedEmail = emailProven && authResult.user.email ? `"${authResult.user.email.replace(/["\\]/g, "\\$&")}"` : null;
+    const ownerClause = [
+      `customer_id.eq.${authResult.user.id}`,
+      ...(quotedEmail ? [`email.eq.${quotedEmail}`] : []),
+      ...phones.map((phone) => `phone.eq."${phone}"`),
+    ].join(",");
 
     let query = supabaseAdmin.from("bookings").select("*").or(ownerClause);
 

@@ -152,7 +152,12 @@ export async function proxy(request: NextRequest) {
   // pathname.startsWith("/api/admin/"), same as every other admin sub-route.
   const isOperatorApiRoute = pathname.startsWith("/api/operators");
   const isPublicOperatorRoute =
-    isOperatorApiRoute && (pathname === "/api/operators/register" || pathname === "/api/operators/login");
+    isOperatorApiRoute &&
+    (pathname === "/api/operators/register" ||
+      pathname === "/api/operators/login" ||
+      // No session exists until the emailed code is entered; both limit attempts.
+      pathname === "/api/operators/verify-email" ||
+      pathname === "/api/operators/resend-code");
   const isAdminBookingRoute = isBookingsRoute && !isPublicBookingCreate && !isPublicUrgencySignal;
 
   const isProtectedApiRoute =

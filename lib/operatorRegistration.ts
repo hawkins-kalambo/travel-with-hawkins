@@ -1,6 +1,7 @@
 import "server-only";
 
 import { randomInt } from "node:crypto";
+import { sendOperatorEmailCode } from "@/lib/operatorEmailCode";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 export type OperatorRegistrationData = {
@@ -37,17 +38,12 @@ export function generateTemporaryPassword(length = 12): string {
 }
 
 // Registers a new operator organization and its owner account together.
-// Unlike customer registration, there is no OTP or email-confirmation step
-// gating login — email_confirm is set true immediately. Operators go
-// through a substantive admin review of documents before their service
-// ever goes live (Master Plan §4.2), so proving inbox ownership up front
-// buys nothing extra and only adds a failure point: Supabase's own
-// confirmation email depends on the project's default mail sender, which
-// is unreliable (rate-limited, easily lands in spam, often silently never
-// arrives) until a custom SMTP provider is configured. Blocking login on
-// an email that may never arrive was a real bug here in practice, not a
-// theoretical risk — do not reintroduce email_confirm: false without also
-// wiring up a verified outbound mail provider.
+//
+// An operator who applies themselves must enter a code sent to their email
+// before the account can sign in (lib/operatorEmailCode.ts, sent through
+// Resend, not Supabase's own mailer). Without it, anyone could register with
+// someone else's address. An operator added by an admin skips the code: the
+// admin already knows who they are and passes the password on.
 export async function registerOperator(
   data: OperatorRegistrationData,
   options: OperatorRegistrationOptions = {},
@@ -75,7 +71,7 @@ export async function registerOperator(
   const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
     email: ownerEmail,
     password: data.ownerPassword,
-    email_confirm: true,
+    email_confirm: Boolean(admin),
     user_metadata: {
       full_name: ownerFullName,
       phone: ownerPhone,
@@ -175,6 +171,9 @@ export async function registerOperator(
     },
     operator_id: operatorId,
   });
+
+  // If the email doesn't go out, the person can ask for a new code.
+  if (!admin) await sendOperatorEmailCode({ userId, email: ownerEmail, fullName: ownerFullName });
 
   return { success: true, userId, operatorId };
 }

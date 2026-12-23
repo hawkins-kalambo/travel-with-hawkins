@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { emailIsProven } from "@/lib/emailOwnership";
 import { isSuperAdminRole, isViewerRole, normalizeAdminRole } from "@/lib/adminAuth";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -94,7 +95,7 @@ export async function getAdminRoleFromDatabase(userId: string, email?: string | 
   return null;
 }
 
-async function getAmbassadorRoleFromDatabase(user: { id: string; email?: string | null } | null | undefined): Promise<string | null> {
+async function getAmbassadorRoleFromDatabase(user: { id: string; email?: string | null; app_metadata?: Record<string, unknown> | null } | null | undefined): Promise<string | null> {
   if (!user?.id) {
     return null;
   }
@@ -129,7 +130,8 @@ async function getAmbassadorRoleFromDatabase(user: { id: string; email?: string 
       .limit(1)
       .maybeSingle();
 
-    if (!emailError && emailRow?.id) {
+    // An address the person hasn't proven must not make them an ambassador.
+    if (!emailError && emailRow?.id && (await emailIsProven(user))) {
       return "ambassador";
     }
   } catch (error) {
@@ -139,7 +141,7 @@ async function getAmbassadorRoleFromDatabase(user: { id: string; email?: string 
   return null;
 }
 
-export async function resolveAdminRole(user: { id: string; email?: string | null; user_metadata?: Record<string, unknown> | null } | null | undefined): Promise<string> {
+export async function resolveAdminRole(user: { id: string; email?: string | null; app_metadata?: Record<string, unknown> | null; user_metadata?: Record<string, unknown> | null } | null | undefined): Promise<string> {
   if (!user?.id) {
     return "unknown";
   }

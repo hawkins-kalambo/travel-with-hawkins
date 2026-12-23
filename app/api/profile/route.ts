@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { escapeLikePattern, requireAuthenticatedUser, resolveAdminRole } from "@/lib/supabaseServer";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { emailIsProven } from "@/lib/emailOwnership";
 import { normalizeAdminRole } from "@/lib/adminAuth";
 import { jsonError } from "@/lib/apiResponse";
 
@@ -117,7 +118,9 @@ export async function GET(req: NextRequest) {
         .limit(1)
         .maybeSingle();
 
-      if (!emailAmbassadorError && emailAmbassador) {
+      if (!emailAmbassadorError && emailAmbassador && !(await emailIsProven(user))) {
+        console.warn("/api/profile: ambassador email match ignored, address not proven", { userId: user.id });
+      } else if (!emailAmbassadorError && emailAmbassador) {
         console.warn("/api/profile: ambassador fallback email lookup succeeded", { userId: user.id, email: normalizedEmail, ambassadorId: emailAmbassador.id });
         ambassadorData = emailAmbassador as Record<string, unknown>;
 

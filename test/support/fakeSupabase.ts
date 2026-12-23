@@ -44,6 +44,14 @@ class Query {
     return this;
   }
   insert(rows: Row | Row[]) { this.mode = "insert"; this.payload = Array.isArray(rows) ? rows : [rows]; return this; }
+  upsert(row: Row, opts: { onConflict: string }) {
+    const cols = opts.onConflict.split(",");
+    const rows = this.rows();
+    const existing = rows.find((r) => cols.every((c) => r[c] === row[c]));
+    if (existing) Object.assign(existing, row);
+    else rows.push({ id: newId(), created_at: new Date().toISOString(), ...row });
+    return Promise.resolve({ data: null, error: null });
+  }
   update(patch: Row) { this.mode = "update"; this.patch = patch; return this; }
   delete() { this.mode = "delete"; return this; }
   eq(col: string, value: unknown) { this.filters.push((r) => r[col] === value); return this; }
@@ -66,7 +74,7 @@ class Query {
     const parts = expr.split(",").map((p) => p.split("."));
     this.filters.push((r) =>
       parts.some(([col, op, ...rest]) => {
-        const v = rest.join(".");
+        const v = rest.join(".").replace(/^"(.*)"$/, "$1");
         if (op === "eq") return String(r[col]) === v;
         if (op === "not" && v === "is.null") return r[col] !== null && r[col] !== undefined;
         return false;

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { requireAuthenticatedUser } from "@/lib/supabaseServer";
+import { emailIsProven } from "@/lib/emailOwnership";
 import { linkGuestBookings } from "@/lib/customerAuthAdmin";
 
 export async function POST(req: NextRequest) {
@@ -13,6 +14,10 @@ export async function POST(req: NextRequest) {
         { success: false, error: "Unauthorized" },
         { status: 401 }
       );
+    }
+
+    if (!authResult.user.email || !(await emailIsProven(authResult.user))) {
+      return NextResponse.json({ success: true, linkedCount: 0, message: "No previous guest bookings found" });
     }
 
     const result = await linkGuestBookings(authResult.user.id, authResult.user.email || "");

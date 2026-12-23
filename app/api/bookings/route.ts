@@ -1,3 +1,4 @@
+import { escapeHtml } from "@/lib/escapeHtml";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
@@ -115,10 +116,10 @@ async function sendAdminNotification(
         <h2>New Booking Received</h2>
         <p><b>Booking ID:</b> ${bookingId}</p>
         <p><b>Trip ID:</b> ${tripId}</p>
-        <p><b>Name:</b> ${payload.name || "N/A"}</p>
-        <p><b>Phone:</b> ${payload.phone || "N/A"}</p>
-        <p><b>Destination:</b> ${payload.destination || "N/A"}</p>
-        <p><b>Date:</b> ${payload.travelDate || "N/A"}</p>
+        <p><b>Name:</b> ${escapeHtml(payload.name || "N/A")}</p>
+        <p><b>Phone:</b> ${escapeHtml(payload.phone || "N/A")}</p>
+        <p><b>Destination:</b> ${escapeHtml(payload.destination || "N/A")}</p>
+        <p><b>Date:</b> ${escapeHtml(payload.travelDate || "N/A")}</p>
         <p><b>Seats:</b> ${payload.seats || 1}</p>
         <p><b>Fare:</b> ${fare != null ? `MWK ${fare.toLocaleString("en-MW")}` : "Pending"}</p>
       </div>
