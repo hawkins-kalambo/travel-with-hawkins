@@ -6,7 +6,7 @@ import { normalizeMalawiPhone } from "@/lib/phoneNumbers";
 import { normalizeBookingRecord } from "@/lib/bookingClientUtils";
 import { formatMwk } from "@/lib/currency";
 import type { BookingSuccessData } from "./BookingSuccessModal";
-import type { CarHireListing } from "./CarHireSection";
+import type { CarHireListing } from "@/lib/serviceListings";
 
 type CarHireBookingModalProps = {
   listing: CarHireListing;

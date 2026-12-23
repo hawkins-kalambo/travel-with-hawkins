@@ -1,0 +1,140 @@
+/* The homepage's drawn world: the coach on the road, the map, the tickets and
+   the booking demo. Layout uses Tailwind; this file holds colours per time of
+   day and the movement. Everything stops for people who ask for less motion,
+   and each scene is paused while it is off screen. */
+
+/* --- The road at the top --- */
+.hero {
+  position: relative;
+  height: 436px;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(180deg, var(--s0) 0%, var(--s1) 46%, var(--s2) 80%);
+  --s0: #0b1931; --s1: #5a2f5e; --s2: #ff8a3d;
+  --far: #6b3a5c; --back: #4b2b50; --mid: #2c1f42; --near: #120f28;
+  --road: #1d1b30; --edge: #4c3a55;
+  --sun: #ffd27a; --glow: rgba(255, 160, 70, 0.75); --sun-top: 194px; --sun-top-lg: 292px;
+  --lake: #d9713f; --stars: 0.25; --glass: #2d2747; --people: #0b0b1c; --lit: #ffc765; --beam: 0.55; --accent: #ff8a33;
+}
+.hero[data-sky="morning"] {
+  --s0: #1b3a6b; --s1: #6b5f8c; --s2: #ffc79a;
+  --far: #7e86ae; --back: #5f6b98; --mid: #34466f; --near: #16264a;
+  --road: #2a3350; --edge: #4a5678;
+  --sun: #ffe3b0; --glow: rgba(255, 214, 160, 0.65); --sun-top: 186px; --sun-top-lg: 170px;
+  --lake: #b8a9c6; --stars: 0; --glass: #263b63; --people: #0b1931; --lit: #ffd98a; --beam: 0.15; --accent: #ffb37a;
+}
+.hero[data-sky="day"] {
+  --s0: #0f4c8f; --s1: #2f78b8; --s2: #d4ecf7;
+  --far: #8db4cc; --back: #5e93a6; --mid: #3b7a6a; --near: #1f5644;
+  --road: #3b4456; --edge: #7a8597;
+  --sun: #fff0b8; --glow: rgba(255, 244, 200, 0.75); --sun-top: 178px; --sun-top-lg: 96px;
+  --lake: #4fb2dc; --stars: 0; --glass: #23436e; --people: #0b1931; --lit: #23436e; --beam: 0; --accent: #ffc27a;
+}
+.hero[data-sky="night"] {
+  --s0: #050b1a; --s1: #0e2347; --s2: #2a4f86;
+  --far: #1d3963; --back: #152c52; --mid: #0e1f3e; --near: #071226;
+  --road: #101a30; --edge: #33476e;
+  --sun: #f4f1de; --glow: rgba(200, 220, 255, 0.35); --sun-top: 180px; --sun-top-lg: 112px;
+  --lake: #2c5c97; --stars: 0.95; --glass: #1b3157; --people: #050b1a; --lit: #ffcb6b; --beam: 1; --accent: #ff8a33;
+}
+.accent { color: var(--accent); }
+.stars { position: absolute; left: 0; top: 0; fill: #fff; opacity: var(--stars); transition: opacity 1s; }
+.sun {
+  position: absolute; z-index: 2; right: 34px; top: var(--sun-top); width: 58px; height: 58px;
+  border: 0; border-radius: 999px; background: var(--sun); box-shadow: 0 0 50px 14px var(--glow); cursor: pointer;
+  transition: top 1.2s cubic-bezier(0.3, 0.8, 0.3, 1), background 1s;
+}
+.world { position: absolute; left: 0; bottom: 0; width: 166.67%; height: 360px; transform: scale(0.6); transform-origin: 0 100%; }
+.layer { position: absolute; left: 0; bottom: 0; display: flex; width: 3200px; animation: drift linear infinite; will-change: transform; }
+.layer svg { display: block; flex: none; width: 1600px; height: 360px; transition: fill 1s; }
+.backdrop { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s ease; }
+.shown { opacity: 1; }
+.glint { position: absolute; height: 2px; border-radius: 1px; background: #fff; opacity: 0.5; animation: glint 3s ease-in-out infinite; }
+.sign {
+  position: absolute; bottom: 194px; left: 1143px; width: 184px; height: 58px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 12px;
+  border: 4px solid #fff; border-radius: 7px; background: #0d5a36; color: #fff; font-size: 23px; font-weight: 800; line-height: 1; white-space: nowrap;
+}
+.sign::before, .sign::after { content: ""; position: absolute; top: 100%; margin-top: 4px; width: 6px; height: 58px; background: #8fa0b8; }
+.sign::before { left: 34px; }
+.sign::after { right: 34px; }
+.long { font-size: 17px; gap: 8px; }
+.tarmac { position: absolute; inset-inline: 0; bottom: 0; height: 142px; border-top: 4px solid var(--edge); background: var(--road); overflow: hidden; }
+.tarmac::after {
+  content: ""; position: absolute; left: 0; top: 50px; width: calc(100% + 120px); height: 5px; opacity: 0.75;
+  background: repeating-linear-gradient(90deg, #fff 0 56px, transparent 56px 120px); animation: dashes 0.55s linear infinite;
+}
+.coach { position: absolute; left: 26%; bottom: 76px; }
+.wheel { animation: spin 0.6s linear infinite; }
+.bob { animation: bob 0.9s ease-in-out infinite; }
+.beam { opacity: var(--beam); }
+@media (min-width: 1024px) {
+  .hero { height: 700px; }
+  .world { width: 100%; transform: none; }
+  .coach { left: 52%; }
+  .sun { right: 19%; top: var(--sun-top-lg); width: 92px; height: 92px; box-shadow: 0 0 90px 26px var(--glow); }
+}
+@keyframes drift { to { transform: translate3d(-1600px, 0, 0); } }
+@keyframes dashes { to { transform: translate3d(-120px, 0, 0); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes bob { 50% { transform: translateY(-1.6px); } }
+@keyframes glint { 50% { opacity: 0.08; } }
+
+/* Nothing moves while its section is off screen. */
+.paused, .paused * { animation-play-state: paused !important; }
+
+/* --- The search button: a small bus drives across it --- */
+.drive { position: absolute; left: 0; top: 50%; margin-top: -13px; animation: drive 0.9s cubic-bezier(0.5, 0, 0.6, 1) both; }
+@keyframes drive { from { transform: translateX(-90px); } to { transform: translateX(460px); } }
+
+/* --- Destinations --- */
+.swipe { scrollbar-width: none; }
+.swipe::-webkit-scrollbar { display: none; }
+.panel { transition: flex-grow 0.65s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.panel img { transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.panel:hover img { transform: scale(1.06); }
+
+/* --- The map --- */
+.map { transform: perspective(1100px) rotateX(12deg); transition: transform 0.3s ease-out; }
+.waves { animation: waves 4s ease-in-out infinite; }
+.ping { animation: ping 1.6s ease-out infinite; }
+@keyframes waves { 50% { transform: translateX(7px); } }
+@keyframes ping { from { transform: scale(1); opacity: 0.7; } to { transform: scale(2.3); opacity: 0; } }
+
+/* --- Trip tickets: notches cut where the stub tears off --- */
+.ticket { display: flex; flex-direction: column; color: #0b1931; filter: drop-shadow(0 8px 18px rgba(5, 11, 26, 0.18)); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ticket:hover { transform: translateY(-5px); }
+.ticketTop { border-radius: 22px 22px 0 0; background: radial-gradient(circle 11px at 0 100%, transparent 98%, #fff) 0 0 / 51% 100% no-repeat, radial-gradient(circle 11px at 100% 100%, transparent 98%, #fff) 100% 0 / 51% 100% no-repeat; }
+.ticketStub { position: relative; border-radius: 0 0 22px 22px; background: radial-gradient(circle 11px at 0 0, transparent 98%, #fff) 0 0 / 51% 100% no-repeat, radial-gradient(circle 11px at 100% 0, transparent 98%, #fff) 100% 0 / 51% 100% no-repeat; }
+.ticketStub::before { content: ""; position: absolute; inset-inline: 20px; top: -1px; border-top: 2px dashed #c2cedf; }
+.line { position: relative; flex: 1; height: 20px; overflow: hidden; background: linear-gradient(#f56600, #f56600) 0 17px / 100% 2px no-repeat; }
+.lineBus { position: absolute; left: 0; top: 0; line-height: 0; animation: along 5s linear infinite; }
+@keyframes along { from { left: -46px; } to { left: 100%; } }
+
+/* --- The booking demo --- */
+.screen { position: absolute; inset: 26px 20px; animation: slideIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.seat { animation: pop 0.6s 0.5s cubic-bezier(0.3, 1.9, 0.5, 1) both; }
+.press { animation: press 0.4s 1.3s; }
+.done { position: absolute; left: 50%; top: 50%; margin: -42px; width: 84px; height: 84px; border-radius: 50px; display: grid; place-items: center; background: #168c4b; animation: grow 0.5s 1.8s cubic-bezier(0.3, 1.7, 0.5, 1) both; }
+.sms { transform-origin: 0 0; animation: message 0.5s 0.2s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.pass { animation: rise 0.6s 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.scan { position: absolute; inset-inline: 0; top: 0; height: 3px; background: #f56600; box-shadow: 0 0 12px 4px rgba(245, 102, 0, 0.55); animation: scan 1.8s 1.2s ease-in-out infinite alternate; }
+@keyframes slideIn { from { transform: translateX(46px); opacity: 0; } }
+@keyframes pop { from { transform: scale(0.4); } }
+@keyframes press { 50% { transform: scale(0.94); } }
+@keyframes grow { from { transform: scale(0); } }
+@keyframes message { from { transform: scale(0.5); opacity: 0; } }
+@keyframes rise { from { transform: translateY(120px); opacity: 0; } }
+@keyframes scan { to { transform: translateY(153px); } }
+
+/* Sections rise gently into view where the browser can do it by itself. */
+@supports (animation-timeline: view()) {
+  .rise { animation: enter linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+}
+@keyframes enter { from { transform: translateY(46px); opacity: 0.2; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero *, .drive, .lineBus, .waves, .ping, .screen, .screen *, .rise { animation: none !important; }
+  .hero *, .panel, .panel img, .map, .ticket { transition: none !important; }
+  .done { display: none; }
+  .lineBus { left: calc(50% - 23px); }
+}

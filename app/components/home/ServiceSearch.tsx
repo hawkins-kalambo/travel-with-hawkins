@@ -6,8 +6,7 @@ import { formatMwk } from "@/lib/currency";
 import type { VisitorTransferOffer } from "@/lib/visitorTransfers";
 import { isCityTaxi } from "@/lib/serviceKinds";
 import { IconBus, IconCar, IconChevronRight, IconCompass, IconPlane } from "../Icon";
-import type { CarHireListing } from "./CarHireSection";
-import type { TaxiFare } from "./TaxiSection";
+import type { CarHireListing, TaxiFare } from "@/lib/serviceListings";
 
 export type ServiceTab = "bus" | "car" | "airport" | "tours";
 type TabId = ServiceTab;
@@ -49,8 +48,8 @@ export default function ServiceSearch({ tab, onTabChange: setTab, busForm, onBoo
   };
 
   return (
-    <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-8">
-      <div className="-mt-12 rounded-2xl border border-border-light bg-white text-text-dark shadow-[0_22px_60px_rgba(11,25,49,0.18)] sm:-mt-16">
+    <div className="relative z-10 mx-auto max-w-[1168px] px-3 sm:px-6">
+      <div className="-mt-9 rounded-[22px] bg-white text-text-dark shadow-[0_20px_54px_rgba(11,25,49,0.2)] lg:-mt-[70px]">
         <div role="tablist" aria-label="What do you want to book?" className="grid grid-cols-4 border-b border-slate-200">
           {TABS.map(({ id, label, Icon }) => {
             const active = tab === id;
@@ -68,7 +67,7 @@ export default function ServiceSearch({ tab, onTabChange: setTab, busForm, onBoo
                 tabIndex={active ? 0 : -1}
                 onClick={() => setTab(id)}
                 onKeyDown={onTabKey}
-                className={`flex min-h-16 flex-col items-center justify-center gap-1 px-1 py-2.5 text-xs font-bold transition sm:flex-row sm:gap-2 sm:text-sm ${
+                className={`flex min-h-16 flex-col items-center justify-center gap-1 px-1 py-2.5 text-[13px] font-bold transition first:rounded-tl-[22px] last:rounded-tr-[22px] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-orange/40 sm:flex-row sm:gap-2.5 sm:text-base ${
                   active ? "text-navy shadow-[inset_0_-3px_0_var(--orange)]" : "text-slate-text hover:text-navy"
                 }`}
               >
@@ -79,7 +78,7 @@ export default function ServiceSearch({ tab, onTabChange: setTab, busForm, onBoo
           })}
         </div>
 
-        <div className="p-4 sm:p-5">
+        <div className="p-4 sm:px-7 sm:pb-6 sm:pt-6">
           <div role="tabpanel" id="service-panel-bus" aria-labelledby="service-tab-bus" hidden={tab !== "bus"}>
             {busForm}
           </div>

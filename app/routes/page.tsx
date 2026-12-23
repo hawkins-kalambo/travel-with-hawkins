@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { formatMwk } from "@/lib/currency";
-import { operatorsLine, routeCardsFromRows, type RouteCard, type RouteRowLike } from "@/lib/routeCards";
-import { FALLBACK_ROUTE_CARDS } from "../components/home/PopularRoutesSection";
+import { FALLBACK_ROUTE_CARDS, operatorsLine, routeCardsFromRows, type RouteCard, type RouteRowLike } from "@/lib/routeCards";
 
 export const metadata: Metadata = {
   title: "Routes & Destinations",

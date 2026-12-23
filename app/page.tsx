@@ -1,20 +1,21 @@
 "use client";
 
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import HeroSection from "./components/home/HeroSection";
+import JourneyHero from "./components/home/JourneyHero";
 import TripSearchCard from "./components/home/TripSearchCard";
 import ServiceSearch, { type ServiceTab } from "./components/home/ServiceSearch";
-import { PartnerSection, VisitMalawiSection } from "./components/home/VisitAndPartnerSections";
-import PopularRoutesSection from "./components/home/PopularRoutesSection";
+import Destinations from "./components/home/Destinations";
+import RoadMap from "./components/home/RoadMap";
+import MoreServices from "./components/home/MoreServices";
+import CampusSection from "./components/home/CampusSection";
 import OperatorPartnersSection from "./components/home/OperatorPartnersSection";
-import TaxiSection, { type TaxiFare } from "./components/home/TaxiSection";
-import TaxiBookingModal from "./components/home/TaxiBookingModal";
-import CarHireSection, { type CarHireListing } from "./components/home/CarHireSection";
-import CarHireBookingModal from "./components/home/CarHireBookingModal";
-import StudentsSection from "./components/home/StudentsSection";
-import WhyChooseUsSection from "./components/home/WhyChooseUsSection";
+import BookingDemo from "./components/home/BookingDemo";
 import FAQSection from "./components/home/FAQSection";
+import TaxiBookingModal from "./components/home/TaxiBookingModal";
+import CarHireBookingModal from "./components/home/CarHireBookingModal";
+import { prefersLessMotion } from "./components/home/useInView";
+import type { CarHireListing, TaxiFare } from "@/lib/serviceListings";
 import BookingModal, { type BookingFormState, type ReferralValidationState } from "./components/home/BookingModal";
 import TrackModal from "./components/home/TrackModal";
 import BookingSuccessModal, { type BookingSuccessData } from "./components/home/BookingSuccessModal";
@@ -26,7 +27,8 @@ import { fetchActiveUniversities, type ActiveUniversity } from "@/lib/universiti
 import { normalizeMalawiPhone } from "@/lib/phoneNumbers";
 import { planTrip } from "@/lib/places";
 import type { JourneyDirection } from "@/lib/journeyDirection";
-import { routeCardsFromRows, type RouteCard, type RouteRowLike } from "@/lib/routeCards";
+import type { RouteRowLike } from "@/lib/routeCards";
+import { malawiToday } from "@/lib/tripLookup";
 
 type BookingStatus = "Booked" | "Confirmed" | "Boarding" | "Departed" | "Arrived" | "Completed" | "Cancelled" | string;
 type BookingRecord = {
@@ -65,7 +67,8 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
   const router = useRouter();
   const [serviceTab, setServiceTab] = useState<ServiceTab>("bus");
   const tripSearchRef = useRef<HTMLFormElement>(null);
-  const departureSelectRef = useRef<HTMLSelectElement>(null);
+  const fromInputRef = useRef<HTMLInputElement>(null);
+  const [searching, setSearching] = useState(false);
   const [bookingType, setBookingType] = useState<"route" | "custom">("custom");
   const [selectedRoute, setSelectedRoute] = useState("");
   const [departureDistrict, setDepartureDistrict] = useState(initialTrip?.homeDistrict ?? "Lilongwe");
@@ -86,10 +89,10 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
   const [trackLoading, setTrackLoading] = useState(false);
   const [trackError, setTrackError] = useState("");
   const [trackResult, setTrackResult] = useState<BookingRecord | null>(null);
-  const [urgencyDestination, setUrgencyDestination] = useState<string | null>(null);
-  // Popular Routes cards — sourced live from the structured `routes` table
-  // (routes an admin marks "popular"), grouped by From -> To across operators.
-  const [popularRoutes, setPopularRoutes] = useState<RouteCard[]>([]);
+  // Every route on sale, for the map (null while loading), and the booking
+  // fee the admin set (null until known).
+  const [activeRoutes, setActiveRoutes] = useState<RouteRowLike[] | null>(null);
+  const [bookingFee, setBookingFee] = useState<number | null>(null);
   const [universities, setUniversities] = useState<string[]>([]);
   const [activeUniversities, setActiveUniversities] = useState<ActiveUniversity[]>([]);
   const [routeOptions, setRouteOptions] = useState<RouteOption[]>(initialTrip?.routeOptions ?? []);
@@ -117,7 +120,7 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
 
   useEffect(() => {
     const hydrationTimer = window.setTimeout(() => {
-      const currentDate = new Date().toISOString().split("T")[0];
+      const currentDate = malawiToday();
       let savedProfile: { name?: string; studentId?: string; phone?: string } = {};
 
       try {
@@ -139,42 +142,39 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
   }, []);
 
   useEffect(() => {
-    // PII-free signal for the "seats filling fast" banner — never fetches
-    // raw booking rows (those are admin-only, see GET /api/bookings).
-    const fetchUrgencySignal = async () => {
-      try {
-        const res = await fetch("/api/bookings/urgency");
-        const data = await res.json();
-        setUrgencyDestination(typeof data?.destination === "string" ? data.destination : null);
-      } catch {}
-    };
-
     const fetchUniversities = async () => {
       const active = await fetchActiveUniversities();
       setUniversities(active.map((u) => u.name));
       setActiveUniversities(active);
     };
 
-    const fetchPopularRoutes = async () => {
+    const fetchRoutes = async () => {
       try {
-        const response = await fetch("/api/routes?status=active&popular=true");
+        const response = await fetch("/api/routes?status=active");
         const data = (await response.json()) as { success?: boolean; routes?: RouteRowLike[] };
-        if (data.success && Array.isArray(data.routes)) setPopularRoutes(routeCardsFromRows(data.routes, { popularOnly: true }));
+        setActiveRoutes(data.success && Array.isArray(data.routes) ? data.routes : []);
       } catch {
-        // The section falls back to its built-in routes.
+        setActiveRoutes([]);
       }
     };
 
-    fetchUrgencySignal();
+    const fetchBookingFee = async () => {
+      try {
+        const data = (await (await fetch("/api/settings")).json()) as { settings?: { booking_fee?: unknown } };
+        const fee = Number(data.settings?.booking_fee);
+        if (Number.isFinite(fee) && fee > 0) setBookingFee(fee);
+      } catch {
+        // The page then says "the booking fee" without an amount.
+      }
+    };
+
     void fetchUniversities();
-    void fetchPopularRoutes();
-    const interval = setInterval(fetchUrgencySignal, 30000);
-    return () => clearInterval(interval);
+    void fetchRoutes();
+    void fetchBookingFee();
   }, []);
 
   const isFormValid = () =>
     Boolean(form.name.trim() && normalizeMalawiPhone(form.phone) && form.seats >= 1 && form.travelDate.trim() && !(routeOptions.length > 1 && !selectedRouteId));
-  const urgencyDisplay = urgencyDestination;
   const searchPlan = planTrip(searchFrom, searchTo, universities);
   const tripSearchProblem = searchPlan.kind === "invalid" ? searchPlan.reason : null;
 
@@ -194,17 +194,6 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
     setSelectedRouteId("");
     setError("");
     setShowBooking(true);
-  };
-
-  // Popular route card -> the bus results page for that trip, where the
-  // traveller sees the buses and prices for their date (redesign phase 2).
-  const openPopularRoute = (route: RouteCard) => {
-    const plan = planTrip(route.from, route.to, universities);
-    if (plan.kind === "invalid") {
-      focusTripSearch();
-      return;
-    }
-    router.push(buildTripsHref({ from: route.from, to: route.to, date: form.travelDate, seats: form.seats }));
   };
 
   useEffect(() => {
@@ -245,27 +234,33 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
     setError("");
   };
 
-  const focusTripSearch = () => {
-    // The bus search lives in the "Bus" tab; show it first, then focus it
+  const showTripSearch = (focus: boolean) => {
+    // The bus search lives in the "Bus" tab; show it first, then move to it
     // once it is visible again.
     setServiceTab("bus");
     window.setTimeout(() => {
-      tripSearchRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-      departureSelectRef.current?.focus({ preventScroll: true });
+      const target = focus ? tripSearchRef.current : document.getElementById("top");
+      target?.scrollIntoView({ behavior: prefersLessMotion() ? "auto" : "smooth", block: focus ? "center" : "start" });
+      if (focus) fromInputRef.current?.focus({ preventScroll: true });
     }, 0);
   };
 
-  const handleTripSearch = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!searchFrom || !searchTo || tripSearchProblem) return;
+  // A destination photo fills in the search and brings the traveller back to
+  // the top, where the view and road sign now show that place.
+  const pickDestination = (place: string) => {
+    setSearchTo(place);
+    if (searchFrom === place) setSearchFrom("");
+    showTripSearch(false);
+  };
 
-    const params = new URLSearchParams({
-      from: searchFrom,
-      to: searchTo,
-      date: form.travelDate,
-      seats: String(form.seats),
-    });
-    router.push(`/trips?${params.toString()}`);
+  const handleTripSearch = () => {
+    if (searching || tripSearchProblem) return;
+    const href = buildTripsHref({ from: searchFrom, to: searchTo, date: form.travelDate, seats: form.seats });
+    if (prefersLessMotion()) return router.push(href);
+    // The little bus crosses the button while the results page loads.
+    setSearching(true);
+    router.prefetch(href);
+    window.setTimeout(() => router.push(href), 650);
   };
 
   const clearStoredReferral = () => {
@@ -461,15 +456,8 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
   };
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-white text-[#101815]">
-
-      {urgencyDisplay && (
-        <div className="bg-amber-50 px-4 py-2 text-center text-sm font-semibold text-amber-800">
-          Seats are filling fast for {urgencyDisplay}. Book early to secure your spot.
-        </div>
-      )}
-
-      <HeroSection />
+    <main className="min-h-screen overflow-x-clip bg-white text-navy-midnight">
+      <JourneyHero destination={searchTo} />
 
       <ServiceSearch
         tab={serviceTab}
@@ -477,7 +465,7 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
         busForm={
           <TripSearchCard
             formRef={tripSearchRef}
-            fromSelectRef={departureSelectRef}
+            fromRef={fromInputRef}
             from={searchFrom}
             onFromChange={setSearchFrom}
             to={searchTo}
@@ -493,6 +481,7 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
             onSeatsChange={(value) => setForm({ ...form, seats: value })}
             today={today}
             problem={tripSearchProblem}
+            searching={searching}
             onSubmit={handleTripSearch}
           />
         }
@@ -500,27 +489,19 @@ export default function Home({ initialTrip, initialReferralCode }: HomeProps = {
         onBookTaxi={setSelectedTaxiFare}
       />
 
-      <PopularRoutesSection
-        routes={popularRoutes}
-        onBookRoute={openPopularRoute}
-        onCustomize={focusTripSearch}
-      />
+      <Destinations onPick={pickDestination} />
 
-      <VisitMalawiSection />
+      <RoadMap routes={activeRoutes} travelDate={form.travelDate} seats={form.seats} />
 
-      <CarHireSection onBookListing={setSelectedCarHireListing} />
+      <MoreServices />
 
-      <TaxiSection onBookFare={setSelectedTaxiFare} />
-
-      <WhyChooseUsSection />
-
-      <StudentsSection />
+      <CampusSection onFind={() => showTripSearch(true)} />
 
       <OperatorPartnersSection />
 
-      <PartnerSection />
+      <BookingDemo bookingFee={bookingFee} />
 
-      <FAQSection />
+      <FAQSection bookingFee={bookingFee} />
 
       <WebsiteChatWidget deferOnPhones />
 

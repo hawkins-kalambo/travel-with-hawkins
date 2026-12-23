@@ -57,7 +57,7 @@ export default function SiteFooter() {
   return (
     <footer id="contact" className="scroll-mt-24 overflow-hidden border-t-2 border-orange bg-navy-midnight text-white">
       <div className="border-b border-white/10 px-4 py-6 sm:px-8">
-        <div className="mx-auto grid max-w-6xl gap-3 md:grid-cols-3">
+        <div className="mx-auto grid max-w-[1120px] gap-3 md:grid-cols-3">
           <a
             href={whatsappUrl}
             target="_blank"
@@ -103,7 +103,7 @@ export default function SiteFooter() {
       </div>
 
       <div className="border-b border-white/10 px-4 py-12 sm:px-8 sm:py-14">
-        <div className="mx-auto grid max-w-7xl gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+        <div className="mx-auto grid max-w-[1120px] gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
           <div>
             <Link href="/" className="inline-flex items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/40">
               <Image src="/logo-white.png" width={64} height={64} className="h-14 w-14 object-contain" alt="Travel With Hawkins logo" />
@@ -141,7 +141,7 @@ export default function SiteFooter() {
       </div>
 
       <div className="px-4 py-5 sm:px-8">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 text-xs text-muted-bluegray sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto flex max-w-[1120px] flex-col gap-3 text-xs text-muted-bluegray sm:flex-row sm:items-center sm:justify-between">
           <p>© {year} Travel with Hawkins. All rights reserved.</p>
           <div className="flex gap-5">
             <Link href="/terms" className="transition hover:text-orange focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange">Terms & Conditions</Link>

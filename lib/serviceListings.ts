@@ -15,6 +15,9 @@ export type CarHireListing = {
   capacity: number | null;
 };
 
+// What the booking pop-up needs to know about a taxi trip.
+export type TaxiFare = Pick<TaxiFareListing, "id" | "originLabel" | "destinationLabel" | "fare" | "operatorId" | "operatorDisplayName"> & { tripKind?: string };
+
 export type TaxiFareListing = {
   id: string;
   originLabel: string;

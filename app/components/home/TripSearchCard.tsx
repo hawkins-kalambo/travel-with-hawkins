@@ -1,12 +1,15 @@
 "use client";
 
-import { type FormEvent, type Ref } from "react";
-import { IconSearch } from "../Icon";
-import PlaceSelect from "../PlaceSelect";
+import { type FormEvent, type Ref, useState } from "react";
+import { addDays, formatTripDate } from "@/lib/tripSearch";
+import { IconArrowLeftRight, IconSearch } from "../Icon";
+import { MiniCoach } from "./Coach";
+import PlaceField from "./PlaceField";
+import styles from "./home.module.css";
 
 type TripSearchCardProps = {
   formRef: Ref<HTMLFormElement>;
-  fromSelectRef: Ref<HTMLSelectElement>;
+  fromRef: Ref<HTMLInputElement>;
   from: string;
   onFromChange: (value: string) => void;
   to: string;
@@ -20,15 +23,18 @@ type TripSearchCardProps = {
   today: string;
   // Why the current From/To can't be searched yet (lib/places.ts), if so.
   problem: string | null;
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  searching: boolean;
+  onSubmit: () => void;
 };
 
-// Nationwide search: From -> To -> Date -> Passengers, like any bus site.
-// Universities are just another kind of place in the lists. Rendered as the
-// "Bus" tab of the home page's ServiceSearch box.
+const box = "rounded-2xl border-[1.5px] border-[#b9c5d8] bg-white focus-within:border-navy";
+const stepper = "grid h-11 w-11 place-items-center rounded-full text-2xl leading-none text-navy transition hover:bg-off-white disabled:text-slate-300";
+
+// Nationwide search: From -> To -> Date -> Passengers. Universities are just
+// another kind of place. The "Bus" tab of the home page's ServiceSearch box.
 export default function TripSearchCard({
   formRef,
-  fromSelectRef,
+  fromRef,
   from,
   onFromChange,
   to,
@@ -41,71 +47,111 @@ export default function TripSearchCard({
   onSeatsChange,
   today,
   problem,
+  searching,
   onSubmit,
 }: TripSearchCardProps) {
-  const ready = Boolean(from && to && !problem);
+  const [tried, setTried] = useState(false);
+  const tomorrow = today ? addDays(today, 1) : "";
+  const otherDate = Boolean(travelDate && travelDate !== today && travelDate !== tomorrow);
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (problem) {
+      setTried(true);
+      return;
+    }
+    onSubmit();
+  };
+
+  const day = (active: boolean) =>
+    `relative flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-xl border-[1.5px] px-2 text-[15px] font-bold text-navy transition lg:flex-none lg:px-[18px] ${
+      active ? "border-navy bg-[#e4ecf7]" : "border-[#b9c5d8] bg-white hover:border-navy"
+    }`;
 
   return (
-      <form id="trip-search" ref={formRef} onSubmit={onSubmit} className="w-full text-text-dark">
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-[1fr_auto_1fr_0.82fr_0.6fr_auto] lg:items-end">
-          <label className="block text-sm font-bold text-navy">
-            <span className="mb-1.5 block text-xs">From</span>
-            <PlaceSelect selectRef={fromSelectRef} required value={from} onChange={onFromChange} universities={universities} placeholder="Leaving from" />
-          </label>
-
+    <form id="trip-search" ref={formRef} onSubmit={submit} noValidate className="scroll-mt-24 text-navy-midnight">
+      <div className="grid gap-3 lg:grid-cols-[1fr_190px_210px]">
+        <div className={`${box} relative grid lg:grid-cols-[1fr_74px_1fr]`}>
+          <PlaceField label="From" inputRef={fromRef} value={from} onChange={onFromChange} universities={universities} exclude={to} invalid={tried && !from} className="pr-16 lg:pr-0" />
+          <div className="mx-4 h-px bg-border-light lg:hidden" />
           <button
             type="button"
             onClick={onSwap}
             aria-label="Swap From and To"
-            className="hidden min-h-12 items-center justify-center rounded-xl border border-border-light px-3 text-lg font-black text-navy transition hover:border-orange hover:text-orange lg:inline-flex"
+            className="absolute right-3.5 top-1/2 z-10 -mt-[23px] grid h-[46px] w-[46px] place-items-center rounded-full border-[1.5px] border-[#b9c5d8] bg-white text-navy transition hover:border-navy lg:static lg:m-auto"
           >
-            ⇄
+            <IconArrowLeftRight className="h-5 w-5 rotate-90 lg:rotate-0" />
           </button>
-
-          <label className="block text-sm font-bold text-navy">
-            <span className="mb-1.5 flex items-center justify-between text-xs">
-              To
-              <button type="button" onClick={onSwap} className="font-black text-orange lg:hidden">
-                ⇅ Swap
-              </button>
-            </span>
-            <PlaceSelect required value={to} onChange={onToChange} universities={universities} placeholder="Going to" exclude={from} />
-          </label>
-
-          <label className="block text-sm font-bold text-navy">
-            <span className="mb-1.5 block text-xs">Travel date</span>
-            <input className="template-input" type="date" value={travelDate} min={today} onChange={(e) => onDateChange(e.target.value)} />
-          </label>
-
-          <label className="block text-sm font-bold text-navy">
-            <span className="mb-1.5 block text-xs">Passengers</span>
-            <select className="template-input" value={seats} onChange={(e) => onSeatsChange(Number(e.target.value))}>
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <button
-            type="submit"
-            disabled={!ready}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-orange px-5 text-sm font-black text-navy transition hover:bg-orange-bright focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/30 disabled:cursor-not-allowed disabled:bg-slate-300 md:col-span-2 lg:col-span-1"
-          >
-            <IconSearch className="h-4 w-4" />
-            Search buses
-          </button>
+          <PlaceField label="To" value={to} onChange={onToChange} universities={universities} exclude={from} invalid={tried && !to} className="pr-16 lg:pr-0" />
         </div>
-        {from && to && problem ? (
-          <p className="mt-3 text-xs font-semibold text-red-600" aria-live="polite">
-            {problem}
-          </p>
-        ) : !ready ? (
-          <p className="mt-3 text-xs text-slate-500" aria-live="polite">
-            Choose where you&apos;re leaving from and where you&apos;re going.
-          </p>
-        ) : null}
-      </form>
+
+        <fieldset className="min-w-0 lg:order-last lg:col-span-3 lg:flex lg:items-center lg:gap-4">
+          <legend className="mb-2 text-[13px] font-semibold text-slate-text lg:float-left lg:mb-0 lg:text-[15px]">Travel date</legend>
+          <div className="flex gap-2 lg:flex-1 lg:items-center lg:gap-2.5">
+            <button type="button" className={day(Boolean(today) && travelDate === today)} aria-pressed={travelDate === today} onClick={() => onDateChange(today)}>
+              Today
+            </button>
+            <button type="button" className={day(Boolean(tomorrow) && travelDate === tomorrow)} aria-pressed={travelDate === tomorrow} onClick={() => onDateChange(tomorrow)}>
+              Tomorrow
+            </button>
+            <label className={day(otherDate)}>
+              <span aria-hidden="true">{otherDate ? formatTripDate(travelDate) : "Pick a date"}</span>
+              <input
+                type="date"
+                aria-label="Pick another travel date"
+                min={today}
+                value={travelDate}
+                onChange={(event) => event.target.value && onDateChange(event.target.value)}
+                onClick={(event) => {
+                  try {
+                    event.currentTarget.showPicker();
+                  } catch {
+                    // Older browsers open their own picker.
+                  }
+                }}
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+              />
+            </label>
+            <p className="ml-auto hidden text-[15px] text-slate-text lg:block">Pay with Airtel Money, TNM Mpamba or card. Ticket by SMS.</p>
+          </div>
+        </fieldset>
+
+        <div className={`${box} flex items-center justify-between py-2 pl-4 pr-1.5`} role="group" aria-label="Passengers">
+          <div>
+            <p className="text-[13px] font-semibold text-slate-text">Passengers</p>
+            <p className="text-lg font-semibold leading-tight" aria-live="polite">{seats}</p>
+          </div>
+          <div className="flex">
+            <button type="button" className={stepper} aria-label="One passenger less" disabled={seats <= 1} onClick={() => onSeatsChange(seats - 1)}>
+              −
+            </button>
+            <button type="button" className={stepper} aria-label="One more passenger" disabled={seats >= 10} onClick={() => onSeatsChange(seats + 1)}>
+              +
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          aria-busy={searching}
+          className="relative min-h-[58px] overflow-hidden rounded-2xl bg-orange px-5 text-lg font-extrabold text-navy-midnight transition hover:bg-orange-bright focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/40"
+        >
+          <span className={`inline-flex items-center gap-2.5 transition-opacity ${searching ? "opacity-0" : ""}`}>
+            <IconSearch className="h-5 w-5" />
+            Search buses
+          </span>
+          {searching && (
+            <span className={styles.drive} aria-hidden="true">
+              <MiniCoach />
+            </span>
+          )}
+        </button>
+      </div>
+
+      <p className="mt-3 text-sm font-semibold text-red-700 empty:hidden" role="alert">
+        {tried && problem ? problem : ""}
+      </p>
+      <p className="mt-3 text-sm leading-normal text-slate-text lg:hidden">Pay with Airtel Money, TNM Mpamba or card. Ticket by SMS.</p>
+    </form>
   );
 }

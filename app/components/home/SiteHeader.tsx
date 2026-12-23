@@ -29,6 +29,17 @@ export default function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname() ?? "/";
 
+  // On the homepage the header lies over the moving scene, and turns solid
+  // once the page scrolls or the menu opens.
+  const [atTop, setAtTop] = useState(true);
+  useEffect(() => {
+    const onScroll = () => setAtTop(window.scrollY < 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  const clear = pathname === "/" && atTop && !menuOpen;
+
   // A signed-in customer sees their first name instead of "Sign in". This
   // checks the real customer_profiles record via the API rather than
   // user_metadata.role, which Google sign-ups never get.
@@ -67,13 +78,13 @@ export default function SiteHeader() {
   const accountHref = customerFirstName ? "/customer/dashboard" : "/customer/login";
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border-light bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
+    <header className={`sticky top-0 z-50 border-b transition-colors duration-300 ${clear ? "border-transparent bg-transparent" : "border-border-light bg-white/95 backdrop-blur"}`}>
+      <div className="mx-auto flex h-16 max-w-[1168px] items-center justify-between gap-4 px-5 sm:px-6">
         <Link href="/" className={`flex shrink-0 items-center gap-2.5 rounded-lg ${focusRing}`}>
-          <Image src="/logo.png" width={40} height={40} className="h-9 w-9 object-contain" alt="Travel With Hawkins logo" />
+          <Image src={clear ? "/logo-white.png" : "/logo.png"} width={40} height={40} className="h-9 w-9 object-contain" alt="Travel With Hawkins logo" />
           <span className="leading-tight">
-            <span className="block text-[17px] font-extrabold text-navy">Travel</span>
-            <span className="block text-xs font-semibold text-slate-text">with Hawkins</span>
+            <span className={`block text-[17px] font-extrabold ${clear ? "text-white" : "text-navy"}`}>Travel</span>
+            <span className={`block text-xs font-semibold ${clear ? "text-white" : "text-slate-text"}`}>with Hawkins</span>
           </span>
         </Link>
 
@@ -86,7 +97,7 @@ export default function SiteHeader() {
                 href={link.href}
                 aria-current={active ? "page" : undefined}
                 className={`flex h-11 items-center px-3 text-[15px] font-semibold transition ${focusRing} ${
-                  active ? "text-navy shadow-[inset_0_-3px_0_var(--orange)]" : "rounded-lg text-slate-800 hover:text-orange-text"
+                  active ? "text-navy shadow-[inset_0_-3px_0_var(--orange)]" : `rounded-lg ${clear ? "text-white hover:text-orange-bright" : "text-slate-800 hover:text-orange-text"}`
                 }`}
               >
                 {link.label}
@@ -100,14 +111,14 @@ export default function SiteHeader() {
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className={`flex h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-navy transition hover:bg-orange-soft ${focusRing}`}
+            className={`flex h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition ${clear ? "text-white hover:bg-white/10" : "text-navy hover:bg-orange-soft"} ${focusRing}`}
           >
-            <IconWhatsApp className="h-5 w-5 text-[#168c4b]" />
+            <IconWhatsApp className={`h-5 w-5 ${clear ? "text-[#5be39a]" : "text-[#168c4b]"}`} />
             Help
           </a>
           <Link
             href={accountHref}
-            className={`hidden h-11 items-center gap-1.5 rounded-[10px] border-2 border-navy px-4 text-sm font-extrabold text-navy transition hover:bg-orange-soft lg:inline-flex ${focusRing}`}
+            className={`hidden h-11 items-center gap-1.5 rounded-[10px] border-2 px-4 text-sm font-extrabold transition lg:inline-flex ${clear ? "border-white text-white hover:bg-white/10" : "border-navy text-navy hover:bg-orange-soft"} ${focusRing}`}
           >
             {customerFirstName ? (
               <>
@@ -121,7 +132,7 @@ export default function SiteHeader() {
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
-            className={`grid h-11 w-11 place-items-center rounded-lg text-navy transition hover:bg-orange-soft lg:hidden ${focusRing}`}
+            className={`grid h-11 w-11 place-items-center rounded-lg transition lg:hidden ${clear ? "text-white hover:bg-white/10" : "text-navy hover:bg-orange-soft"} ${focusRing}`}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
             aria-controls="site-menu"
