@@ -102,3 +102,23 @@ export function routePhoto(card: Pick<RouteCard, "from" | "to">): string | null 
   const other = isMzuzu(card.from) ? card.to : isMzuzu(card.to) ? card.from : "";
   return MZUZU_PHOTOS[other.toLowerCase()] ?? null;
 }
+
+// Shown on /routes while no route is on sale.
+const MZUNI = "Mzuzu University (MZUNI)";
+export const FALLBACK_ROUTE_CARDS: RouteCard[] = [
+  { town: "Lilongwe", fare: 70000 },
+  { town: "Blantyre", fare: 120000 },
+  { town: "Zomba", fare: 110000 },
+  { town: "Kasungu", fare: 60000 },
+  { town: "Karonga", fare: 45000 },
+].map((route, index) => ({
+  key: `fallback-${route.town}`,
+  from: route.town,
+  to: MZUNI,
+  fromLabel: route.town,
+  toLabel: "MZUNI",
+  fare: route.fare,
+  operators: [],
+  campus: true,
+  order: index,
+}));
