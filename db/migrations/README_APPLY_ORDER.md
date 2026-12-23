@@ -239,3 +239,4 @@ are correct even before this is applied; this makes the database agree.
 - `2026_12_22b_trip_reviews.sql` — trip_reviews (operator ratings), bookings.review_token / review_requested_at, the hourly review-requests job
 - `2026_12_22c_tickets_and_boarding.sql` — bookings.ticket_code (random, unique, filled for existing bookings), boarded_at, boarded_by
 - `2026_12_22d_service_requests.sql` — service_requests (taxi, airport, car hire, tour requests from the website and WhatsApp)
+- `2026_12_23_close_direct_table_access.sql` — bookings, settings, admins and payout_requests are server-only (applied 23 Dec 2026)
