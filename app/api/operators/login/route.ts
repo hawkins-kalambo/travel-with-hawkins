@@ -34,6 +34,12 @@ export async function POST(req: NextRequest) {
       password,
     });
 
+    if (authError?.code === "email_not_confirmed") {
+      return NextResponse.json(
+        { success: false, code: "EMAIL_NOT_VERIFIED", error: "Confirm your email to finish signing in." },
+        { status: 403 }
+      );
+    }
     if (authError || !authData.session || !authData.user) {
       return jsonError(authError?.message || "Login failed", 401);
     }

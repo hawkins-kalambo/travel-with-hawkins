@@ -1,3 +1,4 @@
+import { escapeHtml } from "@/lib/escapeHtml";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { requireAdminUser } from "@/lib/supabaseServer";
@@ -202,7 +203,7 @@ export async function POST(req: NextRequest) {
           await sendEmail({
             to: updated.email,
             subject: "Your Travel with Hawkins Ambassador Application",
-            html: `<p>Hi ${updated.full_name},</p><p>Thank you for your application. After review, we are unable to move forward with your application at this time.</p><p>Reason: ${reason}</p>`,
+            html: `<p>Hi ${escapeHtml(updated.full_name)},</p><p>Thank you for your application. After review, we are unable to move forward with your application at this time.</p><p>Reason: ${escapeHtml(reason)}</p>`,
           });
         } catch (e) {
           console.warn("Failed to send rejection email", e);
@@ -389,10 +390,10 @@ export async function POST(req: NextRequest) {
         ? `
           <div style="font-family:Arial,sans-serif;padding:18px;">
             <h2 style="color:#0A4D8C;">Your ambassador application has been approved</h2>
-            <p>Hi <strong>${fullName}</strong>,</p>
+            <p>Hi <strong>${escapeHtml(fullName)}</strong>,</p>
             <p>Your ambassador account has been approved and your referral code is now active.</p>
             <ul>
-              <li><strong>Email:</strong> ${email}</li>
+              <li><strong>Email:</strong> ${escapeHtml(email)}</li>
               <li><strong>Referral code:</strong> ${finalReferralCode}</li>
             </ul>
             <p>If you do not remember your password, please use the password reset flow on the login page.</p>
@@ -401,11 +402,11 @@ export async function POST(req: NextRequest) {
         : `
           <div style="font-family:Arial,sans-serif;padding:18px;">
             <h2 style="color:#0A4D8C;">Welcome to Travel with Hawkins</h2>
-            <p>Hi <strong>${fullName}</strong>,</p>
+            <p>Hi <strong>${escapeHtml(fullName)}</strong>,</p>
             <p>Your ambassador account is ready. Use the credentials below to log in and start sharing your referral code.</p>
             <ul>
-              <li><strong>Email:</strong> ${email}</li>
-              <li><strong>Temporary password:</strong> ${passwordToSend}</li>
+              <li><strong>Email:</strong> ${escapeHtml(email)}</li>
+              <li><strong>Temporary password:</strong> ${escapeHtml(passwordToSend)}</li>
               <li><strong>Referral code:</strong> ${finalReferralCode}</li>
             </ul>
             <p>Please change your password after first login.</p>

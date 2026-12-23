@@ -1,3 +1,5 @@
+import { escapeHtml } from "@/lib/escapeHtml";
+
 export function buildAmbassadorWelcomeEmailHtml(options: {
   ambassadorName: string;
   email: string;
@@ -27,15 +29,15 @@ export function buildAmbassadorWelcomeEmailHtml(options: {
             </tr>
             <tr>
               <td style="padding:32px 32px 24px;">
-                <p style="margin:0 0 16px;font-size:15px;line-height:1.75;color:#1c293b;">Hi <strong>${ambassadorName}</strong>,</p>
+                <p style="margin:0 0 16px;font-size:15px;line-height:1.75;color:#1c293b;">Hi <strong>${escapeHtml(ambassadorName)}</strong>,</p>
                 <p style="margin:0 0 20px;font-size:15px;line-height:1.75;color:#475569;">Welcome to the Travel with Hawkins ambassador team. Use the details below to sign in, share your referral code, and start earning commission on student bookings.</p>
 
                 <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:collapse;">
                   <tr>
                     <td style="padding:16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:16px;">
                       <p style="margin:0 0 10px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#0f3f78;">Login information</p>
-                      <p style="margin:0;font-size:15px;line-height:1.6;color:#0f172a;"><strong>Email:</strong> ${email}</p>
-                      ${temporaryPassword ? `<p style="margin:8px 0 0;font-size:15px;line-height:1.6;color:#0f172a;"><strong>Temporary password:</strong> ${temporaryPassword}</p>` : `<p style="margin:8px 0 0;font-size:15px;line-height:1.6;color:#0f172a;">If you no longer have your temporary password, use the password reset flow on the login page.</p>`}
+                      <p style="margin:0;font-size:15px;line-height:1.6;color:#0f172a;"><strong>Email:</strong> ${escapeHtml(email)}</p>
+                      ${temporaryPassword ? `<p style="margin:8px 0 0;font-size:15px;line-height:1.6;color:#0f172a;"><strong>Temporary password:</strong> ${escapeHtml(temporaryPassword)}</p>` : `<p style="margin:8px 0 0;font-size:15px;line-height:1.6;color:#0f172a;">If you no longer have your temporary password, use the password reset flow on the login page.</p>`}
                     </td>
                   </tr>
                 </table>
@@ -44,7 +46,7 @@ export function buildAmbassadorWelcomeEmailHtml(options: {
                   <tr>
                     <td style="padding:20px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:16px;">
                       <p style="margin:0 0 10px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#0f3f78;">Referral details</p>
-                      <p style="margin:0;font-size:15px;line-height:1.6;color:#0f172a;"><strong>Referral code:</strong> ${referralCode}</p>
+                      <p style="margin:0;font-size:15px;line-height:1.6;color:#0f172a;"><strong>Referral code:</strong> ${escapeHtml(referralCode)}</p>
                       <p style="margin:8px 0 0;font-size:15px;line-height:1.6;color:#0f172a;"><strong>Referral link:</strong><br /><a href="${referralLink}" style="color:#0f3f78;text-decoration:none;">${referralLink}</a></p>
                     </td>
                   </tr>

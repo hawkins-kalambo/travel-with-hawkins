@@ -1,3 +1,6 @@
+import { getClientIp } from "@/lib/clientIp";
+import { escapeHtml } from "@/lib/escapeHtml";
+import { isRateLimited } from "@/lib/rateLimit";
 import { sendEmail } from "@/lib/resend";
 
 const CONTACT_RECIPIENT = "travelwithhawkins@gmail.com";
@@ -21,15 +24,6 @@ function normalizeMessage(value: unknown) {
 
 function normalizeSingleLine(value: unknown) {
   return normalizeMessage(value).replace(/\s+/g, " ");
-}
-
-function escapeHtml(value: string) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
 }
 
 function validateFields(body: unknown):
@@ -86,6 +80,11 @@ export async function POST(request: Request) {
   const result = validateFields(body);
   if ("error" in result) {
     return Response.json({ error: result.error }, { status: 400 });
+  }
+
+  // Counted only for complete messages, so a typo doesn't use up a try.
+  if (await isRateLimited(`contact:${getClientIp(request)}`, 600, 5)) {
+    return Response.json({ error: "You've sent several messages already. Please wait 10 minutes, or reach us on WhatsApp." }, { status: 429 });
   }
 
   const { name, email, subject, message } = result.fields;

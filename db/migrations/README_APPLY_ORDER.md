@@ -240,3 +240,4 @@ are correct even before this is applied; this makes the database agree.
 - `2026_12_22c_tickets_and_boarding.sql` — bookings.ticket_code (random, unique, filled for existing bookings), boarded_at, boarded_by
 - `2026_12_22d_service_requests.sql` — service_requests (taxi, airport, car hire, tour requests from the website and WhatsApp)
 - `2026_12_23_close_direct_table_access.sql` — bookings, settings, admins and payout_requests are server-only (applied 23 Dec 2026)
+- `2026_12_23b_operator_email_codes_and_table_grants.sql` — operator_email_codes, and no table rights for anon/authenticated (apply before deploying the code)

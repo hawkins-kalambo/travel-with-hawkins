@@ -1,3 +1,5 @@
+import { escapeHtml } from "@/lib/escapeHtml";
+
 export function buildOtpEmailHtml(options: { fullName: string; otp: string }) {
   const { fullName, otp } = options;
   return `<!DOCTYPE html>
@@ -20,7 +22,7 @@ export function buildOtpEmailHtml(options: { fullName: string; otp: string }) {
             </tr>
             <tr>
               <td style="padding:32px 32px 24px;">
-                <p style="margin:0 0 16px;font-size:15px;line-height:1.75;color:#1c293b;">Hi <strong>${fullName}</strong>,</p>
+                <p style="margin:0 0 16px;font-size:15px;line-height:1.75;color:#1c293b;">Hi <strong>${escapeHtml(fullName)}</strong>,</p>
                 <p style="margin:0 0 24px;font-size:15px;line-height:1.75;color:#475569;">Use the verification code below to finish creating your account. This code expires in 10 minutes.</p>
 
                 <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:collapse;">

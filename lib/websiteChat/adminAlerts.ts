@@ -1,5 +1,6 @@
 import "server-only";
 
+import { escapeHtml } from "@/lib/escapeHtml";
 import { sendEmail } from "@/lib/resend";
 import { sendAdminHandoffAlertSms } from "@/lib/africasTalking";
 import { logError } from "@/lib/logger";
@@ -49,10 +50,10 @@ export async function notifyAdminOfHandoff(
     html: `
       <div style="font-family:Arial;padding:16px">
         <h2>A live chat visitor needs a human agent</h2>
-        <p><b>Name:</b> ${name}</p>
+        <p><b>Name:</b> ${escapeHtml(name)}</p>
         <p><b>Type:</b> ${identity}</p>
-        ${contact?.phone ? `<p><b>Phone:</b> ${contact.phone}</p>` : ""}
-        ${contact?.email ? `<p><b>Email:</b> ${contact.email}</p>` : ""}
+        ${contact?.phone ? `<p><b>Phone:</b> ${escapeHtml(contact.phone)}</p>` : ""}
+        ${contact?.email ? `<p><b>Email:</b> ${escapeHtml(contact.email)}</p>` : ""}
         <p><a href="${url}">Open the conversation</a></p>
       </div>
     `,

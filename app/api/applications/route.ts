@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { randomUUID } from "crypto";
 import { requireAuthenticatedUser } from "@/lib/supabaseServer";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { emailIsProven } from "@/lib/emailOwnership";
 import { normalizeMalawiPhone } from "@/lib/phoneNumbers";
 import { resolveExistingUniversity } from "@/lib/universityResolver";
 import { requireUniversityOperationsUser } from "@/lib/universityAdminAuth";
@@ -195,7 +196,7 @@ export async function GET(req: NextRequest) {
       return jsonError(universityAccess.error, universityAccess.status);
     }
     const email = typeof authUser.user.email === "string" ? authUser.user.email.toLowerCase().trim() : "";
-    if (!email) {
+    if (!email || !(await emailIsProven(authUser.user))) {
       return NextResponse.json({ success: true, applications: [] });
     }
     query.eq("email", email);

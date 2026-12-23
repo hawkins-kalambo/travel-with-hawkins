@@ -1,5 +1,6 @@
 import "server-only";
 
+import { escapeHtml } from "@/lib/escapeHtml";
 import { Resend } from "resend";
 import type { Attachment } from "resend";
 
@@ -106,13 +107,13 @@ export async function sendAmbassadorReferralEmail({
       <div style="font-family:Arial,sans-serif;padding:18px;">
         <h2 style="color:#0A4D8C;">You've got a new referral! 🎉</h2>
 
-        <p>Hi <strong>${ambassadorName}</strong>,</p>
+        <p>Hi <strong>${escapeHtml(ambassadorName)}</strong>,</p>
 
-        <p><strong>${customerName}</strong> just booked a trip using your referral link.</p>
+        <p><strong>${escapeHtml(customerName)}</strong> just booked a trip using your referral link.</p>
 
         <ul>
-          <li><b>Destination:</b> ${destination}</li>
-          <li><b>Travel Date:</b> ${travelDate}</li>
+          <li><b>Destination:</b> ${escapeHtml(destination)}</li>
+          <li><b>Travel Date:</b> ${escapeHtml(travelDate)}</li>
           <li><b>Booking ID:</b> ${bookingId}</li>
           <li><b>Your commission:</b> ${commissionAmount > 0 ? `MWK ${commissionAmount.toLocaleString("en-MW")} (pending approval)` : "Pending"}</li>
         </ul>
@@ -152,14 +153,14 @@ export async function sendBookingEmail({
       <div style="font-family: Arial; padding: 20px;">
         <h2 style="color:#1a0f00;">Booking Confirmed 🚐</h2>
 
-        <p>Hello <b>${name}</b>,</p>
+        <p>Hello <b>${escapeHtml(name)}</b>,</p>
 
         <p>Your booking has been successfully received.</p>
 
         <h3>Trip Details</h3>
         <ul>
-          <li><b>Destination:</b> ${destination}</li>
-          <li><b>Travel Date:</b> ${travelDate}</li>
+          <li><b>Destination:</b> ${escapeHtml(destination)}</li>
+          <li><b>Travel Date:</b> ${escapeHtml(travelDate)}</li>
           <li><b>Seats:</b> ${seats}</li>
           <li><b>Fare:</b> ${fare != null ? `MWK ${fare.toLocaleString("en-MW")}` : "Pending"}</li>
         </ul>

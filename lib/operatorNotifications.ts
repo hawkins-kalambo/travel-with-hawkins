@@ -26,9 +26,9 @@ export async function notifyOperatorOfStatusChange(operatorId: string, nextStatu
       html: `
         <div style="font-family: Arial; padding: 20px;">
           <h2 style="color:#1a0f00;">Operator account status update</h2>
-          <p>Hello <b>${operator.display_name}</b>,</p>
+          <p>Hello <b>${escapeHtml(operator.display_name)}</b>,</p>
           <p>Your operator account status was changed to <b>${nextStatus}</b>.</p>
-          ${reason ? `<p><b>Reason:</b> ${reason}</p>` : ""}
+          ${reason ? `<p><b>Reason:</b> ${escapeHtml(reason)}</p>` : ""}
           <p>If you have questions, please contact Travel With Hawkins support.</p>
         </div>
       `,
@@ -50,12 +50,12 @@ export async function notifyOperatorOfIncident(operatorId: string, incident: { c
       html: `
         <div style="font-family: Arial; padding: 20px;">
           <h2 style="color:#1a0f00;">Incident filed</h2>
-          <p>Hello <b>${operator.display_name}</b>,</p>
+          <p>Hello <b>${escapeHtml(operator.display_name)}</b>,</p>
           <p>An incident has been opened involving your operator account.</p>
           <ul>
             <li><b>Case number:</b> ${incident.case_number}</li>
             <li><b>Severity:</b> ${incident.severity}</li>
-            <li><b>Title:</b> ${incident.title}</li>
+            <li><b>Title:</b> ${escapeHtml(incident.title)}</li>
           </ul>
           <p>Travel With Hawkins support will follow up with you directly.</p>
         </div>

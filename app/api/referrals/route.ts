@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { requireAuthenticatedUser, resolveAdminRole } from "@/lib/supabaseServer";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { emailIsProven } from "@/lib/emailOwnership";
 import { hasPermission, normalizeAppRole } from "@/lib/permissions";
 import { attachBookingPaymentStatus } from "@/lib/bookingPaymentStatus";
 import { requireUniversityOperationsUser } from "@/lib/universityAdminAuth";
@@ -64,7 +65,7 @@ export async function GET(req: NextRequest) {
       .maybeSingle();
     ambassadorId = ambassadorByUserId?.id;
 
-    if (!ambassadorId && emailLower) {
+    if (!ambassadorId && emailLower && (await emailIsProven(user))) {
       const { data: ambassadorByEmail } = await supabaseAdmin
         .from("ambassadors")
         .select("id")

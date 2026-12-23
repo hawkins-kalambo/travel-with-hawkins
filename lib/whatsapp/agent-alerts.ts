@@ -1,5 +1,6 @@
 import "server-only";
 
+import { escapeHtml } from "@/lib/escapeHtml";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { sendEmail } from "@/lib/resend";
 import { sendAdminHandoffAlertSms } from "@/lib/africasTalking";
@@ -45,7 +46,7 @@ export async function notifyAdminOfWhatsAppHandoff(conversation: WhatsAppConvers
     html: `
       <div style="font-family:Arial;padding:16px">
         <h2>A WhatsApp customer needs a human agent</h2>
-        ${displayName ? `<p><b>Name:</b> ${displayName}</p>` : ""}
+        ${displayName ? `<p><b>Name:</b> ${escapeHtml(displayName)}</p>` : ""}
         <p><b>Number:</b> ${masked}</p>
         <p><a href="${url}">Open the conversation</a></p>
       </div>

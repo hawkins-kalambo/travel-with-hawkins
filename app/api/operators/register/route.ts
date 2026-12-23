@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       operatorId: result.operatorId,
-      message: "Application submitted. You can sign in right away to track your application status.",
+      message: "Application submitted. Enter the code we emailed you to finish.",
     });
   } catch (error) {
     console.error("POST /api/operators/register error", error);

@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import OperatorAuthShell from "../_components/OperatorAuthShell";
+import VerifyEmailStep from "../_components/VerifyEmailStep";
 
 const inputClass =
   "w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10";
@@ -13,6 +14,7 @@ export default function OperatorLoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [needsCode, setNeedsCode] = useState(false);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -28,6 +30,16 @@ export default function OperatorLoginPage() {
 
       const result = await response.json();
 
+      if (result.code === "EMAIL_NOT_VERIFIED") {
+        void fetch("/api/operators/resend-code", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        }).catch(() => {});
+        setNeedsCode(true);
+        return;
+      }
+
       if (!result.success) {
         setError(result.error || "Login failed");
         setLoading(false);
@@ -41,6 +53,14 @@ export default function OperatorLoginPage() {
       setLoading(false);
     }
   };
+
+  if (needsCode) {
+    return (
+      <OperatorAuthShell eyebrow="Operator Portal" headline="One last step." description="Confirm your email to open your operator portal.">
+        <VerifyEmailStep email={email.trim()} password={password} />
+      </OperatorAuthShell>
+    );
+  }
 
   return (
     <OperatorAuthShell
