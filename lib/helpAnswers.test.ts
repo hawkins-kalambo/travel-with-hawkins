@@ -39,3 +39,9 @@ test("a typed place gets its own picture", () => {
   assert.equal(tourPlaceFor("liwonde")?.near, "Machinga");
   assert.equal(tourPlaceFor("Likoma"), null);
 });
+
+test("nothing promises what differs from one operator to the next", () => {
+  const all = helpAnswers.map((a) => [a.q, ...a.a].join(" ")).join(" ");
+  assert.doesNotMatch(all, /\bsign (with|showing)|name on a sign|always waits?/i);
+  assert.equal(first("where do I meet the driver at the airport"), "find-driver");
+});

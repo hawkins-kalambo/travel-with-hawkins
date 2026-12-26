@@ -271,7 +271,7 @@ function AirportPanel({ offers, fares, onBookTaxi }: { offers: VisitorTransferOf
         <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
           <div>
             <p className="font-semibold text-slate-900">Pickups at Kamuzu International (LLW) and Chileka (BLZ)</p>
-            <p className="mt-1 text-sm text-slate-text">Send your flight number and where you&apos;re going. A trusted driver meets you at arrivals.</p>
+            <p className="mt-1 text-sm text-slate-text">Send your flight number and where you&apos;re going. We call you with a driver and the price.</p>
           </div>
           <RequestLink href="/request/airport-pickup">Request a pickup</RequestLink>
         </div>

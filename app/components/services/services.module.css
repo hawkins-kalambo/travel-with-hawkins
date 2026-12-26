@@ -1,5 +1,5 @@
 /* The service pages: a moving scene at the top, and a card that fills in with
-   the traveller's words: a driver's welcome sign, a key tag, a postcard. */
+   the traveller's words: a luggage tag, a key tag, a postcard. */
 
 /* --- The scene at the top --- */
 .hero { position: relative; overflow: hidden; height: 300px; color: #fff; background: #0d2655; }
@@ -23,11 +23,12 @@
 .write { animation: write 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @keyframes write { from { opacity: 0; transform: translateY(5px); } }
 
-/* --- The driver's sign --- */
-.sign { position: relative; margin: 0 24px 6px; border-radius: 14px; background: #fff; color: #0b1931; box-shadow: 0 10px 24px rgba(11, 25, 49, 0.2); }
-.hand { position: absolute; bottom: 22px; width: 41px; height: 60px; }
-.hand:first-of-type { left: -24px; }
-.hand:last-of-type { right: -24px; transform: scaleX(-1); }
+/* --- The luggage tag --- */
+.bagTag { position: relative; padding-top: 34px; color: #0b1931; filter: drop-shadow(0 8px 14px rgba(11, 25, 49, 0.2)); }
+.strap { position: absolute; z-index: 1; left: 50%; top: 0; width: 104px; height: 64px; margin-left: -52px; transform-origin: 50% 100%; animation: swing 5s ease-in-out infinite; }
+.bagPaper { position: relative; background: #fff; border-radius: 0 0 18px 18px; clip-path: polygon(44px 0, calc(100% - 44px) 0, 100% 40px, 100% calc(100% - 18px), calc(100% - 5px) calc(100% - 5px), calc(100% - 18px) 100%, 18px 100%, 5px calc(100% - 5px), 0 calc(100% - 18px), 0 40px); }
+.eyelet { position: absolute; left: 50%; top: 13px; width: 24px; height: 24px; margin-left: -12px; border: 5px solid #0d2655; border-radius: 50%; background: #c7d2e2; }
+.bars { flex: none; width: 104px; height: 50px; opacity: 0.85; background: repeating-linear-gradient(90deg, #0b1931 0 3px, transparent 3px 5px, #0b1931 5px 6px, transparent 6px 10px, #0b1931 10px 14px, transparent 14px 17px, #0b1931 17px 18px, transparent 18px 20px); }
 
 /* --- The key tag --- */
 .tag { position: relative; margin-left: 46px; border-radius: 18px; background: #f56600; color: #0b1931; box-shadow: 0 10px 24px rgba(11, 25, 49, 0.2); }
@@ -47,4 +48,4 @@
 .swipe { scrollbar-width: none; }
 .swipe::-webkit-scrollbar { display: none; }
 
-@media (prefers-reduced-motion: reduce) { .picture, .write, .keys, .sent { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .picture, .write, .keys, .strap, .sent { animation: none; } }

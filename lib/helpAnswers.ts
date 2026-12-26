@@ -57,6 +57,7 @@ export const helpAnswers: HelpAnswer[] = [
   { id: "car-driver", topic: "services", q: "Can I hire a car without a driver?", a: ["Yes. Choose \"I drive\" when you ask for the car."], link: { href: "/car-hire", label: "Hire a car" }, words: "self drive own rent" },
   { id: "airports", topic: "services", q: "Which airports do you go to?", a: ["Kamuzu International (LLW) in Lilongwe, Chileka (BLZ) in Blantyre and Mzuzu (ZZU)."], link: { href: "/airport-taxi", label: "Ask for a pickup" }, words: "airport flight lilongwe blantyre chileka kamuzu" },
   { id: "late-flight", topic: "services", q: "What if my flight is late?", a: ["Give us your flight number when you ask for the pickup. It helps the driver follow the flight. You can also message us from the airport."], words: "delay delayed flight number wait" },
+  { id: "find-driver", topic: "services", q: "How do I find my driver at the airport?", a: ["When we call you, we tell you who is coming and agree with you where to meet. If you can't find the driver, call us or message us on WhatsApp."], link: { href: "/contact", label: "Contact us" }, words: "meet meeting arrivals pickup sign where wait airport" },
   { id: "tour-where", topic: "services", q: "Can I go to a place that is not on the list?", a: ["Yes. Type any place in Malawi, and tell us how many people are coming."], link: { href: "/tours", label: "Plan a trip" }, words: "tour destination lake park mountain other" },
 
   // --- Account and safety ---

@@ -56,7 +56,7 @@ export default async function AirportTaxiPage() {
         listed={
           anything ? (
             <>
-              {pickups.length > 0 && <ServiceSection id="pickups" title="From the airport" intro="Your driver meets you at arrivals. Prices are for the whole vehicle.">{cards(pickups)}</ServiceSection>}
+              {pickups.length > 0 && <ServiceSection id="pickups" title="From the airport" intro="Prices are for the whole vehicle.">{cards(pickups)}</ServiceSection>}
               {dropoffs.length > 0 && <ServiceSection id="dropoffs" title="To the airport" intro="From your hotel or home, in good time for your flight.">{cards(dropoffs)}</ServiceSection>}
               {taxis.length > 0 && <ServiceSection id="taxi" title="Taxi trips" intro="Fixed fares, agreed before you ride."><TaxiFaresClient fares={taxis} /></ServiceSection>}
             </>
@@ -65,8 +65,8 @@ export default async function AirportTaxiPage() {
         requestTitle="Going somewhere else?"
       />
       <div className="mx-auto mt-12 grid max-w-6xl gap-12 px-4 sm:px-8 lg:mt-20 lg:gap-20">
-        <NextSteps steps={[["You ask", "Tell us your flight, or where to pick you up."], ["We call you", "We find a driver and tell you the price. You pay nothing before you agree."], ["Your driver comes", "At the airport, look for the sign with your name."]]} />
-        <ServiceQuestions ids={["airports", "late-flight", "service-price", "really-you"]} />
+        <NextSteps steps={[["You ask", "Tell us your flight, or where to pick you up."], ["We call you", "We find a driver and tell you the price. You pay nothing before you agree."], ["You travel", "We tell you who is coming, and agree with you where to meet."]]} />
+        <ServiceQuestions ids={["airports", "find-driver", "late-flight", "service-price", "really-you"]} />
       </div>
     </main>
   );

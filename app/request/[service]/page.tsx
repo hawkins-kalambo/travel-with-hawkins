@@ -9,7 +9,7 @@ import { serviceFromSlug, SERVICE_LABEL, type ServiceKind } from "@/lib/serviceR
 
 const WORDS: Record<ServiceKind, { title: string; subtitle: string }> = {
   taxi: { title: "Get a taxi", subtitle: "Tell us where and when. We call you with a driver and the price." },
-  airport_pickup: { title: "Airport pickup", subtitle: "Tell us your flight. Your driver waits with your name on a sign." },
+  airport_pickup: { title: "Airport pickup", subtitle: "Tell us your flight. We call you with a driver and the price." },
   airport_dropoff: { title: "Ride to the airport", subtitle: "Tell us your flight, and leave in good time." },
   car_hire: { title: "Hire a car", subtitle: "Tell us the town, the days and who drives." },
   tour: { title: "See Malawi", subtitle: "Tell us where you want to go, and how many you are." },

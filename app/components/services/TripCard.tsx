@@ -4,7 +4,9 @@ import { tourPlaceFor } from "@/lib/tourPlaces";
 import styles from "./services.module.css";
 
 // What the traveller has asked for so far, written onto something they will
-// recognise: the sign a driver holds up, a car's key tag, a postcard.
+// recognise and that is theirs: a luggage tag, a car's key tag, a postcard. It
+// only repeats the traveller's own words, so it promises nothing that differs
+// from one operator to the next.
 
 export type TripDraft = {
   service: ServiceKind;
@@ -44,33 +46,37 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const Hand = () => (
-  <svg className={styles.hand} viewBox="0 0 48 70" aria-hidden="true">
-    <path d="M0 26Q0 16 12 16H22V60H12Q0 60 0 50Z" fill="#0d2655" />
-    <path d="M18 14Q18 8 25 8H36Q43 8 43 14.500T38 21Q45 21 45 27.500T39 34Q45 34 45 40.500T38 47Q43 48 42 54T35 60H25Q18 60 18 52Z" fill="#6b3d26" />
-    <path d="M27 21H38M27 34H39M27 47H38" stroke="#4d2a19" strokeWidth="1.800" strokeLinecap="round" />
-  </svg>
-);
-
 export default function TripCard({ trip, reference }: { trip: TripDraft; reference?: string }) {
   const when = trip.asap ? "As soon as possible" : [dayText(trip.travelDate), trip.travelTime].filter(Boolean).join(", ");
   const stamp = reference && <p className={styles.sent}>Sent {reference}</p>;
 
-  if (trip.service === "airport_pickup") {
+  if (trip.service === "airport_pickup" || trip.service === "airport_dropoff") {
+    const landing = trip.service === "airport_pickup";
+    const airport = airportShort(trip.airport);
+    const place = <Words value={(landing ? trip.destination : trip.pickup).trim()} empty="your hotel or address" className="!inline" />;
     return (
-      <figure aria-label="The sign your driver will hold" className={styles.sign}>
-          <Hand />
-        <div className="rounded-t-[14px] bg-orange px-5 py-2 text-center text-[15px] font-extrabold">Welcome</div>
-        <div className="px-6 pb-4 pt-4 text-center">
-          <Words value={trip.name.trim()} empty="Your name" className="text-[30px] font-extrabold leading-tight tracking-[-0.02em] text-navy" />
-          <p className="mt-1 text-[15px] font-semibold text-[#43566a]">{[trip.flightNumber.trim().toUpperCase(), when].filter(Boolean).join(", ")}</p>
-          <div className="mt-3 border-t-2 border-dashed border-[#c2cedf] pt-3 text-[15px] font-bold leading-snug">
-            {airportShort(trip.airport).town} airport to <Words value={trip.destination.trim()} empty="your hotel or address" />
+      <figure aria-label="Your luggage tag" className={styles.bagTag}>
+        <svg className={styles.strap} viewBox="0 0 120 74" aria-hidden="true">
+          <path d="M60 66C16 40 22 6 60 6S104 40 60 66" fill="none" stroke="#f56600" strokeWidth="9" strokeLinecap="round" />
+        </svg>
+        <div className={styles.bagPaper}>
+          <span aria-hidden="true" className={styles.eyelet} />
+          <div className="flex items-end justify-between gap-4 px-6 pt-12">
+            <div>
+              <p className="text-[15px] font-bold leading-none text-orange-text">{landing ? "Landing at" : "Flying from"}</p>
+              <p className="mt-1.5 text-[64px] font-extrabold leading-[0.85] tracking-[-0.04em] text-navy">{airport.code}</p>
+            </div>
+            <span aria-hidden="true" className={styles.bars} />
           </div>
-          <p className="mt-1 text-sm text-slate-text">{people(trip.passengers)}, {trip.bags} {trip.bags === 1 ? "bag" : "bags"}</p>
-          {stamp && <div className="mt-3 flex justify-center">{stamp}</div>}
+          <p className="px-6 pt-4 text-lg font-extrabold leading-snug">{landing ? <>{airport.town} airport to {place}</> : <>{place} to {airport.town} airport</>}</p>
+          <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2.5 border-t-2 border-dashed border-[#c2cedf] px-6 pb-5 pt-4">
+            <Line label="Name"><Words value={trip.name.trim()} empty="Your name" /></Line>
+            <Line label="Flight"><Words value={trip.flightNumber.trim().toUpperCase()} empty="Not given" /></Line>
+            <Line label={landing ? "You land" : "Flight leaves"}>{when || "Choose a time"}</Line>
+            <Line label="Travelling">{people(trip.passengers)}, {trip.bags} {trip.bags === 1 ? "bag" : "bags"}</Line>
+          </dl>
+          {stamp && <div className="-mt-1 flex justify-end px-6 pb-5">{stamp}</div>}
         </div>
-        <Hand />
       </figure>
     );
   }
@@ -122,19 +128,17 @@ export default function TripCard({ trip, reference }: { trip: TripDraft; referen
     );
   }
 
-  const toAirport = trip.service === "airport_dropoff";
   return (
     <figure aria-label="Your ride" className="relative rounded-[20px] bg-white p-5 text-navy-midnight shadow-[0_10px_24px_rgba(11,25,49,0.16)]">
       <div className="grid grid-cols-[20px_1fr] gap-x-3">
         <span aria-hidden="true" className="flex flex-col items-center pt-1.5"><span className="h-3.5 w-3.5 rounded-full border-[3px] border-navy" /><span className="w-0.5 flex-1 bg-[repeating-linear-gradient(#f56600_0_6px,transparent_6px_11px)]" /></span>
         <div className="pb-4"><p className="text-xs text-slate-text">From</p><Words value={trip.pickup.trim()} empty="Where you are" className="text-lg font-extrabold leading-tight text-navy" /></div>
         <span aria-hidden="true" className="flex justify-center pt-1.5"><span className="h-3.5 w-3.5 rounded-[4px] bg-orange" /></span>
-        <div><p className="text-xs text-slate-text">To</p><Words value={toAirport ? `${airportShort(trip.airport).town} airport (${airportShort(trip.airport).code})` : trip.destination.trim()} empty="Where you are going" className="text-lg font-extrabold leading-tight text-navy" /></div>
+        <div><p className="text-xs text-slate-text">To</p><Words value={trip.destination.trim()} empty="Where you are going" className="text-lg font-extrabold leading-tight text-navy" /></div>
       </div>
       <dl className="mt-4 grid grid-cols-2 gap-3 border-t-2 border-dashed border-[#c2cedf] pt-3.5">
-        <Line label={toAirport ? "Flight leaves" : "Pickup"}>{when || "Choose a time"}</Line>
-        <Line label="Riding">{people(trip.passengers)}{toAirport ? `, ${trip.bags} ${trip.bags === 1 ? "bag" : "bags"}` : ""}</Line>
-        {toAirport && trip.flightNumber.trim() && <Line label="Flight">{trip.flightNumber.trim().toUpperCase()}</Line>}
+        <Line label="Pickup">{when || "Choose a time"}</Line>
+        <Line label="Riding">{people(trip.passengers)}</Line>
         {trip.name.trim() && <Line label="Name">{trip.name.trim()}</Line>}
       </dl>
       {stamp && <div className="mt-3 flex justify-end">{stamp}</div>}
