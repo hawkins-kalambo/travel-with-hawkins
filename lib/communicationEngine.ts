@@ -196,11 +196,11 @@ export async function publishCommunicationEvent(event: CommunicationEvent): Prom
       await createCommunicationNotification({
         profile_id: profileId,
         type: event.type === "commission_approved" ? "commission_approved" : "commission_paid",
-        title: event.type === "commission_approved" ? "Commission Approved ✓" : "Commission Paid 💰",
+        title: event.type === "commission_approved" ? "You earned a commission" : "We paid you",
         message:
           event.type === "commission_approved"
-            ? `A commission of ${amount.toLocaleString()} has been approved for booking ${bookingId}.`
-            : `Your commission of ${amount.toLocaleString()} has been paid.`,
+            ? `MWK ${amount.toLocaleString("en-US")} for booking ${bookingId} is yours. We pay it on the next pay day.`
+            : `We sent you MWK ${amount.toLocaleString("en-US")}. Write to us if it did not arrive.`,
         priority: event.type === "commission_paid" ? "high" : "normal",
         related_type: "referrals",
         related_id: String(event.payload.referral_id || event.payload.referralId || "") || null,

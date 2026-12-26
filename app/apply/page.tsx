@@ -1,18 +1,6 @@
-import type { Metadata } from "next";
-import AmbassadorApplyPage from "../ambassador/apply/page";
+import AmbassadorApplyPage, { metadata } from "../ambassador/apply/page";
 
-export const metadata: Metadata = {
-  title: "Apply to Become an Ambassador",
-  description: "Apply to join the Travel With Hawkins student ambassador programme in Malawi.",
-  alternates: {
-    canonical: "/apply",
-  },
-};
+export { metadata };
+export const revalidate = 3600;
 
-export default function ApplyRoutePage() {
-  return (
-    <>
-      <AmbassadorApplyPage />
-    </>
-  );
-}
+export default AmbassadorApplyPage;

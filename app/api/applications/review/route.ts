@@ -303,6 +303,9 @@ export async function POST(req: NextRequest) {
       faculty: application.faculty || null,
       program: application.program || null,
       year_of_study: application.year_of_study || null,
+      student_id: application.student_id || null,
+      whatsapp_number: application.whatsapp_number || null,
+      profile_image_url: application.profile_image_url || null,
       referral_code: finalReferralCode,
       status: "active",
     };
@@ -364,6 +367,10 @@ export async function POST(req: NextRequest) {
       ambassadorData = ambassadorInsertResponse.data as AmbassadorRecord;
     }
 
+    // Someone who was an ambassador before keeps their first code, so the
+    // email and the admin page must show that one.
+    const activeCode = ambassadorData?.referral_code || finalReferralCode;
+
     // Application status was already claimed atomically above, before
     // account creation started — nothing left to update here.
 
@@ -380,7 +387,7 @@ export async function POST(req: NextRequest) {
       payload: {
         profile_id: userId,
         application_id: applicationId,
-        referral_code: finalReferralCode,
+        referral_code: activeCode,
       },
     });
 
@@ -394,7 +401,7 @@ export async function POST(req: NextRequest) {
             <p>Your ambassador account has been approved and your referral code is now active.</p>
             <ul>
               <li><strong>Email:</strong> ${escapeHtml(email)}</li>
-              <li><strong>Referral code:</strong> ${finalReferralCode}</li>
+              <li><strong>Referral code:</strong> ${activeCode}</li>
             </ul>
             <p>If you do not remember your password, please use the password reset flow on the login page.</p>
           </div>
@@ -407,7 +414,7 @@ export async function POST(req: NextRequest) {
             <ul>
               <li><strong>Email:</strong> ${escapeHtml(email)}</li>
               <li><strong>Temporary password:</strong> ${escapeHtml(passwordToSend)}</li>
-              <li><strong>Referral code:</strong> ${finalReferralCode}</li>
+              <li><strong>Referral code:</strong> ${activeCode}</li>
             </ul>
             <p>Please change your password after first login.</p>
           </div>
@@ -422,13 +429,13 @@ export async function POST(req: NextRequest) {
       console.warn("Failed to send welcome email", e);
     }
 
-    const referralLink = getReferralLink(finalReferralCode);
+    const referralLink = getReferralLink(activeCode);
     return NextResponse.json({
       success: true,
       ambassador: ambassadorData,
       result: {
-        ambassadorId: ambassadorData?.id ?? finalReferralCode,
-        referralCode: finalReferralCode,
+        ambassadorId: ambassadorData?.id ?? activeCode,
+        referralCode: activeCode,
         referralLink,
         username,
         temporaryPassword: passwordToSend,

@@ -1,68 +1,40 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/auth";
+import { fieldInput, fieldLabel, panel, panelTitle, primaryButton } from "@/app/components/booking/styles";
+import { Say, textLink } from "@/app/components/portal/look";
+import AmbassadorAuthShell from "../_components/AmbassadorAuthShell";
 
 export default function AmbassadorForgotPasswordPage() {
   const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const ask = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setLoading(true);
-    setMessage("");
-
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://travelwithhawkins.com";
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${appUrl.replace(/\/$/, "")}/reset-password`,
-    });
-
-    if (error) {
-      setMessage(error.message || "Unable to send reset email.");
-    } else {
-      setMessage("A password reset link has been sent to your inbox.");
-    }
-
+    setError("");
+    setSent(false);
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://www.travelwithhawkins.com";
+    const { error: refused } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${appUrl.replace(/\/$/, "")}/reset-password` });
+    if (refused) setError(refused.message || "We could not send the email. Try again.");
+    else setSent(true);
     setLoading(false);
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-12 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-md rounded-[28px] border border-slate-200 bg-white p-8 shadow-sm">
-        <p className="text-sm font-semibold uppercase tracking-[0.25em] text-navy">Ambassador Portal</p>
-        <h1 className="mt-2 text-2xl font-black text-slate-900">Reset your password</h1>
-        <p className="mt-2 text-sm text-slate-600">Enter the email linked to your ambassador account and we will send a reset link.</p>
-
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div>
-            <label className="mb-1 block text-sm font-semibold text-slate-700" htmlFor="reset-email">Email</label>
-            <input
-              id="reset-email"
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="Enter your ambassador email"
-              className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-2xl bg-navy px-4 py-3 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {loading ? "Sending..." : "Send reset link"}
-          </button>
-        </form>
-
-        {message ? <p className="mt-4 text-sm text-slate-700">{message}</p> : null}
-
-        <Link href="/ambassador/login" className="mt-6 inline-flex text-sm font-semibold text-navy hover:text-navy-midnight">
-          Back to login
-        </Link>
-      </div>
-    </div>
+    <AmbassadorAuthShell title="New password" subtitle="We send a link to your email">
+      <form onSubmit={ask} className={panel}>
+        <h2 className={panelTitle}>Which email do you sign in with?</h2>
+        <label className="mt-4 block"><span className={fieldLabel}>Email</span><input type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className={fieldInput} /></label>
+        {error && <div className="mt-4"><Say tone="bad">{error}</Say></div>}
+        {sent && <div className="mt-4"><Say tone="good">If this email has an account, a link is on its way. Look in your spam folder too.</Say></div>}
+        <button type="submit" disabled={loading} className={`${primaryButton} mt-5 w-full`}>{loading ? "Sending" : "Send me the link"}</button>
+        <Link href="/ambassador/login" className={`${textLink} mt-2`}>Back to sign in</Link>
+      </form>
+    </AmbassadorAuthShell>
   );
 }

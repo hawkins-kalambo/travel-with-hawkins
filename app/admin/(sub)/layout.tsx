@@ -46,7 +46,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/admin/ambassadors", label: "Ambassadors" },
       { href: "/admin/referral-bookings", label: "Referral bookings" },
       { href: "/admin/referrals", label: "Referrals" },
-      { href: "/admin/commission-rates", label: "Commission rates" },
+      { href: "/admin/commission-rates", label: "Ambassador pay" },
     ],
   },
   { title: "Board", links: [{ href: "/admin/board", label: "Board of Advisors" }] },

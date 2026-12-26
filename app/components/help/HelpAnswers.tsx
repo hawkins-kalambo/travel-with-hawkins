@@ -3,7 +3,7 @@ import { IconChevronDown, IconChevronRight } from "../Icon";
 import type { HelpAnswer } from "@/lib/helpAnswers";
 
 /** Questions that open to show their answer. */
-export default function HelpAnswers({ answers, open }: { answers: HelpAnswer[]; /** The answer that starts open. */ open?: string }) {
+export default function HelpAnswers({ answers, open }: { answers: Omit<HelpAnswer, "topic">[]; /** The answer that starts open. */ open?: string }) {
   return (
     <div className="overflow-hidden rounded-[20px] bg-white shadow-[0_4px_14px_rgba(11,25,49,0.07)]">
       {answers.map((answer) => (

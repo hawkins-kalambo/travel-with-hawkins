@@ -1,235 +1,84 @@
 "use client";
 
-import Link from "next/link";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
-import { authFetch } from "@/lib/auth";
-import Card from "@/app/components/ui/Card";
-import PageHeader from "@/app/components/ui/PageHeader";
-import Button from "@/app/components/ui/Button";
-import { LoadingState } from "@/app/components/ui/Spinner";
-
-type AmbassadorProfile = {
-  id?: string;
-  full_name?: string | null;
-  email?: string | null;
-  phone?: string | null;
-  university?: string | null;
-  program?: string | null;
-  status?: string | null;
-  profile_image_url?: string | null;
-  referral_code?: string | null;
-};
-
-type FormMessage = { type: "success" | "error"; text: string };
+import Link from "next/link";
+import { shrinkPhoto } from "@/lib/photo";
+import { fieldInput, fieldLabel, primaryButton, secondaryButton } from "@/app/components/booking/styles";
+import { Panel, Say } from "@/app/components/portal/look";
+import { send } from "@/app/components/portal/send";
+import { useAmbassador } from "../../_components/AmbassadorProvider";
 
 export default function AmbassadorProfilePage() {
-  const [profile, setProfile] = useState<AmbassadorProfile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<FormMessage | null>(null);
-  const [form, setForm] = useState({ phone: "", whatsapp_number: "" });
-  const [profileImageBase64, setProfileImageBase64] = useState<string | null>(null);
-  const [copiedReferral, setCopiedReferral] = useState<"code" | "link" | null>(null);
+  const { me, code, reload } = useAmbassador();
+  const [phone, setPhone] = useState(me.phone ?? "");
+  const [whatsApp, setWhatsApp] = useState(me.whatsapp_number ?? "");
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
-  const referralLink = useMemo(() => {
-    const code = profile?.referral_code?.trim();
-    if (!code) return "";
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://travelwithhawkins.com";
-    return `${appUrl.replace(/\/$/, "")}/book?ref=${encodeURIComponent(code)}`;
-  }, [profile?.referral_code]);
-
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const profileRes = await authFetch("/api/profile", { method: "GET" });
-
-        if (profileRes.ok) {
-          const profileData = (await profileRes.json()) as { profile?: AmbassadorProfile };
-          setProfile(profileData.profile || null);
-          setForm({
-            phone: profileData.profile?.phone || "",
-            whatsapp_number: "",
-          });
-        }
-      } catch (error) {
-        console.error("Failed to load ambassador profile", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    void load();
-  }, []);
-
-  const saveProfile = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!profile?.id) return;
-    setSaving(true);
-    setMessage(null);
-
-    try {
-      const res = await authFetch("/api/ambassadors/me", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          phone: form.phone,
-          whatsapp_number: form.whatsapp_number,
-          profileImageBase64: profileImageBase64 || undefined,
-        }),
-      });
-      const body = (await res.json()) as { success?: boolean; error?: string };
-      if (!res.ok || body.success !== true) throw new Error(body.error || "Unable to update profile");
-      setMessage({ type: "success", text: "Profile updated successfully." });
-      setProfileImageBase64(null);
-    } catch (error) {
-      setMessage({ type: "error", text: error instanceof Error ? error.message : "Unable to update profile" });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleImageSelection = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const choose = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
+    event.target.value = "";
     if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setProfileImageBase64(reader.result);
-        setMessage({ type: "success", text: "New photo selected and will be uploaded on save." });
-      }
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const copyReferralValue = async (value: string, kind: "code" | "link") => {
-    if (!value) return;
+    setError("");
+    setMessage("");
     try {
-      await navigator.clipboard.writeText(value);
-      setCopiedReferral(kind);
-      window.setTimeout(() => setCopiedReferral((current) => (current === kind ? null : current)), 2000);
-    } catch {
-      setMessage({ type: "error", text: `Unable to copy the referral ${kind}. Please select and copy it manually.` });
+      setPhoto(await shrinkPhoto(file));
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "We could not open that photo.");
     }
   };
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setMessage("");
+    const sent = await send("/api/ambassadors/me", "PATCH", { phone, whatsapp_number: whatsApp, ...(photo ? { profileImageBase64: photo } : {}) });
+    if (sent.ok) {
+      setMessage("Your changes are saved.");
+      setPhoto(null);
+      await reload();
+    } else setError(sent.error);
+    setBusy(false);
+  };
 
-  if (loading) {
-    return (
-      <Card>
-        <LoadingState label="Loading ambassador profile…" />
-      </Card>
-    );
-  }
-
+  const picture = photo ?? me.profile_image_url;
+  const facts = [["Your code", code], ["Email", me.email], ["University", me.university], ["Programme", me.program], ["Year of study", me.year_of_study], ["Student number", me.student_id]].filter(([, value]) => value);
   return (
-    <div className="space-y-6">
-      <PageHeader
-        eyebrow="Ambassador account"
-        title="Profile management"
-        actions={
-          <Link href="/ambassador/settings/security" className="btn-muted">
-            Security
-          </Link>
-        }
-      />
-
-      <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-        <Card>
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-6">
+      <Panel>
+        <form onSubmit={(event) => void save(event)}>
           <div className="flex items-center gap-4">
-            <div className="h-20 w-20 overflow-hidden rounded-full bg-gray-100">
-              {profile?.profile_image_url ? (
-                <Image src={profile.profile_image_url} alt={profile.full_name || "Profile"} width={80} height={80} className="h-full w-full object-cover" />
-              ) : (
-                <Image src="/logo.png" alt="Travel with Hawkins logo" width={80} height={80} className="h-full w-full object-cover" />
-              )}
-            </div>
-            <div>
-              <p className="text-xl font-black text-gray-800">{profile?.full_name || "Ambassador"}</p>
-              <p className="text-sm text-gray-500">{profile?.referral_code || "—"}</p>
-              <p className="text-sm text-gray-500">
-                {profile?.university || "—"} • {profile?.program || "—"}
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl border border-gray-200 p-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">Status</p>
-              <p className="mt-1 font-semibold text-gray-800">{profile?.status || "Active"}</p>
-            </div>
-            <div className="rounded-2xl border border-gray-200 p-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">Email</p>
-              <p className="mt-1 font-semibold text-gray-800">{profile?.email || "—"}</p>
-            </div>
-          </div>
-        </Card>
-
-        <Card>
-          <form onSubmit={saveProfile}>
-            <h2 className="text-lg font-black text-gray-800">Edit account details</h2>
-            <div className="mt-4 grid gap-3">
-              <input value={form.phone} onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))} placeholder="Phone number" className="input-field" />
-              <input
-                value={form.whatsapp_number}
-                onChange={(event) => setForm((current) => ({ ...current, whatsapp_number: event.target.value }))}
-                placeholder="WhatsApp number"
-                className="input-field"
-              />
-              <label className="rounded-2xl border border-dashed border-gray-300 p-3 text-sm text-gray-600">
-                <span className="mb-2 block font-semibold text-gray-700">Upload profile photo</span>
-                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleImageSelection} className="block w-full text-sm" />
-              </label>
-              <Button type="submit" disabled={saving}>
-                {saving ? "Saving..." : "Save profile"}
-              </Button>
-            </div>
-            {message && (
-              <p className={`mt-3 text-sm font-medium ${message.type === "success" ? "text-success" : "text-danger"}`}>{message.text}</p>
+            {picture ? (
+              <Image src={picture} width={84} height={84} unoptimized={Boolean(photo)} className="h-[84px] w-[84px] flex-none rounded-full object-cover" alt="Your photo" />
+            ) : (
+              <span aria-hidden="true" className="grid h-[84px] w-[84px] flex-none place-items-center rounded-full bg-navy text-2xl font-extrabold text-white">{(me.full_name ?? "Me").split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join("")}</span>
             )}
-          </form>
-        </Card>
-      </div>
-
-      <Card>
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-700">My referrals</p>
-          <h2 className="mt-1 text-lg font-black text-gray-800">Referral code and link</h2>
-          <p className="mt-1 text-sm text-gray-600">Share your unique link with customers. Bookings made through it will be credited to your account.</p>
-        </div>
-
-        <div className="mt-5 grid gap-4 lg:grid-cols-[0.7fr_1.3fr]">
-          <div>
-            <label htmlFor="profile-referral-code" className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">Referral code</label>
-            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-              <input id="profile-referral-code" value={profile?.referral_code || "Not available"} readOnly className="input-field min-w-0 flex-1 bg-gray-50 font-mono font-semibold" />
-              <button
-                type="button"
-                onClick={() => void copyReferralValue(profile?.referral_code || "", "code")}
-                disabled={!profile?.referral_code}
-                className="whitespace-nowrap rounded-xl border border-primary-200 bg-white px-4 py-3 text-sm font-semibold text-primary-800 transition hover:bg-primary-50 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {copiedReferral === "code" ? "Code copied" : "Copy code"}
-              </button>
+            <div className="min-w-0">
+              <p className="text-xl font-extrabold leading-tight text-navy [overflow-wrap:anywhere]">{me.full_name}</p>
+              <label className="mt-1 inline-flex min-h-11 cursor-pointer items-center text-[15px] font-bold text-navy underline decoration-orange decoration-2 underline-offset-4 focus-within:ring-4 focus-within:ring-orange/40">
+                {picture ? "Change the photo" : "Add a photo"}
+                <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(event) => void choose(event)} />
+              </label>
             </div>
           </div>
-
-          <div>
-            <label htmlFor="profile-referral-link" className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">Referral link</label>
-            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-              <input id="profile-referral-link" value={referralLink || "Not available"} readOnly className="input-field min-w-0 flex-1 bg-gray-50 text-sm" />
-              <button
-                type="button"
-                onClick={() => void copyReferralValue(referralLink, "link")}
-                disabled={!referralLink}
-                className="whitespace-nowrap rounded-xl bg-primary-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {copiedReferral === "link" ? "Link copied" : "Copy referral link"}
-              </button>
-            </div>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <label><span className={fieldLabel}>Phone number</span><input required type="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} className={fieldInput} /></label>
+            <label><span className={fieldLabel}>WhatsApp number</span><input type="tel" value={whatsApp} onChange={(event) => setWhatsApp(event.target.value)} placeholder="0991 234 567" className={fieldInput} /></label>
           </div>
-        </div>
-      </Card>
+          {error && <div className="mt-4"><Say tone="bad">{error}</Say></div>}
+          {message && <div className="mt-4"><Say tone="good">{message}</Say></div>}
+          <button type="submit" disabled={busy} className={`${primaryButton} mt-5 w-full sm:w-auto`}>{busy ? "Saving" : "Save"}</button>
+        </form>
+      </Panel>
+      <Panel title="From your application" note="To change something here, write to us in Messages.">
+        <dl className="mt-3 divide-y divide-[#e6ebf3]">
+          {facts.map(([label, value]) => <div key={String(label)} className="flex justify-between gap-4 py-3"><dt className="flex-none text-[15px] text-slate-text">{label}</dt><dd className="min-w-0 text-right text-[15px] font-bold [overflow-wrap:anywhere]">{value}</dd></div>)}
+        </dl>
+        <Link href="/ambassador/settings/security" className={`${secondaryButton} mt-4 w-full`}>Change password</Link>
+      </Panel>
     </div>
   );
 }
