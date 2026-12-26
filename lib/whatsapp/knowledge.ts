@@ -5,6 +5,8 @@
 // so the live booking flow, the verified tools or a person handles it.
 // Scored by bot.answers.test.ts with the messages in bot.cases.ts.
 
+import { DATE_CHANGE_RULE, FARE_REFUND_RULE, FEE_REFUND_RULE, REFUND_TIME_RULE } from "../bookingPolicy.ts";
+
 // Prompt injection and secret-fishing. "I forgot my password" is a normal
 // account question, so a bare "password" isn't treated as an attack.
 const INJECTION =
@@ -23,12 +25,12 @@ export const APPROVED_BUSINESS_FACTS: readonly string[] = [
   "A student ID is only asked for on campus trips (to or from a university).",
   `Each WhatsApp booking is for one passenger and one seat, with its own booking reference. To book several seats at once (up to 10), use the website: ${SITE}/trips.`,
   "Bus fares are per seat (per person).",
-  "A booking fee is paid online to hold a seat; it is charged once per booking and is separate from the transport fare unless the booking says otherwise.",
+  "A booking fee is paid online to hold a seat; it is charged for each seat and is separate from the transport fare unless the booking says otherwise.",
   "The booking fee is paid on the secure PayChangu page by Airtel Money, TNM Mpamba or card. The fare can be paid online or in cash when boarding.",
   "If the trip is 7 or more days away the booking fee is due within 7 days; if it is sooner the fee is due immediately and the seat is held only briefly.",
   "An unpaid seat is released when its deadline passes; the customer can search again.",
   "Payment is only ever taken on the secure PayChangu checkout page. Travel With Hawkins never asks for a card number, mobile-money PIN, password or one-time code in chat.",
-  "Cancellations and refunds are handled case by case and may depend on timing, the operator and the original payment method — ask an agent with the booking reference.",
+  `Bus ticket refunds: ${FARE_REFUND_RULE} ${FEE_REFUND_RULE} ${DATE_CHANGE_RULE} ${REFUND_TIME_RULE} Ask an agent with the booking reference.`,
   `Car hire, airport pickups, taxis and trips to tourist places are booked on the website: ${SITE}/car-hire, ${SITE}/airport-taxi and ${SITE}/tours.`,
   `Bus companies and other transport operators can apply to list at ${SITE}/operator/register. Students can apply to be ambassadors at ${SITE}/apply.`,
   "For anything else, choose Talk to an Agent, call 0886 470 843 or 0989 127 308, or email contact@travelwithhawkins.com.",
@@ -50,14 +52,14 @@ const RULES: Rule[] = [
   { test: /paid but|payment (failed|not (showing|reflect)|pending)|shows? unpaid|money (was )?(deducted|taken)|charged twice|double charged/, outcome: "unknown" },
 
   // Refunds and changes.
-  { test: /refund|money back/, answer: "Refund requests are handled case by case and may depend on timing, the operator and how you paid. Type *agent* and share your booking ID." },
+  { test: /refund|money back/, answer: `${FARE_REFUND_RULE} ${FEE_REFUND_RULE} ${REFUND_TIME_RULE} To ask for one, type *agent* and share your booking ID.` },
   { test: /cancel/, answer: "Type *my bookings*, choose the booking and tap *Cancel booking*. If it isn't listed, type *agent* with your booking ID." },
-  { test: /reschedul|change (my |the )?(travel )?(date|day|time|bus|name)|postpone/, answer: "Type *agent* and share your booking ID — a team member will help. Changes depend on timing, seats available and the bus company." },
+  { test: /reschedul|change (my |the )?(travel )?(date|day|time|bus|name)|postpone/, answer: `Type *agent* and share your booking ID. ${DATE_CHANGE_RULE}` },
 
   // Payment rules.
   { test: /how long.*(pay|hold|keep)|when (do|should|must) i pay|deadline|expire|released|time to pay|(don.?t|do not|didn.?t) pay/, answer: "If your trip is 7 or more days away, pay the booking fee within 7 days. If it's sooner, pay right away — the seat is only held briefly. An unpaid seat is released when its time runs out, and you can book again." },
-  { test: /booking fee|fare.*separate|separate.*fare|extra (fee|charge)|service fee/, answer: "The booking fee is charged once per booking and is separate from the transport fare. You pay it online to hold your seat; you'll see the amount before you pay. Type *pay* to pay a booking fee." },
-  { test: /per (person|seat|head)|each (person|passenger)/, answer: "Yes — bus fares are per seat (per person). The booking fee is charged once per booking." },
+  { test: /booking fee|fare.*separate|separate.*fare|extra (fee|charge)|service fee/, answer: "The booking fee is charged for each seat and is separate from the transport fare. You pay it online to hold your seat; you'll see the amount before you pay. Type *pay* to pay a booking fee." },
+  { test: /per (person|seat|head)|each (person|passenger)/, answer: "Yes — bus fares are per seat (per person). The booking fee is also charged for each seat." },
   { test: /\b(\d+|two|three|four|five|six|several|many|group|family)\b.*\b(seats?|people|passengers|persons)\b|for my (family|friends|group)/, answer: `On WhatsApp each booking is one seat — make a booking for each passenger. To book up to 10 seats at once, use the website: ${SITE}/trips. Fares are per seat.` },
   { test: /\bcash\b|pay (at|on|when) (the )?(bus|station|depot|stage|board)/, answer: "Yes — the fare can be paid in cash when you board. The booking fee is paid online first (Airtel Money, TNM Mpamba or card) to hold your seat." },
   { test: /secure|is it safe|safe to pay|scam|\bcard\b/, answer: "Pay only on the secure PayChangu page we send you — it takes Airtel Money, TNM Mpamba and cards. We never ask for card details or mobile-money PINs in WhatsApp." },

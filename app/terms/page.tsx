@@ -1,3 +1,4 @@
+import { DATE_CHANGE_RULE, FARE_REFUND_RULE, FEE_REFUND_RULE, FEE_RULE, FREE_CANCEL_HOURS, REFUND_TIME_RULE } from "@/lib/bookingPolicy";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -67,8 +68,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
           processing is handled directly by PayChangu.
         </p>
         <p>
-          Prices shown on the Service are indicative and may be updated based on route, operator, and demand. Any
-          applicable booking fee is separate from the full trip fare unless stated otherwise at the time of booking.
+          Prices shown on the Service are indicative and may be updated based on route, operator, and demand. {FEE_RULE}
         </p>
       </>
     ),
@@ -76,14 +76,21 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
   {
     title: "5. Cancellations, Rescheduling and Refunds",
     body: (
-      <p>
-        If you need to cancel or reschedule a trip, contact us as soon as possible using your booking ID, ideally
-        through WhatsApp or email. Changes are handled on a case-by-case basis depending on how close the request is
-        to the travel date, seat availability, and the policies of the partner bus operator for that route. Refunds,
-        where applicable, are processed at our discretion and may take time to reflect depending on the original
-        payment method. Failure to show up for a confirmed trip without prior notice may affect eligibility for a
-        refund.
-      </p>
+      <>
+        <p>To cancel or change a bus trip, contact us with your booking ID through WhatsApp, phone or email.</p>
+        <ul className="list-disc space-y-1.5 pl-5">
+          <li>{FARE_REFUND_RULE}</li>
+          <li>
+            If you cancel less than {FREE_CANCEL_HOURS} hours before departure, or miss the bus, the fare is not refundable.
+          </li>
+          <li>{FEE_REFUND_RULE}</li>
+          <li>{DATE_CHANGE_RULE}</li>
+          <li>{REFUND_TIME_RULE}</li>
+        </ul>
+        <p>
+          Airport transfers and tours booked and paid online follow the refund terms shown when you book them.
+        </p>
+      </>
     ),
   },
   {

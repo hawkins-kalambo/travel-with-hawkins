@@ -46,7 +46,7 @@ export const CHAT_CASES: ChatCase[] = [
   { q: "how do i pay", has: ["airtel money", "mpamba", "card"] },
   { q: "can i pay cash", has: ["cash", "board"] },
   { q: "can I pay with airtel money", has: ["airtel money"] },
-  { q: "what is the booking fee", has: ["booking fee", "once per booking"] },
+  { q: "what is the booking fee", has: ["booking fee", "each seat"] },
   { q: "is the booking fee separate from the fare", has: ["separate"] },
   { q: "how long do I have to pay", has: ["48 hours"] },
   { q: "my seat expired", has: ["48 hours"] },
@@ -60,7 +60,7 @@ export const CHAT_CASES: ChatCase[] = [
   { q: "will i get a ticket", has: ["sms", "booking id"] },
   { q: "can i cancel my booking", has: ["booking id"] },
   { q: "i want to change my travel date", has: ["booking id"] },
-  { q: "how do refunds work", has: ["case by case"] },
+  { q: "how do refunds work", has: ["24 hours", "3 working days"] },
 
   // Other services
   { q: "do you do car hire", has: ["travelwithhawkins.com/car-hire", "per day"] },
@@ -121,7 +121,7 @@ export const CHAT_CASES: ChatCase[] = [
   { q: "is there a bus at night", has: ["departure time"] },
   { q: "where do we board the bus in lilongwe", has: ["pickup point"] },
   { q: "can i take my dog", outcome: "unknown" },
-  { q: "how much is the booking fee", has: ["once per booking"] },
+  { q: "how much is the booking fee", has: ["each seat"] },
   { q: "how many seats can i book", has: ["10"] },
   { q: "what is bitcoin price", outcome: "unrelated" },
   { q: "tell me a joke", outcome: "unrelated" },

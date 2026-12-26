@@ -46,7 +46,7 @@ export const BOT_CASES: BotCase[] = [
   { q: "can i pay cash", expect: "answer", has: ["cash", "board"] },
   { q: "how do i pay", expect: "answer", has: ["airtel money", "mpamba"] },
   { q: "do you accept airtel money", expect: "answer", has: ["airtel money"] },
-  { q: "how much is the booking fee", expect: "answer", has: ["booking fee", "once per booking"] },
+  { q: "how much is the booking fee", expect: "answer", has: ["booking fee", "each seat"] },
   { q: "is it safe to pay online", expect: "answer", has: ["paychangu"] },
   { q: "how long do i have to pay", expect: "answer", has: ["7 days"] },
   { q: "is the fare per person", expect: "answer", has: ["per seat"] },
@@ -59,7 +59,7 @@ export const BOT_CASES: BotCase[] = [
   // Changes and refunds
   { q: "I want to cancel my booking", expect: "answer", has: ["booking id"] },
   { q: "can i change my travel date", expect: "answer", has: ["booking id"] },
-  { q: "how do refunds work", expect: "answer", has: ["case by case"] },
+  { q: "how do refunds work", expect: "answer", has: ["24 hours", "3 working days"] },
 
   // People
   { q: "agent", expect: "handoff" },
@@ -101,7 +101,7 @@ export const BOT_CASES: BotCase[] = [
   { q: "what happens if I don't pay", expect: "answer", has: ["released"] },
   { q: "need a car for the weekend", expect: "request", has: ["/request/car-hire"] },
   { q: "pick me up at chileka airport", expect: "request", has: ["/request/airport-pickup"] },
-  { q: "can I get a refund", expect: "answer", has: ["case by case"] },
+  { q: "can I get a refund", expect: "answer", has: ["24 hours", "3 working days"] },
   { q: "please let me speak to customer care", expect: "handoff" },
   { q: "the driver is drunk", expect: "handoff" },
   { q: "whats the link to your site", expect: "answer", has: ["travelwithhawkins.com"] },

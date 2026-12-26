@@ -1,5 +1,6 @@
 import "server-only";
 
+import { FARE_REFUND_RULE, FEE_REFUND_RULE, REFUND_TIME_RULE } from "@/lib/bookingPolicy";
 import { runTool, type ToolContext, type ToolResult } from "@/lib/whatsapp/ai/tools";
 import { isAiFeatureEnabled } from "@/lib/whatsapp/ai/flags";
 import type { ControllerOutput } from "@/lib/whatsapp/ai/schema";
@@ -287,9 +288,9 @@ export function formatFromPack(controller: ControllerOutput, pack: FactPack): Li
     case "receipt_request":
       return { text: `We issue a receipt once the booking fee is confirmed. If your fee is paid and you haven't received it, ask our team with your booking reference.`, ...base };
     case "cancellation_information":
-      return { text: `Cancellations and refunds are handled case by case and can depend on timing, the operator and how you paid. Please ask our team with your booking reference.`, ...base };
+      return { text: `${FARE_REFUND_RULE} ${FEE_REFUND_RULE} ${REFUND_TIME_RULE} Please ask our team with your booking reference.`, ...base };
     case "change_request":
-      return { text: `To change a date, route or passenger on an existing booking, contact our team with the booking reference as early as possible — changes depend on availability and the operator.`, ...base };
+      return { text: `To change a date, route or passenger on an existing booking, contact our team with the booking reference as early as possible. You can move a trip to another date once, if seats are available.`, ...base };
     default:
       return { text: null, ...base };
   }
