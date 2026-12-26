@@ -7,7 +7,7 @@ import {
   parseFutureTravelDate,
   parseJourneyStatus,
 } from "@/lib/bookingLifecycle";
-import { notifyCustomerOfJourneyChange, reverseCommissionsForCancelledBookings } from "@/lib/bookingCancellation";
+import { hasCustomerPayment, notifyCustomerOfJourneyChange, reverseCommissionsForCancelledBookings } from "@/lib/bookingCancellation";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { generateTripId, normalizeBookingRecord } from "@/lib/bookingServerUtils";
 import { jsonError } from "@/lib/apiResponse";
@@ -55,11 +55,16 @@ async function writeBookingAudit(args: {
 // Best-effort: if any lookup fails the page still gets its bookings.
 async function loadBookingContext(bookings: { operatorId?: string; departureId?: string }[]) {
   const operatorNames: Record<string, string> = {};
+  // Companies we only try things out with, so pages can leave them out of the money.
+  const testOperators: string[] = [];
   const departures: Record<string, { departureTime: string | null; busName: string | null; registration: string | null }> = {};
 
   try {
-    const { data: operators } = await supabaseAdmin.from("operators").select("id, display_name");
-    for (const operator of operators ?? []) operatorNames[operator.id as string] = String(operator.display_name ?? "");
+    const { data: operators } = await supabaseAdmin.from("operators").select("id, display_name, is_test");
+    for (const operator of operators ?? []) {
+      operatorNames[operator.id as string] = String(operator.display_name ?? "");
+      if (operator.is_test === true) testOperators.push(String(operator.id));
+    }
 
     const departureIds = [...new Set(bookings.map((booking) => booking.departureId).filter((id): id is string => Boolean(id)))];
     if (departureIds.length > 0) {
@@ -90,7 +95,7 @@ async function loadBookingContext(bookings: { operatorId?: string; departureId?:
     console.error("Failed to load booking context", error);
   }
 
-  return { operatorNames, departures };
+  return { operatorNames, testOperators, departures };
 }
 
 export async function GET(request: NextRequest) {
@@ -161,15 +166,18 @@ export async function PATCH(request: NextRequest) {
   try {
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const bookingId = getIdentifier(body.bookingId);
+    // Everyone on one trip: a bus, or the people of one company who have none.
+    const departureId = getIdentifier(body.departureId);
     const tripId = getIdentifier(body.tripId);
+    const companyId = getIdentifier(body.companyId);
     const requestedStatus = body.status === undefined ? undefined : parseJourneyStatus(body.status);
     const requestedTravelDate = body.travelDate === undefined ? undefined : parseFutureTravelDate(body.travelDate);
     const cancellationReason = typeof body.cancellationReason === "string" ? body.cancellationReason.trim() : "";
     const paymentNotes = typeof body.paymentNotes === "string" ? body.paymentNotes.trim() : undefined;
     const requestedFare = body.fare === undefined ? undefined : body.fare;
 
-    if ((!bookingId && !tripId) || (bookingId && tripId)) {
-      return jsonError("Provide exactly one of bookingId or tripId", 400);
+    if ([bookingId, departureId, tripId].filter(Boolean).length !== 1) {
+      return jsonError("Provide exactly one of bookingId, departureId or tripId", 400);
     }
     if (body.status !== undefined && !requestedStatus) {
       return jsonError("Unsupported journey status", 400);
@@ -202,15 +210,26 @@ export async function PATCH(request: NextRequest) {
     }
 
     let lookup = supabaseAdmin.from("bookings").select("*");
-    lookup = bookingId ? lookup.eq("booking_id", bookingId) : lookup.eq("trip_id", tripId!);
+    if (bookingId) lookup = lookup.eq("booking_id", bookingId);
+    else if (departureId) lookup = lookup.eq("departure_id", departureId);
+    else {
+      // The same road on the same day gives the same trip number to every
+      // company, so the company is part of the question. People on a bus are
+      // reached through their bus.
+      lookup = lookup.eq("trip_id", tripId!).is("departure_id", null);
+      lookup = companyId ? lookup.eq("operator_id", companyId) : lookup.is("operator_id", null);
+    }
     if (!auth.isGlobal) lookup = lookup.in("university_id", auth.universityIds);
-    const { data: existingRows, error: lookupError } = await lookup;
+    const { data: foundRows, error: lookupError } = await lookup;
 
     if (lookupError) {
       console.error("Failed to load booking before admin update", lookupError);
       return jsonError("Unable to load booking", 500);
     }
-    if (!existingRows?.length) return jsonError(bookingId ? "Booking not found" : "Trip not found", 404);
+    if (!foundRows?.length) return jsonError(bookingId ? "Booking not found" : "Nobody is booked on this trip", 404);
+    // Cancelled and expired bookings hold no seat, so a change to the trip skips them.
+    const existingRows = bookingId ? foundRows : foundRows.filter((row) => row.status !== "Cancelled" && row.status !== "Expired");
+    if (!existingRows.length) return jsonError("Nobody is booked on this trip", 409);
 
     if (requestedStatus) {
       const invalidRows = existingRows
@@ -226,6 +245,10 @@ export async function PATCH(request: NextRequest) {
     const existingBookings = existingRows.map((row) => normalizeBookingRecord(row as Record<string, unknown>));
     if (requestedTravelDate && !canRescheduleJourney(existingBookings[0]?.status)) {
       return jsonError("Only booked or confirmed journeys can be rescheduled", 409);
+    }
+    // Changing only the date would leave the person on the old bus.
+    if (requestedTravelDate && existingBookings[0]?.departureId) {
+      return jsonError("Choose the bus this person moves to", 409);
     }
     if (requestedFare !== undefined) {
       const fareStatus = existingBookings[0]?.fareStatus;
@@ -244,7 +267,8 @@ export async function PATCH(request: NextRequest) {
     }
 
     let update = supabaseAdmin.from("bookings").update(updatePayload);
-    update = bookingId ? update.eq("booking_id", bookingId) : update.eq("trip_id", tripId!);
+    // Only the bookings checked above, and only if nobody changed them since.
+    update = update.in("booking_id", existingRows.map((row) => String(row.booking_id))).in("status", [...new Set(existingRows.map((row) => String(row.status)))]);
     if (!auth.isGlobal) update = update.in("university_id", auth.universityIds);
     const { data: updatedRows, error: updateError } = await update.select();
 
@@ -276,11 +300,12 @@ export async function PATCH(request: NextRequest) {
               : requestedTravelDate
                 ? "reschedule_booking"
                 : "update_booking",
-          entityId: row.bookingId ?? tripId ?? "unknown",
+          entityId: row.bookingId ?? departureId ?? tripId ?? "unknown",
           previousValue: previous ?? null,
           newValue: row,
           metadata: {
             scope: bookingId ? "booking" : "trip",
+            refundRequired: requestedStatus === "Cancelled" ? hasCustomerPayment(row) : undefined,
             previousTripId: previous?.trip_id ?? null,
             tripId: row.tripId,
             previousTravelDate: previous?.travel_date ?? null,
@@ -311,6 +336,7 @@ export async function PATCH(request: NextRequest) {
       bookings: normalizedRows,
       updatedCount: normalizedRows.length,
       commissionReversal,
+      refundsNeeded: requestedStatus === "Cancelled" ? normalizedRows.filter((row) => hasCustomerPayment(row)).map((row) => row.bookingId) : [],
       message: bookingId ? "Booking updated" : `${normalizedRows.length} trip bookings updated`,
     });
   } catch (error) {

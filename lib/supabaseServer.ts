@@ -176,7 +176,7 @@ export async function resolveAdminRole(user: { id: string; email?: string | null
 export function isViewerAuthorizedRoute(pathname: string): boolean {
   const normalizedPath = pathname.replace(/\/+$/, "") || "/admin";
   if (normalizedPath === "/admin") return true;
-  return ["/admin/trips", "/admin/bookings"].includes(normalizedPath);
+  return ["/admin/trips", "/admin/bookings"].some((page) => normalizedPath === page || normalizedPath.startsWith(`${page}/`));
 }
 
 export function canAccessAdminRoute(role: unknown, pathname: string): boolean {

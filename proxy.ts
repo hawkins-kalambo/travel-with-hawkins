@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { isScopedAdminApi } from "@/lib/adminApiScope";
 import { canAccessAdminRoute, requireAuthenticatedUser, resolveAdminRole } from "@/lib/supabaseServer";
 import { isRateLimited } from "@/lib/rateLimit";
 import { getClientIp } from "@/lib/clientIp";
@@ -266,7 +267,7 @@ export async function proxy(request: NextRequest) {
   // Proxy is only an optimistic gate. These routes perform definitive
   // university assignment and row-scope checks inside their handlers.
   const isUniversityOperationsApiRoute =
-    pathname === "/api/admin/bookings" ||
+    isScopedAdminApi(pathname) ||
     pathname === "/api/bookings" ||
     pathname.startsWith("/api/reports") ||
     pathname === "/api/payments/fare/confirm-cash" ||
