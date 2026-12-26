@@ -325,7 +325,7 @@ export default function SettingsPage() {
 
       <Section id="ambassadors" title="Ambassadors">
         <ul className="divide-y divide-slate-100">
-          <LinkRow href="/admin/commission-rates" label="Commission rates" help="What ambassadors earn per referral, by route." />
+          <LinkRow href="/admin/commission-rates" label="Ambassador pay" help="What each trip pays, bookings to check, and pay days." />
           <LinkRow href="/admin/applications" label="Applications" help="Students applying to be ambassadors." />
         </ul>
       </Section>

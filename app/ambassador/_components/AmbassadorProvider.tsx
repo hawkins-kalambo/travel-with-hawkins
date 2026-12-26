@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Banknote, House, MessageCircle, Share2, Users } from "lucide-react";
 import { authFetch, logout } from "@/lib/auth";
 import { firstNameOf, shareLink, totalsOf, type EarningTrip, type Referral, type Totals } from "@/lib/ambassadorEarnings";
+import { DEFAULT_PAY, type PayPlan } from "@/lib/ambassadorPay";
 import JourneyBand from "@/app/components/booking/JourneyBand";
 import PortalShell, { type PortalLink } from "@/app/components/portal/PortalShell";
 import { Panel, Say, textLink, today } from "@/app/components/portal/look";
@@ -39,6 +40,7 @@ type Value = {
   peopleLoaded: boolean;
   totals: Totals;
   trips: EarningTrip[] | null;
+  pay: PayPlan;
   reload: () => Promise<void>;
   setUnread: (count: number) => void;
 };
@@ -75,6 +77,7 @@ export default function AmbassadorProvider({ children }: { children: ReactNode }
   const [me, setMe] = useState<Ambassador | null>(null);
   const [people, setPeople] = useState<Referral[] | null>(null);
   const [trips, setTrips] = useState<EarningTrip[] | null>(null);
+  const [pay, setPay] = useState<PayPlan>(DEFAULT_PAY);
   const [unread, setUnread] = useState(0);
   const [origin, setOrigin] = useState("https://www.travelwithhawkins.com");
   const [ready, setReady] = useState(false);
@@ -88,9 +91,10 @@ export default function AmbassadorProvider({ children }: { children: ReactNode }
     if (person.role !== "ambassador" || !person.referral_code) return setProblem("other");
     setMe(person);
     setProblem(null);
-    const [referrals, mine] = await Promise.all([read<{ referrals?: Referral[] }>("/api/referrals"), read<{ trips?: EarningTrip[] | null }>("/api/ambassadors/me")]);
+    const [referrals, mine] = await Promise.all([read<{ referrals?: Referral[] }>("/api/referrals"), read<{ trips?: EarningTrip[] | null; pay?: PayPlan }>("/api/ambassadors/me")]);
     setPeople(referrals.data?.success && Array.isArray(referrals.data.referrals) ? referrals.data.referrals : null);
     setTrips(mine.data?.trips ?? null);
+    if (mine.data?.pay) setPay(mine.data.pay);
     setReady(true);
     const messages = await read<{ notifications?: { read_at?: string | null }[] }>("/api/communications");
     setUnread((messages.data?.notifications ?? []).filter((item) => !item.read_at).length);
@@ -107,8 +111,8 @@ export default function AmbassadorProvider({ children }: { children: ReactNode }
     if (!me || !ready) return null;
     const code = me.referral_code ?? "";
     const rows = people ?? [];
-    return { me, code, origin, link: shareLink(origin, code), people: rows, peopleLoaded: people !== null, totals: totalsOf(rows, today()), trips, reload: load, setUnread };
-  }, [me, ready, people, trips, origin, load]);
+    return { me, code, origin, link: shareLink(origin, code), people: rows, peopleLoaded: people !== null, totals: totalsOf(rows, today()), trips, pay, reload: load, setUnread };
+  }, [me, ready, people, trips, pay, origin, load]);
 
   const page = PAGES.find((item) => pathname.startsWith(item.path)) ?? PAGES[0];
   const links: PortalLink[] = [

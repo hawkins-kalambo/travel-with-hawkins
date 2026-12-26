@@ -1,17 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { Camera } from "lucide-react";
-import { formatMwk } from "@/lib/currency";
 import { shrinkPhoto } from "@/lib/photo";
 import { normalizeMalawiPhone } from "@/lib/phoneNumbers";
-import { buildWhatsAppLink } from "@/lib/whatsappLink";
 import { fetchAllUniversities, type ActiveUniversity } from "@/lib/universitiesClient";
 import JourneyBand from "@/app/components/booking/JourneyBand";
 import { fieldInput, fieldLabel, panel, panelTitle, primaryButton, secondaryButton } from "@/app/components/booking/styles";
 import { Panel, Say, textLink } from "@/app/components/portal/look";
-import HowItWorks from "../_components/HowItWorks";
 
 const STEPS = ["You", "Studies", "Why you", "Check"] as const;
 const EMPTY = { full_name: "", student_id: "", email: "", phone: "", whatsapp_number: "", university: "", faculty: "", program: "", year_of_study: "", motivation: "", leadership_experience: "", marketing_experience: "", communities: "" };
@@ -25,7 +22,7 @@ const ON_STEP: Record<number, Problem[]> = {
   3: ["motivation", "photo", "agree"],
 };
 
-export default function ApplyForm({ earn }: { earn: { least: number; most: number } | null }) {
+export default function ApplyForm() {
   const [step, setStep] = useState(1);
   const [form, setForm] = useState(EMPTY);
   const [photo, setPhoto] = useState("");
@@ -105,6 +102,10 @@ export default function ApplyForm({ earn }: { earn: { least: number; most: numbe
     }
   };
 
+  const leave = (event: MouseEvent) => {
+    event.preventDefault();
+    window.location.hash = "";
+  };
   const wrongNote = (name: Problem) => (checked && problem(name) ? <span id={`${name}-wrong`} className="mt-1.5 block text-sm font-semibold text-red-700">{problem(name)}</span> : null);
   const given = (name: Field) => ({
     id: name,
@@ -116,8 +117,8 @@ export default function ApplyForm({ earn }: { earn: { least: number; most: numbe
   });
   const field = (name: Field, label: string, control: ReactNode, wide = false) => <div className={wide ? "sm:col-span-2" : ""}><label htmlFor={name} className={fieldLabel}>{label}</label>{control}{wrongNote(name)}</div>;
 
-  const title = sent ? "We have your application" : "Be our ambassador";
-  const subtitle = sent ? "Thank you. Now it is our turn." : "Share your code on campus. Earn when people travel.";
+  const title = sent ? "We have your application" : "Your application";
+  const subtitle = sent ? "Thank you. Now it is our turn." : "Four short steps. About five minutes.";
   const answers: { on: number; name: string; rows: [string, string][] }[] = [
     { on: 1, name: "You", rows: [["Name", form.full_name], ["Student number", form.student_id], ["Email", form.email], ["Phone", form.phone], ["WhatsApp", form.whatsapp_number]] },
     { on: 2, name: "Studies", rows: [["University", form.university], ["Faculty", form.faculty], ["Programme", form.program], ["Year", form.year_of_study]] },
@@ -127,8 +128,8 @@ export default function ApplyForm({ earn }: { earn: { least: number; most: numbe
   return (
     <div className="bg-off-white text-navy-midnight">
       <div ref={top} className="scroll-mt-24" />
-      <JourneyBand title={title} subtitle={subtitle} {...(sent ? {} : { step, steps: STEPS, stepsLabel: "Applying" })} />
-      <main className="mx-auto grid max-w-6xl items-start gap-4 px-4 pb-16 pt-4 sm:px-8 lg:grid-cols-[1.25fr_1fr] lg:gap-6 lg:pt-8">
+      <JourneyBand title={title} subtitle={subtitle} {...(sent ? {} : { step, steps: STEPS, stepsLabel: "Applying", back: { href: "/apply", label: "Back to what an ambassador does", onClick: leave } })} />
+      <main className="mx-auto max-w-3xl px-4 pb-16 pt-4 sm:px-8 lg:pt-8">
         {sent ? (
           <Panel title="What happens now">
             <p className="mt-3 text-base leading-relaxed text-[#27394d]">We read your application and write to <span className="font-bold [overflow-wrap:anywhere]">{form.email}</span> within 3 to 5 working days. If the answer is yes, you get your own code and a login.</p>
@@ -212,19 +213,6 @@ export default function ApplyForm({ earn }: { earn: { least: number; most: numbe
             {step === 1 && <p className="mt-4 flex flex-wrap items-center gap-x-2 border-t border-[#e6ebf3] pt-3 text-[15px] text-slate-text">An ambassador already? <Link href="/ambassador/login" className={textLink}>Sign in</Link></p>}
           </form>
         )}
-        <div className="contents lg:grid lg:gap-6">
-          {earn && !sent && (
-            <section className={`${step === 1 ? "max-lg:order-first" : ""} rounded-[20px] bg-navy p-5 text-white sm:p-7`}>
-              <p className="text-[15px] font-semibold text-[#dbe4f2]">You earn, for each booking somebody pays</p>
-              <p className="mt-1.5 text-[30px] font-extrabold leading-tight tracking-[-0.02em] tabular-nums">{earn.least === earn.most ? formatMwk(earn.most) : `${formatMwk(earn.least)} to ${earn.most.toLocaleString("en-US")}`}</p>
-              <p className="mt-1.5 text-[15px] leading-snug text-[#dbe4f2]">How much depends on the trip.</p>
-            </section>
-          )}
-          <HowItWorks />
-          <Panel title="Questions?" note="Write to us, and we help you apply.">
-            <a href={buildWhatsAppLink("Hello, I have a question about being an ambassador.")} target="_blank" rel="noopener noreferrer" className={textLink}>Ask on WhatsApp</a>
-          </Panel>
-        </div>
       </main>
     </div>
   );

@@ -42,12 +42,18 @@ export async function PATCH(req: NextRequest) {
 
     console.log("[PATCH /api/commissions] Received request:", { referralId, commissionStatus });
 
-    if (!referralId || !commissionStatus) {
+    // The amount of this one commission, when the team corrects it.
+    const newAmount = body.commissionAmount === undefined ? undefined : Number(body.commissionAmount);
+    if (newAmount !== undefined && (body.commissionAmount === "" || body.commissionAmount === null || !Number.isInteger(newAmount) || newAmount < 0 || newAmount > 1_000_000)) {
+      return jsonError("Write a whole amount, 0 or more.", 400);
+    }
+
+    if (!referralId || (!commissionStatus && newAmount === undefined)) {
       console.log("[PATCH /api/commissions] Validation failed: missing referralId or commissionStatus");
       return jsonError("referralId and commissionStatus are required", 400);
     }
 
-    if (!VALID_COMMISSION_STATUSES.has(commissionStatus)) {
+    if (commissionStatus && !VALID_COMMISSION_STATUSES.has(commissionStatus)) {
       return jsonError(`Invalid commissionStatus. Must be one of: ${Array.from(VALID_COMMISSION_STATUSES).join(", ")}`, 400);
     }
 
@@ -55,17 +61,25 @@ export async function PATCH(req: NextRequest) {
     // should be able to walk it back to pending/approved/cancelled after
     // the fact (including re-submitting "paid" itself, which would just
     // re-fire the commission_paid notification below for no reason).
-    const { data: currentReferral } = await supabaseAdmin.from("referrals").select("commission_status").eq("id", referralId).maybeSingle();
+    const { data: currentReferral } = await supabaseAdmin.from("referrals").select("commission_status, commission_amount").eq("id", referralId).maybeSingle();
     if (currentReferral?.commission_status === "paid") {
       return jsonError("This commission has already been paid and cannot be changed.", 409);
     }
 
     console.log("[PATCH /api/commissions] Updating referral in DB...");
 
+    const now = new Date().toISOString();
+    const change = {
+      ...(commissionStatus ? { commission_status: commissionStatus } : {}),
+      ...(commissionStatus === "approved" ? { approved_at: now } : commissionStatus === "paid" ? { paid_at: now } : {}),
+      ...(newAmount === undefined ? {} : { commission_amount: newAmount }),
+    };
     const { data, error } = await supabaseAdmin
       .from("referrals")
-      .update({ commission_status: commissionStatus })
+      .update(change)
       .eq("id", referralId)
+      // Paid in the meantime by someone else: leave it alone.
+      .neq("commission_status", "paid")
       .select()
       .single();
 
@@ -75,6 +89,16 @@ export async function PATCH(req: NextRequest) {
     }
 
     console.log("[PATCH /api/commissions] Update successful. Updated referral:", data);
+
+    await supabaseAdmin.from("audit_logs").insert({
+      actor_user_id: user?.id ?? null,
+      actor_role: "admin",
+      action: newAmount === undefined ? "commission_status_changed" : "commission_amount_changed",
+      entity_type: "referral",
+      entity_id: referralId,
+      previous_value: currentReferral ?? null,
+      new_value: change,
+    });
 
     // Create notification for the ambassador about commission status change.
     //

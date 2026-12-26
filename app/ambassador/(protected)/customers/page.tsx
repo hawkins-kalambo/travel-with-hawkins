@@ -15,7 +15,7 @@ const IN: Record<Show, Stage[]> = { all: ["unpaid", "checking", "ready", "paid"]
 const WORDS: Record<Stage, string> = { unpaid: "Not paid yet", checking: "Checking", ready: "Earned", paid: "Paid to you", lost: "" };
 
 export default function AmbassadorPeoplePage() {
-  const { me, code, origin, people } = useAmbassador();
+  const { me, code, origin, people, pay } = useAmbassador();
   const [show, setShow] = useState<Show>("all");
   const [search, setSearch] = useState("");
   const now = today();
@@ -37,7 +37,7 @@ export default function AmbassadorPeoplePage() {
     window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };
 
-  if (!people.length) return <div className="max-w-2xl"><HowItWorks title="Nobody has booked with your code yet" /></div>;
+  if (!people.length) return <div className="max-w-2xl"><HowItWorks title="Nobody has booked with your code yet" pay={pay} /></div>;
   const waiting = people.filter((row) => stageOf(row, now) === "unpaid").length;
   return (
     <div className="grid gap-4 lg:max-w-4xl">

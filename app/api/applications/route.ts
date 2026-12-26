@@ -168,13 +168,13 @@ export async function POST(req: NextRequest) {
         return jsonError("You've already submitted an application. We'll be in touch soon — no need to apply again.", 409);
       }
       console.error("Failed to insert application", insertError);
-      return jsonError(insertError.message || "Failed to save application", 500);
+      return jsonError("We could not save your application. Try again, or write to us on WhatsApp.", 500);
     }
 
     return NextResponse.json({ success: true, application: inserted });
   } catch (err) {
     console.error("POST /api/applications error", err);
-    return jsonError(err instanceof Error ? err.message : String(err));
+    return jsonError("We could not send your application. Try again, or write to us on WhatsApp.", 500);
   }
 }
 

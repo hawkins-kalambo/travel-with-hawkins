@@ -3,6 +3,7 @@ import "server-only";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { logError } from "@/lib/logger";
 import { earningTrips, type EarningTrip } from "@/lib/ambassadorEarnings";
+import { readPayPlan, type PayPlan } from "@/lib/ambassadorPay";
 import { routeEnds, type NamedRoute } from "@/lib/routeNames";
 
 /**
@@ -29,4 +30,10 @@ export async function loadEarningTrips(): Promise<EarningTrip[] | null> {
     type: route.commission_type === "percentage" ? "percentage" as const : "fixed" as const,
     amount: Number(route.commission_amount) || 0,
   })));
+}
+
+/** When ambassadors are paid. Every fortnight, until the team sets a day in Admin. */
+export async function loadPayPlan(): Promise<PayPlan> {
+  const { data } = await supabaseAdmin.from("settings").select("referral_program").order("updated_at", { ascending: false }).limit(1).maybeSingle();
+  return readPayPlan((data?.referral_program as Record<string, unknown> | null)?.pay);
 }

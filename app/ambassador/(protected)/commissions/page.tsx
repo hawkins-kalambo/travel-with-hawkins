@@ -2,7 +2,8 @@
 
 import { formatMwk } from "@/lib/currency";
 import { stageOf, type Stage } from "@/lib/ambassadorEarnings";
-import { count, Panel, today } from "@/app/components/portal/look";
+import { nextPayDay, payWords } from "@/lib/ambassadorPay";
+import { count, longDay, Panel, today } from "@/app/components/portal/look";
 import { useAmbassador } from "../../_components/AmbassadorProvider";
 import HowItWorks from "../../_components/HowItWorks";
 import PersonRow from "../../_components/PersonRow";
@@ -16,10 +17,11 @@ const ROAD: { stage: Exclude<Stage, "lost">; name: string; note: string; dot: st
 const monthOf = (value: string | null | undefined) => (/^\d{4}-\d{2}/.test(String(value ?? "")) ? new Date(`${String(value).slice(0, 7)}-15T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }) : "Earlier");
 
 export default function AmbassadorMoneyPage() {
-  const { me, origin, people, totals } = useAmbassador();
+  const { me, origin, people, totals, pay } = useAmbassador();
   const now = today();
   const rows = people.filter((row) => stageOf(row, now) !== "lost");
   const months = [...new Set(rows.map((row) => monthOf(row.created_at)))];
+  const payDay = nextPayDay(pay, now);
   const earned = totals.ready.money + totals.paid.money;
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:gap-6">
@@ -38,9 +40,10 @@ export default function AmbassadorMoneyPage() {
             </li>
           ))}
         </ul>
+        <p className="border-t border-[#e6ebf3] bg-[#f4f8fd] px-5 py-4 text-[15px] leading-relaxed text-[#27394d] sm:px-7"><span className="font-bold">When we pay:</span> {payWords(pay).replace(/^E/, "e")}{payDay && <> Next pay day: <span className="font-bold">{payDay === now ? "today" : longDay(payDay)}</span>.</>}</p>
       </section>
       {rows.length === 0 ? (
-        <HowItWorks />
+        <HowItWorks pay={pay} />
       ) : (
         <Panel title="Each booking">
           {months.map((month) => (

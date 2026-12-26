@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
-import { loadEarningTrips } from "@/lib/ambassadorTripsServer";
-import ApplyForm from "./ApplyForm";
+import { loadEarningTrips, loadPayPlan } from "@/lib/ambassadorTripsServer";
+import ApplyPage from "./ApplyPage";
 
 export const metadata: Metadata = {
   title: "Apply to Become an Ambassador",
-  description: "Apply to join the Travel With Hawkins student ambassador programme in Malawi.",
+  description: "Share your code on campus and earn when people travel. Apply to join the Travel with Hawkins student ambassadors in Malawi.",
   alternates: { canonical: "/apply" },
 };
-// What a booking earns is set by the team; the page picks up a change within the hour.
+// Rates and pay days are set by the team. A change there refreshes this page at once.
 export const revalidate = 3600;
 
 export default async function AmbassadorApplyPage() {
-  const fixed = ((await loadEarningTrips()) ?? []).filter((trip) => trip.type === "fixed").map((trip) => trip.amount);
-  return <ApplyForm earn={fixed.length ? { least: Math.min(...fixed), most: Math.max(...fixed) } : null} />;
+  const [trips, pay] = await Promise.all([loadEarningTrips(), loadPayPlan()]);
+  // A part of the fare can't be shown as one amount, so only fixed amounts are used here.
+  return <ApplyPage trips={(trips ?? []).filter((trip) => trip.type === "fixed")} pay={pay} />;
 }

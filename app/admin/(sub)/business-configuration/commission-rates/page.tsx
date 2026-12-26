@@ -22,12 +22,12 @@ export default function CommissionRatesConfigPage() {
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-xl font-semibold text-slate-900 mb-3">Commission settings</h2>
-          <p className="text-sm text-slate-500 mb-6">Use the dedicated commission rule editor to configure rates. The booking engine will automatically use these rules to calculate and store commissions permanently for each referral booking.</p>
+          <p className="text-sm text-slate-500 mb-6">Set what each trip pays an ambassador. A change counts for new bookings; bookings already made keep their amount.</p>
           <Link
             href="/admin/commission-rates"
             className="inline-flex items-center justify-center rounded-lg bg-navy px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-navy-midnight"
           >
-            Open Commission Rates page
+            Open Ambassador pay
           </Link>
         </div>
       </div>
