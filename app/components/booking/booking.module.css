@@ -24,7 +24,7 @@
 /* Wheels turn only while the coach is on the move. */
 .driver[data-moving="false"] * { animation: none !important; }
 .stops { position: relative; background: #0b1931; }
-.track { position: absolute; left: 12.5%; right: 12.5%; top: 13px; height: 3px; border-radius: 3px; background: #33476e; }
+.track { position: absolute; top: 13px; height: 3px; border-radius: 3px; background: #33476e; }
 .done { height: 100%; border-radius: 3px; background: #f56600; transition: width 1.5s cubic-bezier(0.45, 0.05, 0.25, 1); }
 @media (min-width: 1024px) {
   .scene { height: 120px; }

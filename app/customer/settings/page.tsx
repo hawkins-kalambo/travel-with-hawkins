@@ -1,406 +1,80 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, Eye, Lock } from "lucide-react";
 import { getCurrentUser, logout } from "@/lib/auth";
 import type { CustomerProfile } from "@/lib/customerAuth";
-import CustomerShell from "@/app/customer/_components/CustomerShell";
+import CustomerShell, { CustomerLoading, Notice } from "@/app/customer/_components/CustomerShell";
+import { panel, panelTitle, secondaryButton } from "@/app/components/booking/styles";
 
+// Only settings that change something are shown. The others that used to be
+// here (privacy, newsletter, two-step sign-in...) were stored but nothing read
+// them; their saved values stay in the database.
 export default function CustomerSettingsPage() {
   const router = useRouter();
   const [profile, setProfile] = useState<CustomerProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [reminders, setReminders] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  const [activeTab, setActiveTab] = useState<"notifications" | "privacy" | "security">("notifications");
-  const [settings, setSettings] = useState({
-    emailNotifications: true,
-    notifyBookingConfirmed: true,
-    notifyTripReminder: true,
-    notifyAnnouncements: true,
-    profileVisibility: "private",
-    showBookingHistory: true,
-    newsletterSubscription: true,
-    promotionalEmails: true,
-    twoFactorEnabled: false,
-  });
+  const [message, setMessage] = useState<{ tone: "good" | "bad"; text: string } | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const loadSettings = async () => {
-      try {
-        const currentUser = await getCurrentUser();
-        if (!currentUser) {
-          router.push("/customer/login");
-          return;
-        }
-
-        const [settingsRes, profileRes] = await Promise.all([
-          fetch("/api/customers/settings"),
-          fetch("/api/customers/profile"),
-        ]);
-
-        if (settingsRes.ok) {
-          const data = await settingsRes.json();
-          if (data.success && data.settings) {
-            setSettings((prev) => ({ ...prev, ...data.settings }));
-          }
-        }
-
-        if (profileRes.ok) {
-          const profileData = await profileRes.json();
-          if (profileData.success && profileData.profile) {
-            setProfile(profileData.profile);
-          }
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load settings");
-      } finally {
-        setLoading(false);
-      }
+    let cancelled = false;
+    const load = async () => {
+      if (!(await getCurrentUser())) return router.push("/customer/login");
+      const json = (url: string) => fetch(url).then((res) => (res.ok ? res.json() : null)).catch(() => null);
+      const [settings, profileData] = await Promise.all([json("/api/customers/settings"), json("/api/customers/profile")]);
+      if (cancelled) return;
+      if (settings?.settings) setReminders(settings.settings.notifyTripReminder !== false);
+      else setMessage({ tone: "bad", text: "We could not load your settings. Check your connection and open this page again." });
+      if (profileData?.profile) setProfile(profileData.profile);
+      setLoading(false);
     };
-
-    loadSettings();
+    void load();
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
-  const handleToggle = (key: string) => {
-    setSettings((prev) => ({
-      ...prev,
-      [key]: !prev[key as keyof typeof settings],
-    }));
-  };
-
-  const handleSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const { name, value } = e.target;
-    setSettings((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
-
-  const handleSave = async () => {
+  const change = async (next: boolean) => {
+    setReminders(next);
     setSaving(true);
-    setError("");
-    setSuccess("");
-
-    try {
-      const res = await fetch("/api/customers/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings),
-      });
-      const data = await res.json();
-
-      if (!data.success) {
-        setError(data.error || "Failed to save settings");
-        return;
-      }
-
-      setSuccess("Settings saved successfully!");
-      setTimeout(() => setSuccess(""), 3000);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save settings");
-    } finally {
-      setSaving(false);
-    }
+    setMessage(null);
+    const data = await fetch("/api/customers/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ notifyTripReminder: next }) })
+      .then((res) => res.json())
+      .catch(() => null);
+    setSaving(false);
+    if (data?.success) return setMessage({ tone: "good", text: next ? "Trip reminders are on." : "Trip reminders are off." });
+    setReminders(!next);
+    setMessage({ tone: "bad", text: "That did not save. Check your connection and try again." });
   };
 
-  const handleLogout = async () => {
-    await logout();
-    router.push("/");
-  };
-
-  const handleChangePassword = () => {
-    router.push("/reset-password");
-  };
-
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-100">
-        <div className="text-center">
-          <div className="mb-4 h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-navy mx-auto"></div>
-          <p className="text-slate-600">Loading settings...</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <CustomerLoading active="settings" title="Settings" />;
 
   return (
-    <CustomerShell active="settings" profile={profile} title="Settings" subtitle="Manage your account preferences and security">
-      <div className="mx-auto max-w-4xl">
-        {error && (
-          <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            {error}
+    <CustomerShell active="settings" profile={profile} title="Settings" subtitle="Reminders and sign-in">
+      {message && <Notice tone={message.tone}>{message.text}</Notice>}
+      <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
+        <section className={panel}>
+          <h2 className={panelTitle}>Reminders</h2>
+          <label className="mt-3 flex min-h-14 cursor-pointer items-center justify-between gap-4">
+            <span>
+              <span className="block text-base font-bold leading-snug">Remind me before my trip</span>
+              <span className="mt-0.5 block text-[15px] leading-snug text-slate-text">An SMS with the time and place, for trips you have paid for.</span>
+            </span>
+            <input type="checkbox" role="switch" checked={reminders ?? true} disabled={saving || reminders === null} onChange={(event) => void change(event.target.checked)} className="peer sr-only" />
+            <span aria-hidden="true" className="relative h-8 w-14 flex-none rounded-full bg-[#b9c5d8] transition after:absolute after:left-1 after:top-1 after:h-6 after:w-6 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-navy peer-checked:after:translate-x-6 peer-focus-visible:ring-4 peer-focus-visible:ring-orange/50" />
+          </label>
+        </section>
+        <section className={panel}>
+          <h2 className={panelTitle}>Signing in</h2>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-slate-text [overflow-wrap:anywhere]">You sign in with {profile?.email || "your email"}.</p>
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+            <Link href="/reset-password" className={secondaryButton}>Change password</Link>
+            <button type="button" onClick={() => void logout().then(() => router.push("/"))} className={`${secondaryButton} !border-red-700 !text-red-700 hover:!bg-red-50`}>Sign out</button>
           </div>
-        )}
-
-        {success && (
-          <div className="mb-6 rounded-2xl border border-green-200 bg-green-50 p-4 text-sm text-green-700">
-            {success}
-          </div>
-        )}
-
-        <div className="grid gap-8 lg:grid-cols-4">
-          {/* Sidebar Navigation */}
-          <div className="space-y-2 lg:col-span-1">
-            <button
-              onClick={() => setActiveTab("notifications")}
-              className={`flex w-full items-center gap-2.5 rounded-2xl px-4 py-3 text-left text-sm font-semibold transition ${
-                activeTab === "notifications"
-                  ? "bg-navy text-white"
-                  : "bg-white text-slate-700 hover:bg-slate-50 border border-slate-200"
-              }`}
-            >
-              <Bell size={17} strokeWidth={2.25} /> Notifications
-            </button>
-
-            <button
-              onClick={() => setActiveTab("privacy")}
-              className={`flex w-full items-center gap-2.5 rounded-2xl px-4 py-3 text-left text-sm font-semibold transition ${
-                activeTab === "privacy"
-                  ? "bg-navy text-white"
-                  : "bg-white text-slate-700 hover:bg-slate-50 border border-slate-200"
-              }`}
-            >
-              <Eye size={17} strokeWidth={2.25} /> Privacy
-            </button>
-
-            <button
-              onClick={() => setActiveTab("security")}
-              className={`flex w-full items-center gap-2.5 rounded-2xl px-4 py-3 text-left text-sm font-semibold transition ${
-                activeTab === "security"
-                  ? "bg-navy text-white"
-                  : "bg-white text-slate-700 hover:bg-slate-50 border border-slate-200"
-              }`}
-            >
-              <Lock size={17} strokeWidth={2.25} /> Security
-            </button>
-          </div>
-
-          {/* Content Area */}
-          <div className="lg:col-span-3">
-            {/* Notifications Tab */}
-            {activeTab === "notifications" && (
-              <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
-                <div className="mb-6">
-                  <h2 className="text-xl font-bold text-slate-900">Notification Preferences</h2>
-                  <p className="mt-1 text-sm text-slate-600">Choose how we keep you updated</p>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between rounded-2xl border border-slate-100 p-4">
-                    <div>
-                      <p className="font-semibold text-slate-900">Email Notifications</p>
-                      <p className="text-sm text-slate-600">Receive updates via email</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={settings.emailNotifications}
-                        onChange={() => handleToggle("emailNotifications")}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-navy/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-navy"></div>
-                    </label>
-                  </div>
-
-                  <div className="flex items-center justify-between rounded-2xl border border-slate-100 p-4">
-                    <div>
-                      <p className="font-semibold text-slate-900">Booking Confirmations</p>
-                      <p className="text-sm text-slate-600">Get notified when bookings are confirmed</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={settings.notifyBookingConfirmed}
-                        onChange={() => handleToggle("notifyBookingConfirmed")}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-navy/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-navy"></div>
-                    </label>
-                  </div>
-
-                  <div className="flex items-center justify-between rounded-2xl border border-slate-100 p-4">
-                    <div>
-                      <p className="font-semibold text-slate-900">Trip Reminders</p>
-                      <p className="text-sm text-slate-600">Receive reminders before your trips</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={settings.notifyTripReminder}
-                        onChange={() => handleToggle("notifyTripReminder")}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-navy/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-navy"></div>
-                    </label>
-                  </div>
-
-                  <div className="flex items-center justify-between rounded-2xl border border-slate-100 p-4">
-                    <div>
-                      <p className="font-semibold text-slate-900">Announcements</p>
-                      <p className="text-sm text-slate-600">Important updates and announcements</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={settings.notifyAnnouncements}
-                        onChange={() => handleToggle("notifyAnnouncements")}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-navy/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-navy"></div>
-                    </label>
-                  </div>
-                </div>
-
-                <button
-                  onClick={handleSave}
-                  disabled={saving}
-                  className="w-full rounded-2xl bg-navy px-6 py-3 text-sm font-semibold text-white hover:bg-navy-midnight disabled:opacity-60"
-                >
-                  {saving ? "Saving..." : "Save Preferences"}
-                </button>
-              </div>
-            )}
-
-            {/* Privacy Tab */}
-            {activeTab === "privacy" && (
-              <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
-                <div className="mb-6">
-                  <h2 className="text-xl font-bold text-slate-900">Privacy Settings</h2>
-                  <p className="mt-1 text-sm text-slate-600">Control who can see your information</p>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="rounded-2xl border border-slate-100 p-4">
-                    <label htmlFor="profileVisibility" className="mb-2 block text-sm font-semibold text-slate-700">
-                      Profile Visibility
-                    </label>
-                    <select
-                      id="profileVisibility"
-                      name="profileVisibility"
-                      value={settings.profileVisibility}
-                      onChange={handleSelectChange}
-                      className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-navy focus:ring-4 focus:ring-navy/10"
-                    >
-                      <option value="private">Private (Only you can see)</option>
-                      <option value="public">Public (Everyone can see)</option>
-                    </select>
-                  </div>
-
-                  <div className="flex items-center justify-between rounded-2xl border border-slate-100 p-4">
-                    <div>
-                      <p className="font-semibold text-slate-900">Show Booking History</p>
-                      <p className="text-sm text-slate-600">Allow others to see your bookings</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={settings.showBookingHistory}
-                        onChange={() => handleToggle("showBookingHistory")}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-navy/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-navy"></div>
-                    </label>
-                  </div>
-
-                  <div className="flex items-center justify-between rounded-2xl border border-slate-100 p-4">
-                    <div>
-                      <p className="font-semibold text-slate-900">Newsletter Subscription</p>
-                      <p className="text-sm text-slate-600">Receive our weekly newsletter</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={settings.newsletterSubscription}
-                        onChange={() => handleToggle("newsletterSubscription")}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-navy/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-navy"></div>
-                    </label>
-                  </div>
-
-                  <div className="flex items-center justify-between rounded-2xl border border-slate-100 p-4">
-                    <div>
-                      <p className="font-semibold text-slate-900">Promotional Emails</p>
-                      <p className="text-sm text-slate-600">Special offers and promotions</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={settings.promotionalEmails}
-                        onChange={() => handleToggle("promotionalEmails")}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-navy/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-navy"></div>
-                    </label>
-                  </div>
-                </div>
-
-                <button
-                  onClick={handleSave}
-                  disabled={saving}
-                  className="w-full rounded-2xl bg-navy px-6 py-3 text-sm font-semibold text-white hover:bg-navy-midnight disabled:opacity-60"
-                >
-                  {saving ? "Saving..." : "Save Settings"}
-                </button>
-              </div>
-            )}
-
-            {/* Security Tab */}
-            {activeTab === "security" && (
-              <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
-                <div className="mb-6">
-                  <h2 className="text-xl font-bold text-slate-900">Security Settings</h2>
-                  <p className="mt-1 text-sm text-slate-600">Protect your account</p>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="rounded-2xl border border-slate-100 p-4">
-                    <div className="mb-4">
-                      <p className="font-semibold text-slate-900">Password</p>
-                      <p className="text-sm text-slate-600">Change your password regularly</p>
-                    </div>
-                    <button
-                      onClick={handleChangePassword}
-                      className="rounded-2xl bg-orange px-6 py-2.5 text-sm font-semibold text-navy hover:bg-orange-bright"
-                    >
-                      Change Password
-                    </button>
-                  </div>
-
-                  <div className="flex items-center justify-between rounded-2xl border border-slate-100 p-4">
-                    <div>
-                      <p className="font-semibold text-slate-900">Two-Factor Authentication</p>
-                      <p className="text-sm text-slate-600">Add extra security to your account</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={settings.twoFactorEnabled}
-                        onChange={() => handleToggle("twoFactorEnabled")}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-navy/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-navy"></div>
-                    </label>
-                  </div>
-
-                  <div className="rounded-2xl border border-red-100 bg-red-50 p-4">
-                    <p className="font-semibold text-red-900">Sign Out</p>
-                    <p className="mt-1 text-sm text-red-800">End your session on this device</p>
-                    <button
-                      onClick={handleLogout}
-                      className="mt-4 rounded-2xl bg-red-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-red-700"
-                    >
-                      Sign Out Now
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+        </section>
       </div>
     </CustomerShell>
   );

@@ -43,7 +43,8 @@ function formatLastSeen(iso: string): string {
 export default function WebsiteChatWidget({
   knownContact,
   deferOnPhones = false,
-}: { knownContact?: KnownContact; deferOnPhones?: boolean } = {}) {
+  aboveTabs = false,
+}: { knownContact?: KnownContact; deferOnPhones?: boolean; /** Sits above a bottom menu on phones. */ aboveTabs?: boolean } = {}) {
   const [scrolledPastTop, setScrolledPastTop] = useState(false);
   useEffect(() => {
     if (!deferOnPhones) return;
@@ -242,14 +243,14 @@ export default function WebsiteChatWidget({
       <button
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? "Close chat" : "Chat with Travel with Hawkins"}
-        className={`${deferOnPhones && !scrolledPastTop && !open ? "max-sm:pointer-events-none max-sm:translate-y-4 max-sm:opacity-0" : ""} fixed bottom-5 left-4 z-40 grid h-14 w-14 place-items-center rounded-full border-2 border-white bg-navy shadow-lg shadow-slate-950/25 transition duration-200 hover:-translate-y-1 hover:bg-navy focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange focus-visible:ring-offset-2 sm:bottom-6 sm:left-6 sm:h-12 sm:w-12`}
+        className={`${deferOnPhones && !scrolledPastTop && !open ? "max-sm:pointer-events-none max-sm:translate-y-4 max-sm:opacity-0" : ""} fixed ${aboveTabs ? "bottom-[84px] lg:bottom-6" : "bottom-5 sm:bottom-6"} left-4 z-40 grid h-14 w-14 place-items-center rounded-full border-2 border-white bg-navy shadow-lg shadow-slate-950/25 transition duration-200 hover:-translate-y-1 hover:bg-navy focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange focus-visible:ring-offset-2 sm:left-6 sm:h-12 sm:w-12`}
         tabIndex={deferOnPhones && !scrolledPastTop && !open ? -1 : undefined}
       >
         {open ? <X className="h-7 w-7 text-white sm:h-6 sm:w-6" /> : <MessageCircle className="h-7 w-7 text-white sm:h-6 sm:w-6" />}
       </button>
 
       {open && (
-        <div className="fixed bottom-24 left-4 z-40 flex h-[70vh] max-h-[560px] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-2xl sm:bottom-28 sm:left-6">
+        <div className={`fixed ${aboveTabs ? "bottom-40 max-lg:h-[60vh] lg:bottom-28" : "bottom-24 sm:bottom-28"} left-4 z-40 flex h-[70vh] max-h-[560px] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-2xl sm:left-6`}>
           <div className="flex items-center justify-between gap-3 bg-navy px-5 py-4 text-white">
             <div>
               <p className="font-black">Travel with Hawkins</p>
