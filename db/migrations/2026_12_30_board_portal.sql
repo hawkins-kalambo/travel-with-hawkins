@@ -144,5 +144,6 @@ INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 VALUES ('board-papers', 'board-papers', false, 4194304, ARRAY['application/pdf'])
 ON CONFLICT (id) DO NOTHING;
 
--- Chigwanya Shutter is a test company (told by the owner on 26 Dec 2026).
-UPDATE public.operators SET is_test = true WHERE id = '2c434445-4895-4815-ba25-5f2a559b55b3';
+-- Chigwanya Shutter and Mbique are test companies (told by the owner on 26 Dec 2026).
+UPDATE public.operators SET is_test = true
+WHERE id IN ('2c434445-4895-4815-ba25-5f2a559b55b3', '0d798739-3ff0-4134-bf06-8b45f98273c0');
