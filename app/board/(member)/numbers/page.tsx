@@ -100,7 +100,7 @@ function Numbers({ n }: { n: BoardNumbers }) {
               <>
                 <h3 className="mt-6 text-base font-extrabold">Paid seats by road</h3>
                 <ul className="mt-3 grid gap-2.5">
-                  {n.bookings.roads.map((road) => (
+                  {n.bookings.roads.slice(0, 5).map((road) => (
                     <li key={road.road} className="grid grid-cols-[1fr_2.5rem] items-center gap-x-3">
                       <span className="col-span-2 text-[15px] text-[#43566a]">{road.road}</span>
                       <span className="block h-3.5 rounded-r bg-navy" style={{ width: `${(road.seats / roadMost) * 100}%` }} />

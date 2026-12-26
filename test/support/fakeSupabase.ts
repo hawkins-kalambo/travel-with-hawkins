@@ -10,6 +10,8 @@ type Filter = (row: Row) => boolean;
 export type FakeDb = {
   tables: Record<string, Row[]>;
   unique: Record<string, string[][]>;
+  /** Column defaults, added to rows made by upsert. */
+  defaults: Record<string, Row>;
   from: (table: string) => Query;
 };
 
@@ -26,6 +28,7 @@ class Query {
   private countMode = false;
   private headOnly = false;
   private limitN: number | null = null;
+  private rangeOf: [number, number] | null = null;
   private orders: { col: string; asc: boolean }[] = [];
 
   private db: FakeDb;
@@ -44,12 +47,12 @@ class Query {
     return this;
   }
   insert(rows: Row | Row[]) { this.mode = "insert"; this.payload = Array.isArray(rows) ? rows : [rows]; return this; }
-  upsert(row: Row, opts: { onConflict: string }) {
+  upsert(row: Row, opts: { onConflict: string; ignoreDuplicates?: boolean }) {
     const cols = opts.onConflict.split(",");
     const rows = this.rows();
     const existing = rows.find((r) => cols.every((c) => r[c] === row[c]));
-    if (existing) Object.assign(existing, row);
-    else rows.push({ id: newId(), created_at: new Date().toISOString(), ...row });
+    if (!existing) rows.push({ id: newId(), created_at: new Date().toISOString(), ...this.db.defaults[this.table], ...row });
+    else if (!opts.ignoreDuplicates) Object.assign(existing, row);
     return Promise.resolve({ data: null, error: null });
   }
   update(patch: Row) { this.mode = "update"; this.patch = patch; return this; }
@@ -83,6 +86,7 @@ class Query {
     return this;
   }
   order(col: string, opts?: { ascending?: boolean }) { this.orders.push({ col, asc: opts?.ascending !== false }); return this; }
+  range(from: number, to: number) { this.rangeOf = [from, to + 1]; return this; }
   limit(n: number) { this.limitN = n; return this; }
   maybeSingle() { return this.run().then((r) => ({ ...r, data: Array.isArray(r.data) ? r.data[0] ?? null : r.data })); }
   single() { return this.run().then((r) => ({ ...r, data: Array.isArray(r.data) ? r.data[0] ?? null : r.data })); }
@@ -136,6 +140,7 @@ class Query {
       out = [...out].sort((a, b) => (String(a[o.col] ?? "") < String(b[o.col] ?? "") ? -1 : String(a[o.col] ?? "") > String(b[o.col] ?? "") ? 1 : 0) * (o.asc ? 1 : -1));
     }
     const count = out.length;
+    if (this.rangeOf) out = out.slice(...this.rangeOf);
     if (this.limitN !== null) out = out.slice(0, this.limitN);
     if (this.headOnly) return { data: null, error: null, count };
     return { data: out.map((r) => this.embed(r)), error: null, count: this.countMode ? count : undefined };
@@ -160,10 +165,11 @@ export function saveRouteStops(db: FakeDb, args: Record<string, unknown>) {
   return { data: null, error: null };
 }
 
-export function createFakeDb(seed: Record<string, Row[]> = {}, unique: Record<string, string[][]> = {}): FakeDb {
+export function createFakeDb(seed: Record<string, Row[]> = {}, unique: Record<string, string[][]> = {}, defaults: Record<string, Row> = {}): FakeDb {
   const db: FakeDb = {
     tables: Object.fromEntries(Object.entries(seed).map(([k, v]) => [k, v.map((r) => ({ ...r }))])),
     unique,
+    defaults,
     from: (table: string) => new Query(db, table),
   };
   return db;

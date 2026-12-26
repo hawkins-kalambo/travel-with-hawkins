@@ -1,4 +1,4 @@
-import { addMonths, BOARD_COUNTS_FROM, malawiDay } from "@/lib/board";
+import { addMonths, BOARD_COUNTS_FROM, malawiDay, monthName } from "@/lib/board";
 import { placeLabel } from "@/lib/placeSearch";
 import { universityCode } from "@/lib/journeyScene";
 
@@ -30,7 +30,7 @@ export type BoardNumbers = {
   /** Null in the first month: there is nothing to compare with yet. */
   previous: { from: string; to: string; bookedSeats: number; paidSeats: number; received: number; replyMinutes: number | null; ambassadorSeats: number } | null;
   months: { month: string; bookedSeats: number; paidSeats: number; received: number }[];
-  bookings: { bookedSeats: number; paidSeats: number; travelledSeats: number; roads: { road: string; seats: number }[] };
+  bookings: { bookedSeats: number; paidSeats: number; travelledSeats: number; /** Every road, the busiest first. */ roads: { road: string; seats: number }[] };
   money: { received: number; refunds: number; commission: number; left: number };
   companies: { active: number; buses: number; busesWithPapers: number; endingSoon: { what: string; days: number }[]; incidents: number; incidentsOpen: number; rating: number | null; ratings: number };
   service: { replyMinutes: number | null; replies: number; ticketsSolved: number; ticketsOpen: number; ticketsOld: number; requests: number; requestsWaiting: number };
@@ -97,11 +97,44 @@ export function usualReplyMinutes(messages: Row[], inPeriod: (value: unknown) =>
   return { minutes: Math.round(waits.length % 2 ? waits[middle] : (waits[middle - 1] + waits[middle]) / 2), replies: waits.length };
 }
 
+const FIRST_MONTH = BOARD_COUNTS_FROM.slice(0, 7);
+
+/** The bookings the board's totals are made from: no tests, nothing from before counting began. */
+export function countedBookings(all: Pick<BoardRecords, "bookings" | "operators">): Row[] {
+  const testCompanies = new Set(all.operators.filter((o) => o.is_test === true).map((o) => str(o.id)));
+  return all.bookings.filter((b) => b.is_test !== true && !testCompanies.has(str(b.operator_id)) && monthOf(b.created_at) >= FIRST_MONTH);
+}
+
+/** The month in weeks: 1 to 7, 8 to 14, and so on. The last one is short. */
+export function boardWeeks(all: Pick<BoardRecords, "bookings" | "operators">, month: string): { label: string; bookedSeats: number; paidSeats: number; received: number }[] {
+  const bookings = countedBookings(all);
+  const [year, number] = month.split("-").map(Number);
+  const days = new Date(Date.UTC(year, number, 0)).getUTCDate();
+  return [1, 8, 15, 22, 29]
+    .filter((first) => first <= days)
+    .map((first) => {
+      const last = Math.min(first + 6, days);
+      const inWeek = (value: unknown) => {
+        const at = time(value);
+        if (Number.isNaN(at)) return false;
+        const day = malawiDay(at);
+        return day.startsWith(month) && Number(day.slice(8)) >= first && Number(day.slice(8)) <= last;
+      };
+      const booked = bookings.filter((b) => inWeek(b.created_at));
+      return {
+        label: `${first} to ${last} ${monthName(month)}`,
+        bookedSeats: sum(booked, seats),
+        paidSeats: sum(booked.filter(isPaid), seats),
+        received: sum(bookings.filter((b) => PAID.includes(str(b.booking_fee_status)) && inWeek(b.booking_fee_paid_at)), (b) => num(b.booking_fee_amount)),
+      };
+    });
+}
+
 const DOCUMENT_NAMES: Record<string, string> = { operator: "A company paper", vehicle: "A bus paper", driver: "A driver's paper" };
 
 export function boardNumbers(all: BoardRecords, options: { month: string; span: number; now: number }): BoardNumbers {
   const { month, span, now } = options;
-  const start = BOARD_COUNTS_FROM.slice(0, 7);
+  const start = FIRST_MONTH;
   const later = (a: string, b: string) => (a > b ? a : b);
   const from = later(addMonths(month, 1 - span), start);
   const within = (first: string, last: string) => (value: unknown) => {
@@ -113,7 +146,7 @@ export function boardNumbers(all: BoardRecords, options: { month: string; span: 
   // --- Leave out tests ---
   const testCompanies = new Set(all.operators.filter((o) => o.is_test === true).map((o) => str(o.id)));
   const real = (row: Row) => !testCompanies.has(str(row.operator_id));
-  const bookings = all.bookings.filter((b) => b.is_test !== true && real(b) && monthOf(b.created_at) >= start);
+  const bookings = countedBookings(all);
   const counted = new Set(bookings.map((b) => str(b.booking_id)));
   const operators = all.operators.filter((o) => o.is_test !== true && o.status === "active");
   const running = new Set(operators.map((o) => str(o.id)));
@@ -176,7 +209,7 @@ export function boardNumbers(all: BoardRecords, options: { month: string; span: 
       bookedSeats: sum(period, seats),
       paidSeats: sum(paid, seats),
       travelledSeats: sum(paid.filter((b) => b.boarded_at || ["Completed", "Arrived"].includes(str(b.status))), seats),
-      roads: [...roads].map(([name, count]) => ({ road: name, seats: count })).sort((a, b) => b.seats - a.seats || a.road.localeCompare(b.road)).slice(0, 5),
+      roads: [...roads].map(([name, count]) => ({ road: name, seats: count })).sort((a, b) => b.seats - a.seats || a.road.localeCompare(b.road)),
     },
     money: { received, refunds, commission, left: received - refunds - commission },
     companies: {

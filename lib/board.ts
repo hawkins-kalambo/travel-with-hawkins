@@ -81,4 +81,4 @@ export type BoardMeeting = { id: string; title: string; startsAt: string; endsAt
 export type BoardPaper = { id: string; title: string; meetingId: string | null; voteId: string | null; createdAt: string; read: boolean };
 export type BoardUpdate = { body: string; author: string; createdAt: string; planSteps: string[]; planAt: number };
 export type BoardAdvisor = { id: string; name: string; isChair: boolean; needsPromise: boolean };
-export type BoardData = { advisor: BoardAdvisor; advisorCount: number; update: BoardUpdate | null; advice: BoardAdvice[]; votes: BoardVote[]; meetings: BoardMeeting[]; papers: BoardPaper[] };
+export type BoardData = { advisor: BoardAdvisor; advisorCount: number; update: BoardUpdate | null; advice: BoardAdvice[]; votes: BoardVote[]; meetings: BoardMeeting[]; papers: BoardPaper[]; /** The newest monthly report, until this advisor has opened it. */ newReport: { month: string; sentAt: string } | null };

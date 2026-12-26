@@ -78,3 +78,40 @@ export function roadPath(from: MapTown, to: MapTown): string {
 
 /** Every road on the map, drawn faintly under the chosen one. */
 export const ALL_ROADS = MALAWI_ROADS.map((road) => smoothPath(road.places)).join("");
+
+/** Where a place falls on the map's own grid, for drawings other than the homepage's. */
+export const placeOnMap = (name: string): Point => pointOf(name);
+
+export type FlowPiece = { seats: number; /** Start, two bends, end. */ curve: readonly [Point, Point, Point, Point] };
+
+/**
+ * How many seats travelled over each piece of road, for the board report's
+ * cover. Seats from different trips add up where they share a road. The names
+ * are the ones bookings use; a pair no road joins is left out.
+ */
+export function seatsOnRoads(trips: readonly { from: string; to: string; seats: number }[]): { pieces: FlowPiece[]; ends: { name: string; at: Point }[] } {
+  const pieces = new Map<string, { seats: number; curve: FlowPiece["curve"] }>();
+  const ends = new Map<string, Point>();
+  for (const trip of trips) {
+    const names = placesAlong(trip.from, trip.to);
+    if (names.length < 2) continue;
+    // Always follow a road in the same direction, so shared pieces have the same bends.
+    if (pointOf(names[0])[1] > pointOf(names[names.length - 1])[1]) names.reverse();
+    const points = names.map(pointOf);
+    for (const end of [trip.from, trip.to]) ends.set(end, pointOf(end));
+    for (let i = 0; i < points.length - 1; i += 1) {
+      const key = `${names[i]}|${names[i + 1]}`;
+      const known = pieces.get(key);
+      if (known) {
+        known.seats += trip.seats;
+        continue;
+      }
+      const [before, start, end, after] = [points[Math.max(0, i - 1)], points[i], points[i + 1], points[Math.min(points.length - 1, i + 2)]];
+      pieces.set(key, {
+        seats: trip.seats,
+        curve: [start, [start[0] + (end[0] - before[0]) / 6, start[1] + (end[1] - before[1]) / 6], [end[0] - (after[0] - start[0]) / 6, end[1] - (after[1] - start[1]) / 6], end],
+      });
+    }
+  }
+  return { pieces: [...pieces.values()], ends: [...ends].map(([name, at]) => ({ name, at })) };
+}

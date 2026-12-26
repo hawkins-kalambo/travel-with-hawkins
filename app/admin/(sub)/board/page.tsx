@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { authFetch } from "@/lib/auth";
 import { BOARD_AREAS, BOARD_COUNTS_FROM, CHOICES, clock, DECISIONS, fullDay, shortDay, tally, type AgendaItem, type AgreedItem, type BoardArea, type Choice, type Decision } from "@/lib/board";
+import ReportsTab from "./ReportsTab";
 import { buttonDanger, buttonPrimary, buttonSecondary, Card, inputClass, labelClass, Notice, PageHeading, Pill } from "@/app/operator/_components/portal/ui";
 
 type Advisor = { id: string; email: string; name: string; about: string | null; isChair: boolean; joined: boolean; lastSeenAt: string | null };
@@ -27,6 +28,7 @@ type Act = (body: Record<string, unknown>, done: string) => Promise<boolean>;
 const TABS = [
   { key: "waiting", label: "Waiting for you" },
   { key: "advisors", label: "Advisors" },
+  { key: "reports", label: "Monthly reports" },
   { key: "votes", label: "Votes" },
   { key: "meetings", label: "Meetings" },
   { key: "papers", label: "Papers" },
@@ -51,7 +53,12 @@ export default function AdminBoardPage() {
     else setMessage({ tone: "error", text: result?.error ?? "Couldn't reach the server. Try again." });
   }, []);
   useEffect(() => {
-    const first = window.setTimeout(() => void load(), 0);
+    const first = window.setTimeout(() => {
+      // The email about a report links straight to its tab.
+      const asked = new URLSearchParams(window.location.search).get("tab");
+      if (TABS.some((item) => item.key === asked)) setTab(asked as Tab);
+      void load();
+    }, 0);
     return () => window.clearTimeout(first);
   }, [load]);
 
@@ -94,6 +101,7 @@ export default function AdminBoardPage() {
             </>
           )}
           {tab === "advisors" && <Advisors data={data} act={act} />}
+          {tab === "reports" && <ReportsTab />}
           {tab === "votes" && <Votes data={data} now={now} act={act} />}
           {tab === "meetings" && <Meetings data={data} now={now} act={act} />}
           {tab === "papers" && <Papers data={data} act={act} finish={finish} />}
