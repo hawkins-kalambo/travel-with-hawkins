@@ -2,12 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { IconMail, IconPhone, IconWhatsApp } from "../Icon";
 import { whatsappUrl } from "../WhatsAppButton";
-
-const CONTACT_EMAIL = "contact@travelwithhawkins.com";
-const CONTACT_PHONES = [
-  { href: "tel:+265886470843", label: "0886 470 843" },
-  { href: "tel:+265989127308", label: "0989 127 308" },
-];
+import { CONTACT_EMAIL, CONTACT_PHONES } from "@/lib/contactDetails";
 
 const BOOK_LINKS: Array<[string, string]> = [
   ["Bus tickets", "/trips"],
@@ -19,6 +14,7 @@ const BOOK_LINKS: Array<[string, string]> = [
 ];
 
 const HELP_LINKS: Array<[string, string]> = [
+  ["Help Centre", "/help"],
   ["Find my booking", "/payment"],
   ["My account", "/customer/login"],
   ["Refunds and safety", "/refunds"],

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { fieldInput, fieldLabel, primaryButton } from "../components/booking/styles";
 
 type FormStatus =
   | { type: "idle"; message: "" }
@@ -55,12 +56,11 @@ export default function ContactForm() {
   }
 
   return (
-    <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <label className="text-sm font-bold text-slate-700">
-          Name
+    <form className="mt-5 grid gap-4" onSubmit={handleSubmit}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block"><span className={fieldLabel}>Name</span>
           <input
-            className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none transition focus:border-navy focus:ring-2 focus:ring-blue-100"
+            className={fieldInput}
             name="name"
             value={fields.name}
             onChange={(event) => setFields({ ...fields, name: event.target.value })}
@@ -69,10 +69,9 @@ export default function ContactForm() {
             required
           />
         </label>
-        <label className="text-sm font-bold text-slate-700">
-          Email
+        <label className="block"><span className={fieldLabel}>Email</span>
           <input
-            className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none transition focus:border-navy focus:ring-2 focus:ring-blue-100"
+            className={fieldInput}
             name="email"
             type="email"
             value={fields.email}
@@ -83,10 +82,9 @@ export default function ContactForm() {
           />
         </label>
       </div>
-      <label className="block text-sm font-bold text-slate-700">
-        Subject
+      <label className="block"><span className={fieldLabel}>Subject</span>
         <input
-          className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none transition focus:border-navy focus:ring-2 focus:ring-blue-100"
+          className={fieldInput}
           name="subject"
           value={fields.subject}
           onChange={(event) => setFields({ ...fields, subject: event.target.value })}
@@ -94,10 +92,9 @@ export default function ContactForm() {
           required
         />
       </label>
-      <label className="block text-sm font-bold text-slate-700">
-        Message
+      <label className="block"><span className={fieldLabel}>Message</span>
         <textarea
-          className="mt-2 min-h-40 w-full resize-y rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none transition focus:border-navy focus:ring-2 focus:ring-blue-100"
+          className={`${fieldInput} min-h-40 resize-y py-3`}
           name="message"
           value={fields.message}
           onChange={(event) => setFields({ ...fields, message: event.target.value })}
@@ -121,11 +118,11 @@ export default function ContactForm() {
       )}
 
       <button
-        className="rounded-xl bg-navy px-6 py-3 font-bold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60"
+        className={`${primaryButton} w-full sm:w-auto sm:justify-self-start`}
         type="submit"
         disabled={submitting}
       >
-        {submitting ? "Sending..." : "Send message"}
+        {submitting ? "Sending" : "Send message"}
       </button>
     </form>
   );
