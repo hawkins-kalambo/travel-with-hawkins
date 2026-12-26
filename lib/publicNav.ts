@@ -17,6 +17,7 @@ export const PUBLIC_PREFIXES = [
   "/contact",
   "/terms",
   "/privacy",
+  "/refunds",
   "/payment",
   "/rate",
   "/request",

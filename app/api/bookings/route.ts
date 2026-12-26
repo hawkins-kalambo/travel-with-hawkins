@@ -16,6 +16,7 @@ import { addMinutesToTime, dayOffset } from "@/lib/routeStops";
 import { loadStops, toSegmentStops } from "@/lib/operatorRoutes";
 import { segmentForStops } from "@/lib/routeSegments";
 import { addDays, formatTripDate } from "@/lib/tripSearch";
+import { bookingFeeTotal } from "@/lib/bookingPolicy";
 import { payByText, payLink } from "@/lib/paymentReminders";
 import { jsonError } from "@/lib/apiResponse";
 import { isFeatureEnabled } from "@/lib/featureFlags";
@@ -617,7 +618,9 @@ export async function POST(req: Request) {
     // matches this flow's "District - University (CODE)" destination text.
     // Booking fee is always resolved server-side from settings — the client
     // never gets to decide what it owes.
-    const bookingFeeAmount = getPositiveNumber((settingsData as Record<string, unknown> | null)?.booking_fee) ?? 0;
+    // Bus tickets pay it for each seat; a taxi or hired car is one vehicle.
+    const feePerSeat = getPositiveNumber((settingsData as Record<string, unknown> | null)?.booking_fee) ?? 0;
+    const bookingFeeAmount = resolvedServiceType === "intercity" ? bookingFeeTotal(feePerSeat, seats) : feePerSeat;
     const bookingExpiresAt = computeBookingExpiryIso();
 
     let ambassadorId: string | undefined;

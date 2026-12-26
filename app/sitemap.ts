@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next";
-
-const baseUrl = "https://travelwithhawkins.com";
+import { SITE_URL as baseUrl } from "@/lib/siteUrl";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date();
@@ -52,6 +51,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${baseUrl}/apply`,
       lastModified,
       changeFrequency: "monthly",
+      priority: 0.6,
+    },
+    {
+      url: `${baseUrl}/refunds`,
+      lastModified,
+      changeFrequency: "yearly",
       priority: 0.6,
     },
     {

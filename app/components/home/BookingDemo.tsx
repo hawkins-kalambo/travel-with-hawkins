@@ -8,7 +8,7 @@ import styles from "./home.module.css";
 
 const steps = (fee: string | null) => [
   { title: "Choose your bus and seat", text: "Compare times and prices, then tap the seat you want." },
-  { title: fee ? `Pay ${fee} to hold it` : "Pay the booking fee to hold it", text: "This booking fee is not refundable. Pay the bus fare online, or in cash when you board." },
+  { title: fee ? `Pay ${fee} to hold it` : "Pay the booking fee to hold it", text: "The booking fee is for each seat and isn't refundable if you cancel. Pay the bus fare online, or in cash when you board." },
   { title: "Show your ticket and board", text: "We send it by SMS. The conductor scans its QR code." },
 ];
 

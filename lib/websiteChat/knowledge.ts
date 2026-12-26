@@ -12,6 +12,8 @@ const INJECTION =
 
 export type KnowledgeAnswer = { outcome: "answered"; text: string } | { outcome: "unknown" | "unrelated" | "unsafe" };
 
+import { DATE_CHANGE_RULE, FARE_REFUND_RULE, FEE_REFUND_RULE, FEE_RULE, REFUND_TIME_RULE } from "../bookingPolicy.ts";
+
 const SITE = "travelwithhawkins.com";
 
 /**
@@ -22,7 +24,7 @@ export const WEBSITE_CHAT_FACTS: readonly string[] = [
   "Travel With Hawkins books bus tickets across Malawi (town to town and to/from university campuses), car hire, airport pickups and taxis, and trips to tourist places.",
   `Book a bus on the Bus tickets page (${SITE}/trips): choose From, To, date and passengers, pick a bus, add the passenger details, then pay the booking fee. No account is needed.`,
   "Bus fares are per seat (per person). One booking can be for 1 to 10 passengers; the fare is the seat price times the passengers.",
-  "The booking fee is a fixed amount charged once per booking, separate from the fare. It is paid online to hold the seat.",
+  `${FEE_RULE} It is paid online to hold the seat.`,
   "A website booking is held for 48 hours for the booking fee; an unpaid booking is released after that and the traveller can book again.",
   "The booking fee is paid online by Airtel Money, TNM Mpamba or card on the secure PayChangu page. The fare can then be paid online, or in cash when boarding.",
   "After booking, the traveller sees a booking ID and gets the details by SMS (and email if given).",
@@ -33,7 +35,7 @@ export const WEBSITE_CHAT_FACTS: readonly string[] = [
   `Car hire (${SITE}/car-hire): cars by the day from partners, with a driver or self-drive.`,
   `Airport pickups and taxis (${SITE}/airport-taxi): Kamuzu International (LLW) and Chileka (BLZ), prices for the whole vehicle, and fixed-fare city taxis.`,
   `Tours (${SITE}/tours): private trips to places like Lake Malawi, Liwonde and Mulanje; visitors can pay by card, with kwacha prices and a dollar estimate.`,
-  "Cancellations, date changes and refunds are handled case by case by the team with the booking ID.",
+  `Bus ticket refunds: ${FARE_REFUND_RULE} ${FEE_REFUND_RULE} ${DATE_CHANGE_RULE} ${REFUND_TIME_RULE} The team handles requests with the booking ID.`,
   "Travel With Hawkins never asks for a card number, mobile-money PIN, password or one-time code in chat.",
   `Contact: contact@travelwithhawkins.com, phone 0886 470 843 or 0989 127 308, WhatsApp 0890 845 383.`,
   `Bus companies, car hire firms and tour operators can apply to list at ${SITE}/operator/register. Students can apply to be ambassadors at ${SITE}/apply.`,
@@ -56,11 +58,11 @@ const RULES: Rule[] = [
   // --- Problems that need a person with the booking (no self-serve answer).
   { test: /paid but|payment (failed|not (showing|reflect)|pending)|shows? unpaid|money (was )?(deducted|taken)|charged twice|double charged/, outcome: "unknown" },
 
-  // --- Refunds / changes (case by case — approved policy).
-  { test: /refund|money back/, answer: "Refunds are handled case by case, depending on timing, the bus company and how you paid. Type \"agent\" and share your booking ID, and a team member will look at it." },
+  // --- Refunds / changes (lib/bookingPolicy.ts).
+  { test: /refund|money back/, answer: `${FARE_REFUND_RULE} ${FEE_REFUND_RULE} ${REFUND_TIME_RULE} To ask for one, type "agent" and share your booking ID.` },
   {
     test: /cancel|reschedul|change (my |the )?(travel )?(date|day|time|bus|seat|name)|postpone|move my (trip|booking)/,
-    answer: "Type \"agent\" and share your booking ID — a team member will help. Changes depend on timing and seats available.",
+    answer: `Type "agent" and share your booking ID. ${FARE_REFUND_RULE} ${DATE_CHANGE_RULE}`,
   },
 
   // --- Booking fee and payment deadline (bookings API, settings, 48h web hold).
@@ -70,14 +72,14 @@ const RULES: Rule[] = [
   },
   {
     test: /booking fee|fare.*separate|separate.*fare|extra (fee|charge)|service fee/,
-    answer: "The booking fee is a fixed amount charged once per booking, separate from the fare. You pay it online to hold your seat; the fare is paid after that, online or in cash when you board. The amount is shown before you pay.",
+    answer: "The booking fee is charged for each seat, separate from the fare. You pay it online to hold your seat; the fare is paid after that, online or in cash when you board. The amount is shown before you pay.",
   },
 
   // --- Seats and fares (per seat since Dec 2026; 1–10 passengers).
   { test: /child|children|kids?|infant|baby|student discount|discount/, outcome: "unknown" },
   {
     test: /\b(\d+|two|three|four|five|six|several|many|group|family|friends)\b.*\b(seats?|people|passengers|persons)\b|how many (seats|people|passengers)|per (person|seat|head)|for my (family|friends|group|mum|mom|mother|dad|father|parents|wife|husband|sister|brother|kids)|for (my )?(mum|mom|dad|parents|someone else)|book for (others|someone)/,
-    answer: "Fares are per seat. You can book 1 to 10 passengers in one booking — the fare is the seat price times the number of passengers. The booking fee is charged once per booking.",
+    answer: "Fares are per seat. You can book 1 to 10 passengers in one booking — the fare is the seat price times the number of passengers. The booking fee is also charged for each seat.",
   },
 
   // --- Payment methods (checkout, PayChangu, cash fare option).
@@ -178,7 +180,7 @@ const RULES: Rule[] = [
   },
   {
     test: /how much|price|cost|fare|mtengo|zingati|ndalama/,
-    answer: `Fares depend on the route and bus. Search your trip on the Bus tickets page (${SITE}/trips) to see each bus's price — prices are per seat, plus a booking fee once per booking.`,
+    answer: `Fares depend on the route and bus. Search your trip on the Bus tickets page (${SITE}/trips) to see each bus's price — prices are per seat, plus a booking fee for each seat.`,
   },
   {
     test: /which (routes|towns|places|cities)|where do you go|do you go to|routes?\b|destinations?|travel to|going to|bus to|buses to/,

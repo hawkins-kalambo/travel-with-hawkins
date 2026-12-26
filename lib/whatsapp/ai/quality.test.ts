@@ -118,7 +118,7 @@ const CASES: { name: string; c: ReturnType<typeof controller>; expect: (r: Retur
   {
     name: "cancellation info -> safe standard line, no promises",
     c: controller("cancellation_information"),
-    expect: (r) => { assert.match(r.text ?? "", /case by case/i); assert.doesNotMatch(r.text ?? "", /refunded|will refund/i); },
+    expect: (r) => { assert.match(r.text ?? "", /24 hours before departure/i); assert.doesNotMatch(r.text ?? "", /refunded|will refund/i); },
   },
   {
     name: "change request -> points to the team, no guarantee",

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { OPERATOR_CHECK } from "@/lib/bookingPolicy";
 import TeamSection from "../components/home/TeamSection";
 import {
   IconArrowRight,
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
 const VALUES = [
   {
     title: "Safety before everything",
-    description: "Clear trip details, trusted operators and accountable booking records help every traveller travel with confidence.",
+    description: "We meet each bus company's owner, see the bus, and check its licence and insurance before it goes on sale.",
     icon: IconShield,
   },
   {
@@ -66,7 +67,7 @@ export default function AboutPage() {
                 Making travel across Malawi <span className="text-orange">simpler and safer.</span>
               </h1>
               <p className="mt-6 max-w-2xl text-base leading-8 text-slate-300 sm:text-lg">
-                Travel with Hawkins connects travellers with trusted bus operators across Malawi—bringing routes, buses, pickup points, bookings and support into one dependable experience.
+                Travel with Hawkins sells bus tickets online for Malawian bus companies. You see the times, stops and price, choose your seat, and get help from our team.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link href="/book" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-orange px-6 py-3 text-sm font-black text-navy transition hover:bg-orange-bright">Find your trip <IconArrowRight className="h-4 w-4" /></Link>
@@ -106,10 +107,10 @@ export default function AboutPage() {
             </div>
             <div className="lg:pl-8">
               <p className="text-xs font-black uppercase tracking-[0.2em] text-orange-text">Our mission</p>
-              <h2 className="mt-3 text-3xl font-black leading-tight text-navy sm:text-4xl">A trusted transport network for all of Malawi.</h2>
+              <h2 className="mt-3 text-3xl font-black leading-tight text-navy sm:text-4xl">Easy bus travel for all of Malawi.</h2>
               <p className="mt-5 text-base leading-8 text-slate-600">Our mission is to make intercity travel across Malawi easier to plan, book and manage. We combine local route knowledge with a digital booking system that keeps travellers, bus operators and our support team connected.</p>
               <div className="mt-7 grid gap-3 sm:grid-cols-2">
-                {["Nationwide routes", "Choose your own bus", "Transparent booking records", "Verified bus operators"].map((item) => (
+                {["Prices before you pay", "Choose your own seat", "A ticket on your phone", "Bus companies we have met"].map((item) => (
                   <div key={item} className="flex items-center gap-3 rounded-xl border border-border-light bg-white p-3 text-sm font-bold text-slate-700">
                     <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-green-50 text-green-700"><IconCheck className="h-4 w-4" /></span>{item}
                   </div>
@@ -164,8 +165,8 @@ export default function AboutPage() {
           <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-2 lg:items-center">
             <div>
               <p className="text-xs font-black uppercase tracking-[0.2em] text-orange">Growing across Malawi</p>
-              <h2 className="mt-3 text-3xl font-black leading-tight sm:text-4xl">One platform, many trusted operators.</h2>
-              <p className="mt-5 max-w-xl leading-7 text-slate-300">Travel with Hawkins brings verified bus operators onto one platform. Each operator manages its own buses, schedules and fares, while our team checks documents and maintains service standards across the network. Students still get dedicated campus routes and our ambassador programme.</p>
+              <h2 className="mt-3 text-3xl font-black leading-tight sm:text-4xl">A growing number of bus companies.</h2>
+              <p className="mt-5 max-w-xl leading-7 text-slate-300">{OPERATOR_CHECK} Each company sets its own times and fares, and new routes are added as companies join. Students still get dedicated campus routes and our ambassador programme.</p>
               <Link href="/trips" className="mt-7 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-black text-navy transition hover:bg-orange-soft">Explore available trips <IconArrowRight className="h-4 w-4" /></Link>
             </div>
             <div className="relative aspect-[16/11] overflow-hidden rounded-[30px] border border-white/10">

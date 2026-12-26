@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { IconCheck, IconChevronRight, IconClipboard, IconShield, IconWhatsApp } from "../components/Icon";
 import PlaceSelect from "../components/PlaceSelect";
 import SeatPicker from "../components/SeatPicker";
+import { bookingFeeTotal, FREE_CANCEL_HOURS } from "@/lib/bookingPolicy";
 import OperatorStars from "../components/OperatorStars";
 import { formatMwk } from "@/lib/currency";
 import { normalizeMalawiPhone } from "@/lib/phoneNumbers";
@@ -82,7 +83,7 @@ export default function BookClient({
   const [referralSource, setReferralSource] = useState<ReferralSource | null>(null);
   const [referral, setReferral] = useState<ReferralState>({ state: "idle" });
   const [showReferral, setShowReferral] = useState(false);
-  const [bookingFee, setBookingFee] = useState<number | null>(null);
+  const [feePerSeat, setFeePerSeat] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [booked, setBooked] = useState<Booked | null>(null);
@@ -120,7 +121,7 @@ export default function BookClient({
       .then((res) => (res.ok ? res.json() : null))
       .then((result) => {
         const fee = Number((result as { settings?: { booking_fee?: unknown } } | null)?.settings?.booking_fee);
-        if (Number.isFinite(fee) && fee >= 0) setBookingFee(fee);
+        if (Number.isFinite(fee) && fee >= 0) setFeePerSeat(fee);
       })
       .catch(() => {});
 
@@ -177,6 +178,7 @@ export default function BookClient({
       ? [{ id: segment.boardingStopId, label: segment.boardingLabel, time: "" }]
       : [];
   const boardingStop = busStops.find((stop) => stop.id === stopId) ?? busStops[0] ?? null;
+  const bookingFee = feePerSeat === null ? null : bookingFeeTotal(feePerSeat, booked ? seats : Math.min(seats, maxSeats));
   const pickupText = boardingStop ? [boardingStop.label, boardingStop.time].filter(Boolean).join(", ") : null;
   const nextDay = chosenBus?.journey?.day ?? 0;
   const isCampus = trip?.kind === "campus";
@@ -351,7 +353,7 @@ export default function BookClient({
 
       <div className="mx-auto grid max-w-6xl gap-5 px-4 pt-5 sm:px-8 lg:grid-cols-[1fr_360px] lg:items-start">
         {booked ? (
-          <PayStep booked={booked} />
+          <PayStep booked={booked} seats={seats} />
         ) : (
           <form id="booking-form" onSubmit={submit} className="grid gap-5" noValidate>
             {/* 1. Bus */}
@@ -670,7 +672,7 @@ function Summary({
             </>
           );
         })()}
-        <Row label="Booking fee" value={bookingFee !== null ? formatMwk(bookingFee) : "—"} />
+        <Row label={seats > 1 ? `Booking fee (${seats} seats)` : "Booking fee"} value={bookingFee !== null ? formatMwk(bookingFee) : "—"} />
       </dl>
       <div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-text">
         <p>
@@ -678,6 +680,10 @@ function Summary({
         </p>
         <p className="mt-1">
           <span className="font-semibold text-slate-900">The fare:</span> pay online after the booking fee, or in cash when you board.
+        </p>
+        <p className="mt-1">
+          <span className="font-semibold text-slate-900">Plans change?</span> Cancel at least {FREE_CANCEL_HOURS} hours before departure and you get back the fare you paid.{" "}
+          <Link href="/refunds" target="_blank" className="font-semibold text-navy underline underline-offset-2">Refund rules</Link>
         </p>
       </div>
       <p className="mt-3 flex items-center gap-2 text-xs text-slate-text">
@@ -697,7 +703,7 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-function PayStep({ booked }: { booked: Booked }) {
+function PayStep({ booked, seats }: { booked: Booked; seats: number }) {
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -768,17 +774,17 @@ function PayStep({ booked }: { booked: Booked }) {
         <ol className="mt-4 grid gap-3 text-sm">
           <li className="flex items-center justify-between gap-3 rounded-xl border border-navy bg-sky-50 p-3">
             <span>
-              <span className="block font-semibold">1. Booking fee — now</span>
+              <span className="block font-semibold">1. Booking fee{seats > 1 ? ` for ${seats} seats` : ""}, now</span>
               <span className="block text-xs text-slate-text">Airtel Money, TNM Mpamba or card</span>
             </span>
             <span className="whitespace-nowrap font-bold">{formatMwk(fee)}</span>
           </li>
           <li className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3">
             <span>
-              <span className="block font-semibold">2. Fare — next</span>
+              <span className="block font-semibold">2. Fare{seats > 1 ? ` for ${seats} seats` : ""}, next</span>
               <span className="block text-xs text-slate-text">Online after the fee, or cash when you board</span>
             </span>
-            <span className="whitespace-nowrap text-right font-bold">{booked.fare && booked.fare > 0 ? formatMwk(booked.fare) : "Confirmed by SMS"}</span>
+            <span className="whitespace-nowrap text-right font-bold">{booked.fare && booked.fare > 0 ? formatMwk(booked.fare * seats) : "Confirmed by SMS"}</span>
           </li>
         </ol>
 

@@ -3,6 +3,8 @@ import localFont from "next/font/local";
 import StructuredData from "./components/StructuredData";
 import { PublicFooter, PublicHeader } from "./components/site/PublicChrome";
 import { buildWhatsAppLink, whatsAppBotNumberDisplay } from "@/lib/whatsappLink";
+import VisitorCounter from "./components/site/VisitorCounter";
+import { SITE_URL as siteUrl } from "@/lib/siteUrl";
 import "./globals.css";
 
 // Inter, self-hosted (SIL Open Font License, see app/fonts/Inter-OFL-LICENSE.txt).
@@ -16,10 +18,9 @@ const inter = localFont({
   variable: "--font-inter",
 });
 
-const siteUrl = "https://travelwithhawkins.com";
 const siteName = "Travel With Hawkins";
 const siteTitle = "Travel With Hawkins | Book Bus Travel Across Malawi";
-const siteDescription = "Travel Malawi, the easy way. Compare trusted bus operators, choose your bus and book your seat online — town to town across Malawi, and to and from university campuses.";
+const siteDescription = "Travel Malawi, the easy way. See bus times, stops and prices, choose your seat and book online — town to town, and to and from university campuses.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -105,6 +106,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <PublicHeader />
         {children}
         <PublicFooter />
+        <VisitorCounter />
       </body>
     </html>
   );

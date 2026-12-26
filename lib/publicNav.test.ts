@@ -3,7 +3,7 @@ import test from "node:test";
 import { isActiveLink, isPublicPath } from "./publicNav.ts";
 
 test("public pages get the shared header and footer", () => {
-  for (const path of ["/", "/trips", "/car-hire", "/airport-taxi", "/tours", "/book", "/routes", "/visit-malawi", "/visit-malawi/book/abc", "/about", "/contact", "/terms", "/privacy", "/payment", "/payment/return", "/apply", "/ambassador/apply"]) {
+  for (const path of ["/", "/trips", "/car-hire", "/airport-taxi", "/tours", "/book", "/routes", "/visit-malawi", "/visit-malawi/book/abc", "/about", "/contact", "/terms", "/privacy", "/refunds", "/payment", "/payment/return", "/apply", "/ambassador/apply"]) {
     assert.equal(isPublicPath(path), true, path);
   }
 });

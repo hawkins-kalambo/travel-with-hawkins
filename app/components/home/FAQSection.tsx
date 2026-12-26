@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { formatMwk } from "@/lib/currency";
+import { DATE_CHANGE_RULE, FARE_REFUND_RULE, FEE_REFUND_RULE, REFUND_TIME_RULE } from "@/lib/bookingPolicy";
 import { IconChevronDown } from "../Icon";
 
 const faqItems = (fee: string) => [
-  { q: "Do I pay the full price now?", a: `No. You pay ${fee} now to hold your seat. The bus fare is separate: pay it online, or in cash when you board.` },
-  { q: "Can I get the booking fee back?", a: "No, the booking fee is not refundable." },
+  { q: "Do I pay the full price now?", a: `No. You pay ${fee} now for each seat, to hold it. The bus fare is separate: pay it online, or in cash when you board.` },
+  { q: "Can I get my money back?", a: `${FARE_REFUND_RULE} ${FEE_REFUND_RULE} ${REFUND_TIME_RULE}` },
   { q: "Which payments do you accept?", a: "Airtel Money, TNM Mpamba and bank card." },
   { q: "Where is my ticket?", a: "In your SMS, and under My bookings with your booking ID and phone number." },
-  { q: "What if my plans change?", a: "Contact us with your booking ID as soon as you can. We'll help where the bus and the timing allow it." },
+  { q: "What if my plans change?", a: `Contact us with your booking ID. ${DATE_CHANGE_RULE}` },
 ];
 
 export default function FAQSection({ bookingFee }: { bookingFee: number | null }) {

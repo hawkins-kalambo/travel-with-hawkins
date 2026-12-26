@@ -1,5 +1,6 @@
 "use client";
 
+import { NEVER_ASK_RULE } from "@/lib/bookingPolicy";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -176,8 +177,9 @@ function PaymentContent() {
     }
   };
 
+  // A booking stores the fare for one seat.
   const displayFare =
-    result && typeof result.fare === "number" && Number.isFinite(result.fare) && result.fare > 0 ? result.fare : undefined;
+    result && typeof result.fare === "number" && Number.isFinite(result.fare) && result.fare > 0 ? result.fare * Math.max(1, Number(result.seats) || 1) : undefined;
   const feeSettled = result?.bookingFeeStatus === "paid";
   const fareStatus = String(result?.fareStatus || "unpaid");
   const fareSettled = fareStatus === "paid" || fareStatus === "cash_collected";
@@ -314,6 +316,10 @@ function PaymentContent() {
             </div>
           )}
         </div>
+
+        <p className="mt-4 px-1 text-center text-sm leading-relaxed text-slate-600">
+          {NEVER_ASK_RULE} <Link href="/refunds" className="font-semibold text-navy underline underline-offset-2">Refunds and safe booking</Link>
+        </p>
 
         <div className="mt-6 rounded-lg bg-white p-6 text-center shadow-sm">
           <h2 className="text-lg font-black">Haven&apos;t booked yet?</h2>

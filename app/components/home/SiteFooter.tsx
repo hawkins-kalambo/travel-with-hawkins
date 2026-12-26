@@ -21,6 +21,7 @@ const BOOK_LINKS: Array<[string, string]> = [
 const HELP_LINKS: Array<[string, string]> = [
   ["Find my booking", "/payment"],
   ["My account", "/customer/login"],
+  ["Refunds and safety", "/refunds"],
   ["Contact us", "/contact"],
 ];
 
