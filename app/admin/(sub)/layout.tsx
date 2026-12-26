@@ -49,6 +49,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/admin/commission-rates", label: "Commission rates" },
     ],
   },
+  { title: "Board", links: [{ href: "/admin/board", label: "Board of Advisors" }] },
   {
     title: "Settings",
     links: [

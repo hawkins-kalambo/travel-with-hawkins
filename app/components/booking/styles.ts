@@ -5,7 +5,7 @@ const button = "inline-flex min-h-[52px] items-center justify-center gap-2 round
 export const primaryButton = `${button} bg-orange text-navy-midnight hover:bg-orange-bright focus-visible:ring-navy/40`;
 /** Any other action. */
 export const secondaryButton = `${button} border-[1.5px] border-navy bg-white text-navy hover:bg-[#eef3fa] focus-visible:ring-orange/40`;
-export const panel = "rounded-[20px] bg-white p-5 shadow-[0_4px_14px_rgba(11,25,49,0.07)] sm:p-7";
+export const panel = "print:mb-4 print:break-inside-avoid rounded-[20px] bg-white p-5 shadow-[0_4px_14px_rgba(11,25,49,0.07)] sm:p-7";
 export const panelTitle = "text-lg font-extrabold leading-tight tracking-[-0.01em] text-navy";
 export const fieldLabel = "mb-1.5 block text-sm font-semibold text-navy-midnight";
 /** 16px text, so phones don't zoom into the field. */

@@ -53,7 +53,7 @@ export default function PortalShell({
 
   return (
     <div className="min-h-screen bg-off-white text-navy-midnight">
-      <header className="relative z-30 border-b border-border-light bg-white">
+      <header className="relative z-30 border-b print:static border-border-light bg-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-8 lg:h-[72px]">
           <Link href={home} className="flex min-h-11 min-w-0 items-center gap-2.5">
             <Image src="/logo.png" width={40} height={40} className="h-9 w-9 flex-none object-contain" alt="" />
@@ -105,7 +105,7 @@ export default function PortalShell({
       {band}
       <main className="mx-auto max-w-6xl px-4 pb-28 pt-4 sm:px-8 lg:pb-20 lg:pt-8">{children}</main>
 
-      <nav aria-label={`${area} menu`} className="fixed inset-x-0 bottom-0 z-30 border-t border-border-light bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_14px_rgba(11,25,49,0.06)] lg:hidden">
+      <nav aria-label={`${area} menu`} className="fixed inset-x-0 bottom-0 z-30 border-t border-border-light bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_14px_rgba(11,25,49,0.06)] print:hidden lg:hidden">
         <ul className="mx-auto grid max-w-lg" style={{ gridTemplateColumns: `repeat(${links.length}, minmax(0, 1fr))` }}>
           {links.map((link) => {
             const Icon = link.icon;

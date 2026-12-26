@@ -36,7 +36,11 @@ export async function proxy(request: NextRequest) {
   const isAmbassadorRoute = pathname === "/ambassador" || pathname.startsWith("/ambassador/");
   const isCustomerRoute = pathname === "/customer" || pathname.startsWith("/customer/");
   const isOperatorRoute = pathname === "/operator" || pathname.startsWith("/operator/");
-  const isUiRoute = isAdminRoute || isAmbassadorRoute || isCustomerRoute || isOperatorRoute;
+  // Board of Advisors. Who is on the board is checked by the API
+  // (requireAdvisor); here a visitor only needs to be signed in.
+  const isBoardRoute = pathname === "/board" || pathname.startsWith("/board/");
+  const isBoardApiRoute = pathname === "/api/board" || (pathname.startsWith("/api/board/") && pathname !== "/api/board/sign-in");
+  const isUiRoute = isAdminRoute || isAmbassadorRoute || isCustomerRoute || isOperatorRoute || isBoardRoute;
   const isAdminLoginRoute = pathname === "/admin/login";
   const isResetRoute = pathname === "/reset-password" || pathname === "/update-password";
   const isAuthCallbackRoute = pathname.startsWith("/auth/");
@@ -58,7 +62,7 @@ export async function proxy(request: NextRequest) {
     pathname === "/customer/verify-email";
   const isOperatorPublicRoute = pathname === "/operator/login" || pathname === "/operator/register";
   const isPublicEntryRoute =
-    isAdminLoginRoute || isAmbassadorPublicRoute || isCustomerPublicRoute || isOperatorPublicRoute || isResetRoute || isAuthCallbackRoute;
+    isAdminLoginRoute || isAmbassadorPublicRoute || isCustomerPublicRoute || isOperatorPublicRoute || isResetRoute || isAuthCallbackRoute || pathname === "/board/login";
 
   // Reading settings (routes/fares/booking fee) is public — the homepage
   // needs it for anonymous visitors. Editing (PATCH/PUT) stays admin-only,
@@ -165,7 +169,8 @@ export async function proxy(request: NextRequest) {
     isAdminApiRoute ||
     isAdminBookingRoute ||
     (isCustomerApiRoute && !isPublicCustomerRoute) ||
-    (isOperatorApiRoute && !isPublicOperatorRoute);
+    (isOperatorApiRoute && !isPublicOperatorRoute) ||
+    isBoardApiRoute;
 
   if (pathname.startsWith("/api/bookings") && method === "POST") {
     if (await isRateLimited(rateLimitKey)) {
@@ -219,6 +224,8 @@ export async function proxy(request: NextRequest) {
       redirectTarget = "/ambassador/login";
     } else if (isOperatorRoute) {
       redirectTarget = "/operator/login";
+    } else if (isBoardRoute) {
+      redirectTarget = "/board/login";
     }
 
     const redirectUrl = new URL(redirectTarget, request.url);
@@ -229,6 +236,8 @@ export async function proxy(request: NextRequest) {
     redirectUrl.searchParams.set("redirectedFrom", pathname + request.nextUrl.search);
     return NextResponse.redirect(redirectUrl);
   }
+
+  if (isBoardRoute || isBoardApiRoute) return authResponse;
 
   const role = await getUserRole(user);
 
