@@ -21,7 +21,9 @@ export default function BoardHome() {
   const hour = new Date(now + 2 * 3600_000).getUTCHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
+  const report = board.newReport;
   const waiting: { key: string; icon: LucideIcon; title: string; note: string; action: string; href: string; newTab?: boolean }[] = [
+    ...(report ? [{ key: "report", icon: FileText, title: `The ${monthName(report.month)} report`, note: `Sent ${shortDay(report.sentAt)}`, action: "Read", href: "/board/reports" }] : []),
     ...board.votes.filter((v) => v.open && !v.myChoice).map((v) => ({ key: v.id, icon: CheckSquare, title: v.question, note: `Vote closes ${shortDay(v.closesAt)}, ${clock(v.closesAt)}`, action: "Vote", href: "/board/votes" })),
     ...board.meetings.filter((m) => !m.cancelled && m.myReply === null && Date.parse(m.startsAt) > now).map((m) => ({ key: m.id, icon: CalendarDays, title: `${m.title}, ${shortDay(m.startsAt)}`, note: `${clock(m.startsAt)} to ${clock(m.endsAt)}`, action: "Reply", href: "/board/meetings" })),
     ...board.papers.filter((p) => !p.read).slice(0, 4).map((p) => ({ key: p.id, icon: FileText, title: p.title, note: `Added ${shortDay(p.createdAt)}`, action: "Read", href: `/api/board/papers/${p.id}`, newTab: true })),

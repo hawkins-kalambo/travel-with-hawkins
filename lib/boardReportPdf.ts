@@ -1,8 +1,8 @@
 import { jsPDF } from "jspdf";
 import { BOARD_AREAS, DECISIONS, monthName } from "@/lib/board";
 import { waitText, type BoardNumbers } from "@/lib/boardNumbers";
-import { fullMonth, headline, highlights, kwacha, moneyByMonth, type BoardReport } from "@/lib/boardReport";
-import { drawCover, type CoverStyle } from "@/lib/boardReportCover";
+import { costsNote, fullMonth, headline, highlights, kwacha, moneyByMonth, type BoardReport } from "@/lib/boardReport";
+import { drawCover } from "@/lib/boardReportCover";
 import { COACH_PNG, INTER_BOLD, INTER_REGULAR, INTER_SEMIBOLD, STRIP_JPG } from "@/lib/boardReportArt";
 
 // The board's monthly report as a designed A4 PDF. Every page has the road at
@@ -164,7 +164,7 @@ const diff = (now: number, before: number | undefined, money = false) => {
   return `${now > before ? "+" : "-"}${num(Math.abs(now - before))}${money ? "" : ""}`;
 };
 
-export function boardReportPdf(report: BoardReport, style: CoverStyle = "map"): Buffer {
+export function boardReportPdf(report: BoardReport): Buffer {
   const pdf = new Report(report, 5);
   const { doc } = pdf;
   doc.setProperties({ title: `Monthly report, ${fullMonth(report.month)}${report.sample ? " (sample)" : ""}`, author: "Travel with Hawkins", subject: "For the Board of Advisors" });
@@ -172,12 +172,13 @@ export function boardReportPdf(report: BoardReport, style: CoverStyle = "map"): 
   const p: BoardNumbers | undefined = report.history.at(-2);
   const last = p ? monthName(p.to) : "";
   const trend = report.history.slice(-6);
+  const roads = n.bookings.roads.slice(0, 5);
   const money = moneyByMonth(report);
   const now = money.at(-1)!;
   const before = money.at(-2);
 
   // --- 1. Cover ---
-  drawCover(pdf, report, style);
+  drawCover(pdf, report);
 
   // --- 2. The month in short ---
   pdf.page(`${monthName(report.month)} in short`);
@@ -237,7 +238,7 @@ export function boardReportPdf(report: BoardReport, style: CoverStyle = "map"): 
       { cells: ["Money in", kwacha(now.totalIn), ...(before ? [kwacha(before.totalIn)] : []), "100%"], strong: true },
       { cells: ["Refunds to travellers", kwacha(now.refunds), ...(before ? [kwacha(before.refunds)] : []), share(now.refunds)] },
       { cells: ["Commission to ambassadors", kwacha(now.commission), ...(before ? [kwacha(before.commission)] : []), share(now.commission)] },
-      ...report.costs.map((cost) => ({ cells: [cost.name, kwacha(cost.byMonth[n.to] ?? 0), ...(before ? [kwacha(cost.byMonth[p!.to] ?? 0)] : []), share(cost.byMonth[n.to] ?? 0)] })),
+      ...report.costs.filter((cost) => (cost.byMonth[n.to] ?? 0) || (p && cost.byMonth[p.to])).map((cost) => ({ cells: [cost.name, kwacha(cost.byMonth[n.to] ?? 0), ...(before ? [kwacha(cost.byMonth[p!.to] ?? 0)] : []), share(cost.byMonth[n.to] ?? 0)] })),
       { cells: ["Money out", kwacha(now.totalOut), ...(before ? [kwacha(before.totalOut)] : []), share(now.totalOut)], strong: true },
       { cells: [report.costs.length ? "Left at the end of the month" : "Left after refunds and commission", kwacha(now.left), ...(before ? [kwacha(before.left)] : []), share(now.left)], strong: true },
     ],
@@ -246,7 +247,7 @@ export function boardReportPdf(report: BoardReport, style: CoverStyle = "map"): 
   );
   pdf.y += 6;
   pdf.block(
-    `${report.costs.length ? "" : "The team has not entered other costs for this month, so this is not the profit. "}Bus fares are not in this table: they belong to the bus companies.`,
+    `${report.costs.length ? "" : "The team has not entered other costs for this month, so this is not the profit. "}${costsNote(report)}Bus fares are not in this table: they belong to the bus companies.`,
     M, pdf.y, INNER, 9.5, "normal", C.soft
   );
   if (report.weeks.length && pdf.y + 60 + report.weeks.length * 20 < BOTTOM) {
@@ -264,10 +265,10 @@ export function boardReportPdf(report: BoardReport, style: CoverStyle = "map"): 
   pdf.bar("Seats paid", percent(n.bookings.paidSeats), n.bookings.paidSeats / booked, C.blue);
   pdf.bar("Seats travelled", percent(n.bookings.travelledSeats), n.bookings.travelledSeats / booked, C.navy);
   pdf.y += 8;
-  if (n.bookings.roads.length) {
+  if (roads.length) {
     pdf.heading("Paid seats by road");
-    const most = Math.max(...n.bookings.roads.map((r) => r.seats));
-    for (const road of n.bookings.roads) pdf.bar(road.road, num(road.seats), road.seats / most, C.navy);
+    const most = Math.max(...roads.map((r) => r.seats));
+    for (const road of roads) pdf.bar(road.road, num(road.seats), road.seats / most, C.navy);
     pdf.y += 8;
   }
   pdf.heading("Bus companies and safety");

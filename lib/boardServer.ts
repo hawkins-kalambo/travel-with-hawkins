@@ -158,14 +158,16 @@ export async function sendBoardEmail(to: string, subject: string, content: Email
 /** To every advisor who has joined or been invited. Returns how many were sent. */
 export async function emailTheBoard(subject: string, content: Omit<EmailContent, "name">): Promise<number> {
   const { data } = await supabaseAdmin.from("board_advisors").select("email, full_name").eq("status", "active").limit(50);
-  const results = await Promise.all((data ?? []).map((a) => sendBoardEmail(str(a.email), subject, { ...content, name: str(a.full_name) })));
-  return results.filter(Boolean).length;
+  let sent = 0;
+  // One after the other: the email service refuses a burst.
+  for (const a of data ?? []) if (await sendBoardEmail(str(a.email), subject, { ...content, name: str(a.full_name) })) sent += 1;
+  return sent;
 }
 
 // ------------------------------------------------------- what an advisor sees
 
 export async function loadBoard(advisor: Advisor, now: number): Promise<BoardData> {
-  const [advisors, updates, advice, votes, ballots, meetings, replies, papers, reads] = await Promise.all([
+  const [advisors, updates, advice, votes, ballots, meetings, replies, papers, reads, reports, reportReads] = await Promise.all([
     supabaseAdmin.from("board_advisors").select("id, full_name, status").limit(100),
     supabaseAdmin.from("board_updates").select("body, author_name, plan_steps, plan_at, created_at").order("created_at", { ascending: false }).limit(1),
     supabaseAdmin.from("board_advice").select("id, advisor_id, area, body, status, reply, replied_by, replied_at, created_at").order("created_at", { ascending: false }).limit(60),
@@ -175,8 +177,10 @@ export async function loadBoard(advisor: Advisor, now: number): Promise<BoardDat
     supabaseAdmin.from("board_meeting_replies").select("meeting_id, advisor_id, coming").limit(1000),
     supabaseAdmin.from("board_papers").select("id, title, meeting_id, vote_id, created_at").order("created_at", { ascending: false }).limit(100),
     supabaseAdmin.from("board_paper_reads").select("paper_id").eq("advisor_id", advisor.id).limit(1000),
+    supabaseAdmin.from("board_reports").select("month, sent_at").eq("status", "sent").order("month", { ascending: false }).limit(1),
+    supabaseAdmin.from("board_report_reads").select("month").eq("advisor_id", advisor.id).limit(1000),
   ]);
-  const failed = [advisors, updates, advice, votes, ballots, meetings, replies, papers, reads].find((result) => result.error);
+  const failed = [advisors, updates, advice, votes, ballots, meetings, replies, papers, reads, reports, reportReads].find((result) => result.error);
   if (failed?.error) throw new Error(failed.error.message);
 
   const people = (advisors.data ?? []) as Row[];
@@ -212,6 +216,7 @@ export async function loadBoard(advisor: Advisor, now: number): Promise<BoardDat
       };
     }),
     papers: (papers.data ?? []).map((p) => ({ id: str(p.id), title: str(p.title), meetingId: orNull(p.meeting_id), voteId: orNull(p.vote_id), createdAt: str(p.created_at), read: read.has(str(p.id)) })),
+    newReport: reports.data?.[0] && !(reportReads.data ?? []).some((r) => r.month === reports.data[0].month) ? { month: str(reports.data[0].month), sentAt: str(reports.data[0].sent_at) } : null,
   };
 }
 
@@ -235,10 +240,10 @@ export async function loadBoardRecords(month: string, span: number): Promise<Boa
   const messagesFrom = `${addMonths(month, 1 - span * 2)}-01T00:00:00Z`;
   const db = supabaseAdmin;
   const [bookings, refunds, referrals, operators, vehicles, documents, incidents, reviews, messages, tickets, requests, ambassadors] = await Promise.all([
-    every((a, b) => db.from("bookings").select("booking_id, phone, seats, status, destination, journey_origin, journey_destination, booking_fee_amount, booking_fee_status, booking_fee_paid_at, payment_mode, ambassador_id, operator_id, boarded_at, is_test, created_at").gte("created_at", start).order("id").range(a, b)),
+    every((a, b) => db.from("bookings").select("booking_id, phone, seats, status, destination, journey_origin, journey_destination, booking_fee_amount, booking_fee_status, booking_fee_paid_at, payment_mode, ambassador_id, operator_id, boarded_at, is_test, created_at, service_type, departure_id, fare, fare_status, fare_paid_at, fare_cash_collected_at, platform_commission_amount, platform_commission_percent, travel_date").gte("created_at", start).order("id").range(a, b)),
     every((a, b) => db.from("payments").select("booking_id, paid_amount, refunded_at").gte("refunded_at", start).order("id").range(a, b)),
     every((a, b) => db.from("referrals").select("booking_id, commission_amount, commission_status, created_at").gte("created_at", start).order("id").range(a, b)),
-    every((a, b) => db.from("operators").select("id, status, is_test").order("id").range(a, b)),
+    every((a, b) => db.from("operators").select("id, status, is_test, commission_percent").order("id").range(a, b)),
     every((a, b) => db.from("vehicles").select("id, operator_id, status").order("id").range(a, b)),
     every((a, b) => db.from("operator_documents").select("operator_id, subject_type, subject_id, status, expires_at").order("id").range(a, b)),
     every((a, b) => db.from("incidents").select("operator_id, status, created_at").gte("created_at", start).order("id").range(a, b)),

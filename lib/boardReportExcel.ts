@@ -1,5 +1,5 @@
 import { BOARD_AREAS, DECISIONS, fullDay, monthName } from "@/lib/board";
-import { fullMonth, moneyByMonth, type BoardReport, type MonthMoney } from "@/lib/boardReport";
+import { costsNote, fullMonth, moneyByMonth, type BoardReport, type MonthMoney } from "@/lib/boardReport";
 import type { BoardNumbers } from "@/lib/boardNumbers";
 import { columnLetter, workbook, type Cell, type LookName, type Sheet } from "@/lib/xlsx";
 
@@ -84,7 +84,7 @@ export function financialReport(report: BoardReport): Buffer {
     ["Bus fares", "Not in this file. They belong to the bus companies."],
     ["Refunds", "Counted in the month we paid them back."],
     ["Commission to ambassadors", "Approved or paid commission on seats that travellers paid for."],
-    ["Other costs", report.costs.length ? "Typed in by the team each month." : "Not entered yet, so the last line is not the profit."],
+    ["Other costs", report.costs.length ? `Typed in by the team each month. ${costsNote(report)}`.trim() : "Not entered yet, so the last line is not the profit."],
     ["Left out", "Bookings before 1 January 2027, test companies and test bookings."],
     ["Privacy", "Totals only. No names, phone numbers or single payments."],
   ];

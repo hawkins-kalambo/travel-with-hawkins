@@ -112,7 +112,7 @@ export default function PortalShell({
             const now = link.key === active;
             return (
               <li key={link.key}>
-                <Link href={link.href} aria-current={now ? "page" : undefined} className={`flex h-[66px] flex-col items-center justify-center gap-1 text-[13px] font-semibold leading-none ${now ? "text-navy" : "text-slate-text"}`}>
+                <Link href={link.href} aria-current={now ? "page" : undefined} className={`flex h-[66px] flex-col items-center justify-center gap-1 ${links.length > 5 ? "text-xs tracking-[-0.01em]" : "text-[13px]"} font-semibold leading-none ${now ? "text-navy" : "text-slate-text"}`}>
                   <span className={`relative grid h-8 w-12 place-items-center rounded-full ${now ? "bg-orange text-navy-midnight" : ""}`}>
                     <Icon size={21} strokeWidth={2.1} aria-hidden="true" />
                     {link.badge ? <span className="absolute -right-0.5 -top-1"><Badge count={link.badge} /></span> : null}

@@ -1,18 +1,12 @@
-import QRCode from "qrcode";
 import { fullDay, monthName } from "@/lib/board";
-import { fullMonth, headline, kwacha, moneyByMonth, type BoardReport } from "@/lib/boardReport";
-import { COACH_PNG, COVER_JPG, LOGO_NAVY_PNG, LOGO_PNG } from "@/lib/boardReportArt";
+import { headline, kwacha, moneyByMonth, travelledRoads, type BoardReport } from "@/lib/boardReport";
+import { LOGO_PNG } from "@/lib/boardReportArt";
 import { C, type Report } from "@/lib/boardReportPdf";
 import { ALL_ROADS, LAKE_OUTLINE, LAND_AND_LAKE_OUTLINE, MALAWI_OUTLINE, placeOnMap, seatsOnRoads } from "@/lib/malawiMap";
-import { findPlace } from "@/lib/malawiPlaces";
-import { SITE_URL } from "@/lib/siteUrl";
-import { universityTown } from "@/lib/journeyScene";
 
-// The first page of the monthly report.
-//   map    - the roads people travelled this month, drawn from the bookings
-//   ticket - the month as one big bus ticket
+// The first page of the monthly report: Malawi, with the roads people
+// travelled this month drawn from the bookings.
 
-export type CoverStyle = "map" | "ticket";
 // The towns named on the cover map, from north to south, and the side their
 // name is written on (and how much lower) so that none covers another or a road.
 const TOWNS: [name: string, side: "left" | "right", lower?: number][] = [
@@ -43,21 +37,14 @@ function steps(d: string, x: number, y: number, size: number, close = false): St
   return out;
 }
 
-/** The booking name of a town or campus as the report writes it: "Mzuzu" or "MZUNI" are both Mzuzu City. */
-const townOf = (label: string): string | null => (findPlace(label) ?? findPlace(`${label} City`))?.name ?? universityTown(`(${label})`);
-
 function sampleTag(pdf: Report, report: BoardReport, right: number, top: number) {
-  if (!report.sample) return;
+  const label = report.sample ? "SAMPLE NUMBERS" : report.draft ? "NOT SENT YET" : null;
+  if (!label) return;
   pdf.rect(right - 104, top, 104, 20, C.orange, 10);
-  pdf.text("SAMPLE NUMBERS", right - 52, top + 13.2, 9, "bold", C.ink, "center");
+  pdf.text(label, right - 52, top + 13.2, 9, "bold", C.ink, "center");
 }
 
-export function drawCover(pdf: Report, report: BoardReport, style: CoverStyle) {
-  if (style === "ticket") ticketCover(pdf, report);
-  else mapCover(pdf, report);
-}
-
-function mapCover(pdf: Report, report: BoardReport) {
+export function drawCover(pdf: Report, report: BoardReport) {
   const { doc } = pdf;
   const n = report.history.at(-1)!;
   const money = moneyByMonth(report).at(-1)!;
@@ -85,11 +72,7 @@ function mapCover(pdf: Report, report: BoardReport) {
   doc.text("Lake Malawi", x + 159 * size, y + 84 * size, { angle: -80 });
 
   // --- The roads people travelled: the more seats, the thicker ---
-  const trips = n.bookings.roads.flatMap(({ road, seats }) => {
-    const [from, to] = road.split(" and ").map(townOf);
-    return from && to && from !== to ? [{ from, to, seats }] : [];
-  });
-  const { pieces, ends } = seatsOnRoads(trips);
+  const { pieces, ends } = seatsOnRoads(travelledRoads(n));
   const most = Math.max(1, ...pieces.map((p) => p.seats));
   // Kept slim: the busiest road is about twice as wide as the quietest.
   const wide = (seats: number) => 2.4 + (seats / most) * 2.8;
@@ -158,101 +141,4 @@ function mapCover(pdf: Report, report: BoardReport) {
   pdf.text(`Made automatically on ${fullDay(report.madeAt)}`, M, H - 28, 9.5, "normal", "#9FB0CC");
   pdf.text("Private", M, H - 42, 9.5, "bold", C.white);
   sampleTag(pdf, report, W - 26, 26);
-}
-
-function ticketCover(pdf: Report, report: BoardReport) {
-  const { doc } = pdf;
-  const n = report.history.at(-1)!;
-  const money = moneyByMonth(report).at(-1)!;
-  doc.addImage(COVER_JPG, "JPEG", 0, 0, W, H, "cover", "NONE");
-
-  // --- The paper, with notches where the stub tears off ---
-  const [left, right, top, tear, bottom] = [M, W - M, 54, 424, 556];
-  const [r, notch, k] = [22, 13, 0.5523];
-  const paper = (dx: number, dy: number): Step[] => {
-    const p = (...c: number[]) => c.map((v, i) => v + (i % 2 ? dy : dx));
-    return [
-      { op: "m", c: p(left + r, top) },
-      { op: "l", c: p(right - r, top) },
-      { op: "c", c: p(right - r + r * k, top, right, top + r - r * k, right, top + r) },
-      { op: "l", c: p(right, tear - notch) },
-      { op: "c", c: p(right - notch * k, tear - notch, right - notch, tear - notch * k, right - notch, tear) },
-      { op: "c", c: p(right - notch, tear + notch * k, right - notch * k, tear + notch, right, tear + notch) },
-      { op: "l", c: p(right, bottom - r) },
-      { op: "c", c: p(right, bottom - r + r * k, right - r + r * k, bottom, right - r, bottom) },
-      { op: "l", c: p(left + r, bottom) },
-      { op: "c", c: p(left + r - r * k, bottom, left, bottom - r + r * k, left, bottom - r) },
-      { op: "l", c: p(left, tear + notch) },
-      { op: "c", c: p(left + notch * k, tear + notch, left + notch, tear + notch * k, left + notch, tear) },
-      { op: "c", c: p(left + notch, tear - notch * k, left + notch * k, tear - notch, left, tear - notch) },
-      { op: "l", c: p(left, top + r) },
-      { op: "c", c: p(left, top + r - r * k, left + r - r * k, top, left + r, top) },
-      { op: "h", c: [] },
-    ];
-  };
-  doc.setFillColor("#081224");
-  doc.path(paper(0, 7)).fill();
-  doc.setFillColor(C.white);
-  doc.path(paper(0, 0)).fill();
-  doc.setDrawColor("#B9C5D8");
-  doc.setLineWidth(1.6);
-  doc.setLineDashPattern([5, 5], 0);
-  doc.line(left + notch + 8, tear, right - notch - 8, tear);
-  doc.setLineDashPattern([], 0);
-
-  // --- Written on it ---
-  const x = left + 28;
-  const end = right - 28;
-  doc.addImage(LOGO_NAVY_PNG, "PNG", x - 6, top + 22, 42, 42, "logonavy", "FAST");
-  pdf.text("Travel with Hawkins", x + 42, top + 41, 13.5, "bold", C.navy);
-  pdf.text("Board of Advisors", x + 42, top + 57, 11, "normal", C.soft);
-  if (report.sample) sampleTag(pdf, report, end, top + 32);
-  else pdf.pill("Private", end, top + 46, "plain");
-  pdf.text("Monthly report", x, top + 122, 44, "bold", C.navy);
-  const days = new Date(Date.UTC(Number(report.month.slice(0, 4)), Number(report.month.slice(5)), 0)).getUTCDate();
-  const short = monthName(report.month, "short");
-  const line = top + 178;
-  pdf.text(`1 ${short}`, x, line, 27, "bold", C.ink);
-  const start = x + doc.getTextWidth(`1 ${short}`) + 14;
-  pdf.text(`${days} ${short}`, end, line, 27, "bold", C.ink, "right");
-  const stop = end - doc.getTextWidth(`${days} ${short}`) - 14;
-  doc.setDrawColor(C.orange);
-  doc.setLineWidth(3);
-  doc.line(start, line, stop, line);
-  doc.addImage(COACH_PNG, "PNG", (start + stop) / 2 - 62, line - 39, 124, 39.5, "coach", "FAST");
-  pdf.text(report.month.slice(0, 4), x, line + 19, 12.5, "semibold", C.soft);
-  pdf.text(`${headline(report)}.`, end, line + 19, 12.5, "semibold", C.soft, "right");
-  const fields: [string, string][] = [
-    ["Seats paid", n.bookings.paidSeats.toLocaleString("en-US")],
-    ["Money in", kwacha(money.totalIn)],
-    [report.costs.length ? "Left after costs" : "Left after refunds", kwacha(money.left)],
-  ];
-  const width = [104, 178, end - x - 282];
-  fields.forEach(([label, value], i) => {
-    const fx = x + width.slice(0, i).reduce((a, b) => a + b, 0);
-    pdf.text(label, fx, top + 256, 11, "normal", C.soft);
-    pdf.text(value, fx, top + 283, 20, "bold", C.navy);
-  });
-  pdf.rule(top + 310, x, end - x);
-  pdf.text("Incidents on the road", x, top + 335, 11, "normal", C.soft);
-  pdf.text(String(n.companies.incidents), x + 118, top + 335, 12, "bold", C.ink);
-  pdf.text("Usual time to reply", x + 172, top + 335, 11, "normal", C.soft);
-  pdf.text(n.service.replyMinutes === null ? "none yet" : `${n.service.replyMinutes} min`, x + 279, top + 335, 12, "bold", C.ink);
-
-  // --- The stub, with a code that opens the board portal ---
-  const code = QRCode.create(`${SITE_URL}/board`, { errorCorrectionLevel: "M" }).modules;
-  const side = 88;
-  const dot = side / code.size;
-  doc.setFillColor(C.navy);
-  for (let row = 0; row < code.size; row += 1) {
-    for (let col = 0; col < code.size; col += 1) if (code.get(row, col)) doc.rect(end - side + col * dot, tear + 22 + row * dot, dot + 0.15, dot + 0.15, "F");
-  }
-  pdf.text("Passengers", x, tear + 36, 11, "normal", C.soft);
-  pdf.text("The Board of Advisors", x, tear + 57, 17, "bold", C.navy);
-  pdf.text("Made automatically on", x, tear + 83, 11, "normal", C.soft);
-  pdf.text(fullDay(report.madeAt), x, tear + 101, 13, "bold", C.ink);
-  pdf.text("Scan to open", end - side - 14, tear + 90, 10, "normal", C.soft, "right");
-  pdf.text("the board portal", end - side - 14, tear + 103, 10, "normal", C.soft, "right");
-  pdf.text(fullMonth(report.month), W - M, H - 28, 9.5, "semibold", "#C3CFE1", "right");
-  pdf.text("Private, for the Board of Advisors", M, H - 28, 9.5, "normal", "#C3CFE1");
 }

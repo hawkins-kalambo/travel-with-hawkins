@@ -8,7 +8,7 @@ import { panel } from "@/app/components/booking/styles";
 import type { BoardPaper } from "@/lib/board";
 import { useBoard } from "./BoardProvider";
 
-export type BoardPage = "home" | "numbers" | "advice" | "votes" | "meetings";
+export type BoardPage = "home" | "numbers" | "reports" | "advice" | "votes" | "meetings";
 
 export function BoardShell({ active, title, subtitle, children, plan = false }: { active: BoardPage; title: string; subtitle?: ReactNode; children: ReactNode; plan?: boolean }) {
   const { board, signOut } = useBoard();
@@ -16,6 +16,7 @@ export function BoardShell({ active, title, subtitle, children, plan = false }: 
   const links: PortalLink[] = [
     { key: "home", label: "Home", href: "/board", icon: Home },
     { key: "numbers", label: "Numbers", href: "/board/numbers", icon: BarChart3 },
+    { key: "reports", label: "Reports", href: "/board/reports", icon: FileText, badge: board.newReport ? 1 : 0 },
     { key: "advice", label: "Advice", href: "/board/advice", icon: MessageSquareText },
     { key: "votes", label: "Votes", href: "/board/votes", icon: CheckSquare, badge: openVotes },
     { key: "meetings", label: "Meetings", href: "/board/meetings", icon: CalendarDays },

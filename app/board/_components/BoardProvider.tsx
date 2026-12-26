@@ -11,6 +11,7 @@ type BoardContextValue = {
   board: BoardData;
   /** Sends an action, then loads the newest data. Returns an error message, or null when it worked. */
   act: (body: Record<string, unknown>) => Promise<string | null>;
+  reload: () => Promise<void>;
   signOut: () => void;
 };
 const BoardContext = createContext<BoardContextValue | null>(null);
@@ -78,5 +79,5 @@ export default function BoardProvider({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  return <BoardContext value={{ board, act, signOut }}>{children}</BoardContext>;
+  return <BoardContext value={{ board, act, reload: load, signOut }}>{children}</BoardContext>;
 }

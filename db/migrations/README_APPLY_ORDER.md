@@ -245,3 +245,4 @@ are correct even before this is applied; this makes the database agree.
 - `2026_12_28_booking_fee_per_seat.sql` — create_capacity_checked_booking() charges the booking fee for each seat (applied 26 Dec 2026)
 - `2026_12_29_automatic_messages.sql` — automatic_messages (trip reminders and bus company alerts), its five switches in feature_flags (all off) and the 5-minute automatic-messages job (applied 26 Dec 2026)
 - `2026_12_30_board_portal.sql` — the Board of Advisors portal: nine server-only board_* tables, the private board-papers bucket, operators.is_test and bookings.is_test (applied 26 Dec 2026)
+- `2026_12_31_board_reports.sql` — monthly reports for the board: board_reports, board_report_reads and the board-reports job (apply before deploying the code)

@@ -64,7 +64,7 @@ test("the cover draws campus trips on the road to Mzuzu, and adds up shared road
   const roads = (names: string[]) => ({ ...sample, history: [{ ...last, bookings: { ...last.bookings, roads: names.map((road) => ({ road, seats: 9 })) } }] });
   // "MZUNI" is how the report writes Mzuzu University.
   assert.ok(boardReportPdf(roads(["Lilongwe and MZUNI"])).length > boardReportPdf(roads([])).length + 300);
-  for (const style of ["map", "ticket"] as const) assert.ok(boardReportPdf(roads([]), style).length > 1000);
+  assert.ok(boardReportPdf(roads([])).length > 1000);
 });
 
 test("Excel totals are formulas that also carry their answer", () => {
