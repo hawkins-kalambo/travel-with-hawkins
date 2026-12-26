@@ -60,7 +60,8 @@ export async function listFeatureFlags(): Promise<
 > {
   const { data, error } = await supabaseAdmin.from("feature_flags").select("key, enabled, description, updated_at").order("key");
   if (error) throw error;
-  return (data ?? []).map((row) => ({
+  // "msg_" switches belong to the Automatic messages page (lib/automaticMessages.ts).
+  return (data ?? []).filter((row) => !String(row.key).startsWith("msg_")).map((row) => ({
     key: row.key,
     enabled: row.enabled,
     description: row.description ?? null,

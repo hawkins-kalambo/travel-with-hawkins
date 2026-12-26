@@ -35,6 +35,7 @@ const NAV_GROUPS: NavGroup[] = [
     links: [
       { href: "/admin/operator-messages", label: "Operator messages" },
       { href: "/admin/communication", label: "Customer inbox" },
+      { href: "/admin/automatic-messages", label: "Automatic messages" },
       { href: "/admin/broadcast", label: "Broadcast" },
     ],
   },
