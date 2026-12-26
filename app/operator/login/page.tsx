@@ -2,12 +2,10 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import { fieldInput, fieldLabel, panel, panelTitle, primaryButton } from "@/app/components/booking/styles";
+import { Say, textLink } from "../_components/portal/look";
 import OperatorAuthShell from "../_components/OperatorAuthShell";
 import VerifyEmailStep from "../_components/VerifyEmailStep";
-
-const inputClass =
-  "w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10";
-const labelClass = "mb-1 block text-sm font-semibold text-slate-700";
 
 export default function OperatorLoginPage() {
   const [email, setEmail] = useState("");
@@ -41,14 +39,14 @@ export default function OperatorLoginPage() {
       }
 
       if (!result.success) {
-        setError(result.error || "Login failed");
+        setError(result.error || "We could not sign you in");
         setLoading(false);
         return;
       }
 
       window.location.assign("/operator");
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "An error occurred");
+    } catch {
+      setError("We could not reach the server. Check your connection.");
     } finally {
       setLoading(false);
     }
@@ -56,58 +54,29 @@ export default function OperatorLoginPage() {
 
   if (needsCode) {
     return (
-      <OperatorAuthShell eyebrow="Operator Portal" headline="One last step." description="Confirm your email to open your operator portal.">
+      <OperatorAuthShell title="One last step" subtitle="Confirm your email to open your portal">
         <VerifyEmailStep email={email.trim()} password={password} />
       </OperatorAuthShell>
     );
   }
 
   return (
-    <OperatorAuthShell
-      eyebrow="Operator Portal"
-      headline="Welcome back."
-      description="Sign in to manage your vehicles, drivers, documents, and bookings."
-    >
-      <form onSubmit={handleSubmit} className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <div className="mb-6 text-center lg:text-left">
-          <p className="text-sm font-semibold uppercase tracking-[0.25em] text-navy">Operator Portal</p>
-          <h2 className="mt-2 text-2xl font-black text-slate-900">Sign in to your account</h2>
+    <OperatorAuthShell title="Operator portal" subtitle="For bus, taxi and car hire companies">
+      <form onSubmit={handleSubmit} className={panel}>
+        <h2 className={panelTitle}>Sign in</h2>
+        <div className="mt-4 grid gap-4">
+          <label>
+            <span className={fieldLabel}>Email</span>
+            <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={fieldInput} />
+          </label>
+          <label>
+            <span className={fieldLabel}>Password</span>
+            <input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={fieldInput} />
+          </label>
+          {error && <Say tone="bad">{error}</Say>}
         </div>
-
-        {error && <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
-
-        <div className="space-y-4">
-          <div>
-            <label className={labelClass}>Email</label>
-            <input type="email" className={inputClass} required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-          </div>
-          <div>
-            <label className={labelClass}>Password</label>
-            <input
-              type="password"
-              className={inputClass}
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-            />
-          </div>
-        </div>
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="mt-6 w-full rounded-2xl bg-navy px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {loading ? "Signing in…" : "Sign in"}
-        </button>
-
-        <p className="mt-4 text-center text-sm text-slate-600">
-          Not registered yet?{" "}
-          <Link href="/operator/register" className="font-semibold text-navy hover:text-navy-midnight">
-            Apply as an operator
-          </Link>
-        </p>
+        <button type="submit" disabled={loading} className={`${primaryButton} mt-5 w-full`}>{loading ? "Signing in" : "Sign in"}</button>
+        <p className="mt-4 flex flex-wrap items-center gap-x-2 border-t border-[#e6ebf3] pt-3 text-[15px] text-slate-text">New here? <Link href="/operator/register" className={textLink}>Apply to join</Link></p>
       </form>
     </OperatorAuthShell>
   );

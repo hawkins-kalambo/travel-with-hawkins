@@ -6,6 +6,7 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { malawiToday } from "@/lib/documentExpiry";
 import { checkDepartureOwnership } from "@/lib/operatorDepartures";
 import { addDays } from "@/lib/tripReviews";
+import { routeLabel, type NamedRoute } from "@/lib/routeNames";
 import { checkBoarding, farePaid, parseBoardingActions, type BoardingPassenger } from "@/lib/tickets";
 
 // Conductor mode.
@@ -49,7 +50,7 @@ export async function GET(request: NextRequest) {
     const today = malawiToday();
     const { data: routes, error: routeError } = await supabaseAdmin
       .from("routes")
-      .select("id, origin_district, destination_district")
+      .select("id, origin_district, destination_district, direction, university:universities(name)")
       .eq("operator_id", auth.operatorId);
     if (routeError) return jsonError("Unable to load trips", 500);
     const routeById = new Map((routes ?? []).map((r) => [String(r.id), r]));
@@ -75,7 +76,7 @@ export async function GET(request: NextRequest) {
       const live = (bookings ?? []).filter((b) => b.departure_id === d.id && !["Cancelled", "Expired"].includes(String(b.status)));
       return {
         id: d.id,
-        label: route ? `${route.origin_district} → ${route.destination_district}` : "Trip",
+        label: route ? routeLabel(route as NamedRoute) : "Trip",
         travelDate: d.travel_date,
         departureTime: d.departure_time ? String(d.departure_time).slice(0, 5) : null,
         capacity: d.capacity,

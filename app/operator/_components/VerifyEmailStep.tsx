@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { fieldInput, fieldLabel, panel, panelTitle, primaryButton } from "@/app/components/booking/styles";
+import { Say, textLink } from "./portal/look";
 
 const RESEND_WAIT_SECONDS = 30;
 
@@ -38,7 +40,7 @@ export default function VerifyEmailStep({ email, password }: { email: string; pa
       const login = await post("/api/operators/login", { email, password });
       window.location.assign(login.success ? "/operator" : "/operator/login");
     } catch {
-      setError("Network error. Please check your connection and try again.");
+      setError("We could not reach the server. Check your connection.");
       setBusy(false);
     }
   };
@@ -52,25 +54,20 @@ export default function VerifyEmailStep({ email, password }: { email: string; pa
       if (result.success) setNotice(result.message || "We've sent a new code.");
       else setError(result.error || "Couldn't send a new code. Please try again.");
     } catch {
-      setError("Network error. Please check your connection and try again.");
+      setError("We could not reach the server. Check your connection.");
     }
   };
 
   return (
-    <form onSubmit={verify} className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-      <p className="text-sm font-semibold uppercase tracking-[0.25em] text-navy">Check your email</p>
-      <h2 className="mt-2 text-2xl font-black text-slate-900">Enter your code</h2>
-      <p className="mt-3 text-sm text-slate-600">
-        We sent a 6-digit code to <span className="break-all font-semibold text-slate-900">{email}</span>. It works for 10 minutes. If you can&apos;t find it, look in spam.
+    <form onSubmit={verify} className={panel}>
+      <h2 className={panelTitle}>Enter the code from your email</h2>
+      <p className="mt-1.5 text-[15px] leading-relaxed text-slate-text">
+        We sent a code with 6 numbers to <span className="font-bold text-navy-midnight [overflow-wrap:anywhere]">{email}</span>. It works for 10 minutes. If you don&apos;t see it, look in spam.
       </p>
-
-      {error && <p role="alert" className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {notice && <p role="status" className="mt-4 rounded-2xl border border-green-200 bg-green-50 p-3 text-sm text-green-700">{notice}</p>}
-
-      <label className="mt-5 block text-sm font-semibold text-slate-700">
-        <span className="mb-1 block">Code</span>
+      <label className="mt-4 block">
+        <span className={fieldLabel}>Code</span>
         <input
-          className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-center text-2xl font-black tracking-[0.4em] outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10"
+          className={`${fieldInput} !text-2xl font-extrabold tracking-[0.3em]`}
           inputMode="numeric"
           autoComplete="one-time-code"
           maxLength={6}
@@ -79,22 +76,10 @@ export default function VerifyEmailStep({ email, password }: { email: string; pa
           onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))}
         />
       </label>
-
-      <button
-        type="submit"
-        disabled={busy || code.length !== 6}
-        className="mt-5 min-h-12 w-full rounded-2xl bg-navy px-4 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {busy ? "Checking…" : "Confirm email"}
-      </button>
-      <button
-        type="button"
-        onClick={resend}
-        disabled={wait > 0}
-        className="mt-3 min-h-11 w-full text-sm font-semibold text-navy disabled:text-slate-500"
-      >
-        {wait > 0 ? `Send a new code in ${wait}s` : "Send a new code"}
-      </button>
+      {error && <div className="mt-4"><Say tone="bad">{error}</Say></div>}
+      {notice && <div className="mt-4"><Say tone="good">{notice}</Say></div>}
+      <button type="submit" disabled={busy || code.length !== 6} className={`${primaryButton} mt-4 w-full`}>{busy ? "Checking" : "Confirm my email"}</button>
+      <button type="button" onClick={resend} disabled={wait > 0} className={`${textLink} mt-2`}>{wait > 0 ? `Send a new code in ${wait} seconds` : "Send a new code"}</button>
     </form>
   );
 }

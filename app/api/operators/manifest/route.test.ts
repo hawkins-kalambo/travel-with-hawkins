@@ -40,6 +40,10 @@ mock.module("@/lib/supabaseAdmin", {
           ? makeDepartureBuilder()
           : table === "route_stops"
             ? { select: () => ({ in: async () => ({ data: [], error: null }) }) }
+            : table === "departure_vehicles"
+              ? { select: () => ({ eq: () => ({ limit: async () => ({ data: [{ vehicle_id: "bus-1" }], error: null }) }) }) }
+              : table === "vehicles"
+                ? { select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { registration_number: "KA 1", display_name: "Coaster" }, error: null }) }) }) }) }
             : makeBookingsBuilder(),
     },
   },
@@ -112,4 +116,6 @@ test("GET returns the manifest with seatsFilled excluding cancelled and expired 
   assert.equal(body.passengers.length, 4);
   assert.equal(body.seatsFilled, 5);
   assert.equal(body.departure.capacity, 14);
+  assert.deepEqual(body.departure.vehicle, { registrationNumber: "KA 1", displayName: "Coaster" });
+  assert.doesNotMatch(`${body.departure.from} ${body.departure.to}`, /null|undefined/);
 });

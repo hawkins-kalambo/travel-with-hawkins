@@ -9,6 +9,7 @@ import { normalizeBookingRecord } from "@/lib/bookingServerUtils";
 import { canTransitionJourneyStatus, parseJourneyStatus } from "@/lib/bookingLifecycle";
 import type { JourneyStatus } from "@/lib/bookingTypes";
 import { checkDepartureOwnership } from "@/lib/operatorDepartures";
+import { routeEnds, type NamedRoute } from "@/lib/routeNames";
 
 // D15 (passenger manifest) — the boarding-day passenger list for ONE
 // scheduled departure. Only capacity-checked structured-route bookings
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest) {
   const { data: departureRow, error: departureError } = await supabaseAdmin
     .from("route_departures")
     .select(
-      "id, route_id, capacity, travel_date, departure_time, route:routes(operator_id, origin_district, destination_district, direction, university_id, university:universities(name))"
+      "id, route_id, capacity, travel_date, departure_time, status, route:routes(operator_id, origin_district, destination_district, direction, university_id, university:universities(name))"
     )
     .eq("id", departureId)
     .maybeSingle();
@@ -76,6 +77,7 @@ export async function GET(request: NextRequest) {
   const passengers = (bookingRows ?? [])
     .map((row) => ({
       ...normalizeBookingRecord(row as Record<string, unknown>),
+      boardedAt: typeof row.boarded_at === "string" ? row.boarded_at : null,
       boardingStopId: typeof row.boarding_stop_id === "string" ? row.boarding_stop_id : null,
       seatNumbers: (seatsByBooking.get(String(row.id)) ?? []).sort((x, y) => Number(x) - Number(y)),
     }))
@@ -103,6 +105,13 @@ export async function GET(request: NextRequest) {
     return total + (passenger.seats ?? 0);
   }, 0);
 
+  // The bus running it. A trip made by a web booking has none.
+  const { data: link } = await supabaseAdmin.from("departure_vehicles").select("vehicle_id").eq("departure_id", departureId).limit(1);
+  const vehicleId = Array.isArray(link) ? link[0]?.vehicle_id : null;
+  const { data: bus } = vehicleId
+    ? await supabaseAdmin.from("vehicles").select("registration_number, display_name").eq("id", vehicleId).eq("operator_id", auth.operatorId).maybeSingle()
+    : { data: null };
+
   const destinationLabel = route.destination_district || route.university?.name || "Destination";
 
   return NextResponse.json({
@@ -114,6 +123,9 @@ export async function GET(request: NextRequest) {
       originDistrict: route.origin_district,
       destination: destinationLabel,
       direction: route.direction,
+      status: departureRow.status ?? null,
+      ...routeEnds(route as NamedRoute),
+      vehicle: bus ? { registrationNumber: bus.registration_number, displayName: bus.display_name } : null,
     },
     passengers,
     stops,

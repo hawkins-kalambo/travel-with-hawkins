@@ -132,10 +132,10 @@ export function setupSteps(overview: Overview, hasIntercity: boolean): Step[] {
     available: c.routesLive > 0 && c.busesApproved > 0,
     action: "Add trips",
     howTo: [
-      "Open Timetable.",
+      "Open Trips and tap Add trips.",
       "Choose the route and the bus.",
-      "Enter the departure time and tick the days the bus runs.",
-      "Choose how many weeks ahead, then tap Add trips.",
+      "Choose the days the bus runs and the time it leaves.",
+      "Choose for how many weeks. You see the days before you add them.",
       "Add more weeks before they run out, so travellers can always book ahead.",
     ],
   });

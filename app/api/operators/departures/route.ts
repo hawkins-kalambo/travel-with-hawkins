@@ -6,6 +6,7 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { malawiToday } from "@/lib/documentExpiry";
 import { countReservedSeats } from "@/lib/seatAvailability";
 import { parseDepartureTime, validateTravelDate } from "@/lib/departureSchedule";
+import { routeLabel } from "@/lib/routeNames";
 
 // Bus choice part 2 (D9): an operator schedules one of their own active
 // buses on one of their own routes, for a date and time. The trip is a
@@ -22,11 +23,6 @@ type RouteRow = {
   status: string;
   university?: { name?: string | null } | null;
 };
-
-function routeLabel(route: RouteRow): string {
-  const destination = route.destination_district || route.university?.name || "Destination";
-  return route.direction === "from_university" ? `${destination} → ${route.origin_district}` : `${route.origin_district} → ${destination}`;
-}
 
 export async function GET(request: NextRequest) {
   const response = NextResponse.next();
