@@ -1,8 +1,9 @@
 import { jsPDF } from "jspdf";
-import { BOARD_AREAS, DECISIONS, fullDay, monthName } from "@/lib/board";
+import { BOARD_AREAS, DECISIONS, monthName } from "@/lib/board";
 import { waitText, type BoardNumbers } from "@/lib/boardNumbers";
 import { fullMonth, headline, highlights, kwacha, moneyByMonth, type BoardReport } from "@/lib/boardReport";
-import { COACH_PNG, COVER_JPG, INTER_BOLD, INTER_REGULAR, INTER_SEMIBOLD, LOGO_PNG, STRIP_JPG } from "@/lib/boardReportArt";
+import { drawCover, type CoverStyle } from "@/lib/boardReportCover";
+import { COACH_PNG, INTER_BOLD, INTER_REGULAR, INTER_SEMIBOLD, STRIP_JPG } from "@/lib/boardReportArt";
 
 // The board's monthly report as a designed A4 PDF. Every page has the road at
 // the top, and the coach moves further along it from page to page.
@@ -12,10 +13,10 @@ const H = 841.89;
 const M = 44;
 const INNER = W - 2 * M;
 const BOTTOM = H - 56;
-const C = { navy: "#0D2655", ink: "#0B1931", mid: "#43566A", soft: "#5B6B82", line: "#DDE3EC", pale: "#EEF3FA", light: "#C3CFE1", blue: "#3A5487", orange: "#F56600", orangeText: "#B34A00", orangeSoft: "#FFF1E8", green: "#0F6B38", greenSoft: "#E6F4EC", white: "#FFFFFF" };
+export const C = { navy: "#0D2655", ink: "#0B1931", mid: "#43566A", soft: "#5B6B82", line: "#DDE3EC", pale: "#EEF3FA", light: "#C3CFE1", blue: "#3A5487", orange: "#F56600", orangeText: "#B34A00", orangeSoft: "#FFF1E8", green: "#0F6B38", greenSoft: "#E6F4EC", white: "#FFFFFF" };
 type Weight = "normal" | "semibold" | "bold";
 
-class Report {
+export class Report {
   doc = new jsPDF({ unit: "pt", format: "a4", compress: true });
   y = 0;
   private pages: string[] = [];
@@ -163,7 +164,7 @@ const diff = (now: number, before: number | undefined, money = false) => {
   return `${now > before ? "+" : "-"}${num(Math.abs(now - before))}${money ? "" : ""}`;
 };
 
-export function boardReportPdf(report: BoardReport): Buffer {
+export function boardReportPdf(report: BoardReport, style: CoverStyle = "map"): Buffer {
   const pdf = new Report(report, 5);
   const { doc } = pdf;
   doc.setProperties({ title: `Monthly report, ${fullMonth(report.month)}${report.sample ? " (sample)" : ""}`, author: "Travel with Hawkins", subject: "For the Board of Advisors" });
@@ -176,20 +177,7 @@ export function boardReportPdf(report: BoardReport): Buffer {
   const before = money.at(-2);
 
   // --- 1. Cover ---
-  doc.addImage(COVER_JPG, "JPEG", 0, 0, W, H, "cover", "NONE");
-  doc.addImage(LOGO_PNG, "PNG", M - 6, 40, 46, 46, "logo", "FAST");
-  pdf.text("Travel with Hawkins", M + 48, 61, 14, "bold", C.white);
-  pdf.text("Board of Advisors", M + 48, 78, 11, "normal", "#C3CFE1");
-  pdf.text("Monthly report", M, 176, 46, "bold", C.white);
-  pdf.text(fullMonth(report.month), M, 212, 25, "semibold", "#FFB873");
-  pdf.rect(M, 236, 56, 4, C.orange, 2);
-  pdf.block(`${headline(report)}.`, M, 262, 360, 17, "semibold", C.white, 1.4);
-  if (report.sample) {
-    pdf.rect(W - M - 118, 46, 118, 24, C.orange, 12);
-    pdf.text("SAMPLE NUMBERS", W - M - 59, 61.5, 10, "bold", C.ink, "center");
-  }
-  pdf.text(`Made automatically on ${fullDay(report.madeAt)}`, M, H - 26, 9.5, "normal", "#C3CFE1");
-  pdf.text("Private", W - M, H - 26, 9.5, "semibold", "#C3CFE1", "right");
+  drawCover(pdf, report, style);
 
   // --- 2. The month in short ---
   pdf.page(`${monthName(report.month)} in short`);

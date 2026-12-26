@@ -5,6 +5,7 @@ import { sampleBoardReport as sample } from "../test/support/sampleBoardReport.t
 import { headline, highlights, moneyByMonth } from "./boardReport.ts";
 import { financialReport, progressReport } from "./boardReportExcel.ts";
 import { boardReportPdf } from "./boardReportPdf.ts";
+import { seatsOnRoads } from "./malawiMap.ts";
 import { workbook } from "./xlsx.ts";
 
 /** The files inside an .xlsx, by name. */
@@ -53,6 +54,17 @@ test("a first month with nothing in it still makes all three files", () => {
   assert.ok(boardReportPdf(empty).length > 1000);
   assert.ok(financialReport(empty).length > 1000);
   assert.ok(progressReport(empty).length > 1000);
+});
+
+test("the cover draws campus trips on the road to Mzuzu, and adds up shared roads", () => {
+  const { pieces, ends } = seatsOnRoads([{ from: "Mzuzu City", to: "Lilongwe", seats: 40 }, { from: "Kasungu", to: "Mzuzu City", seats: 8 }, { from: "Mzuzu City", to: "Nowhere", seats: 5 }]);
+  assert.deepEqual([...new Set(pieces.map((p) => p.seats))].sort((a, b) => a - b), [40, 48]);
+  assert.deepEqual(ends.map((e) => e.name).sort(), ["Kasungu", "Lilongwe", "Mzuzu City"]);
+  const last = sample.history.at(-1)!;
+  const roads = (names: string[]) => ({ ...sample, history: [{ ...last, bookings: { ...last.bookings, roads: names.map((road) => ({ road, seats: 9 })) } }] });
+  // "MZUNI" is how the report writes Mzuzu University.
+  assert.ok(boardReportPdf(roads(["Lilongwe and MZUNI"])).length > boardReportPdf(roads([])).length + 300);
+  for (const style of ["map", "ticket"] as const) assert.ok(boardReportPdf(roads([]), style).length > 1000);
 });
 
 test("Excel totals are formulas that also carry their answer", () => {
