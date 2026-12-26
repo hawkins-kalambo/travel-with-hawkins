@@ -72,7 +72,7 @@ export function Choice<T extends string>({ label, value, options, onChange }: { 
  * the seats fill from the front: green once people are on board, orange while
  * booked, white while free. It shows how full the bus is, not who sits where.
  */
-export function BusFill({ capacity, booked, onBoard = 0, kept = 0, className = "" }: { capacity: number; booked: number; onBoard?: number; /** Seats the company keeps for its own office. */ kept?: number; className?: string }) {
+export function BusFill({ capacity, booked, onBoard = 0, kept = 0, paid, className = "" }: { capacity: number; booked: number; onBoard?: number; /** Seats the company keeps for its own office. */ kept?: number; /** When given, paid seats are blue and only unpaid ones orange. */ paid?: number; className?: string }) {
   const seats = Math.max(1, Math.min(80, Math.round(capacity) || 1));
   const columns = Math.ceil(seats / 4);
   const width = columns * 11 + 26;
@@ -86,7 +86,8 @@ export function BusFill({ capacity, booked, onBoard = 0, kept = 0, className = "
         const on = i < onBoard;
         const taken = i < booked;
         const own = !taken && i < booked + kept;
-        return <rect key={i} x={x} y={y[i % 4] + 0.75} width="8.5" height="7.5" rx="2" fill={on ? "#168c4b" : taken ? "#f56600" : own ? "#8da2c2" : "#fff"} stroke={on ? "#168c4b" : taken ? "#f56600" : own ? "#8da2c2" : "#a9b8cf"} strokeWidth="1" />;
+        const colour = on ? "#168c4b" : taken ? (paid !== undefined && i < paid ? "#2a5bb8" : "#f56600") : own ? "#8da2c2" : null;
+        return <rect key={i} x={x} y={y[i % 4] + 0.75} width="8.5" height="7.5" rx="2" fill={colour ?? "#fff"} stroke={colour ?? "#a9b8cf"} strokeWidth="1" />;
       })}
     </svg>
   );

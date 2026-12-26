@@ -11,7 +11,7 @@ import { loadAllBalances } from "@/lib/operatorEarnings";
 // "couldn't check" instead of breaking the whole page.
 
 export type QueueTone = "urgent" | "review" | "info";
-export type QueueEntry = { label: string; detail?: string; href: string };
+export type QueueEntry = { label: string; detail?: string; href: string; /** Someone to call back. */ phone?: string };
 export type QueueGroup = {
   key: string;
   title: string;
@@ -25,6 +25,8 @@ export type QueueGroup = {
 export type WorkQueue = {
   groups: QueueGroup[];
   summary: { bookingsWeek: number; seatsWeek: number; feesWeek: number; tripsNextWeek: number; seatsSoldNextWeek: number };
+  /** Seats booked on each of the last 14 days, and how many are paid. */
+  days: { date: string; paid: number; unpaid: number }[];
   checkedAt: string;
 };
 
@@ -61,7 +63,10 @@ export async function buildWorkQueue(now = new Date()): Promise<WorkQueue> {
   const in30 = addDays(today, 30);
   const weekAgo = new Date(now.getTime() - 7 * DAY).toISOString();
 
-  const { data: operatorRows } = await supabaseAdmin.from("operators").select("id, display_name, application_status, logo_status");
+  const { data: operatorRows } = await supabaseAdmin.from("operators").select("id, display_name, application_status, logo_status, is_test");
+  // Companies we only use for trying things out never count as business.
+  const tests = new Set(((operatorRows ?? []) as Rows).filter((o) => o.is_test === true).map((o) => String(o.id)));
+  const real = (row: Record<string, unknown>) => !tests.has(String(row.operator_id));
   const names = new Map(((operatorRows ?? []) as Rows).map((o) => [String(o.id), String(o.display_name ?? "Operator")]));
   const operatorName = (id: unknown) => names.get(String(id)) ?? "Operator";
 
@@ -105,18 +110,19 @@ export async function buildWorkQueue(now = new Date()): Promise<WorkQueue> {
     rows("drivers", supabaseAdmin.from("drivers").select("id, operator_id, full_name").eq("status", "pending").limit(50)),
     rows("documents", supabaseAdmin.from("operator_documents").select("id, operator_id, document_type, created_at").eq("status", "pending").order("created_at", { ascending: true }).limit(50)),
     rows("expiring documents", supabaseAdmin.from("operator_documents").select("id, operator_id, document_type, expires_at, status").in("status", ["verified", "expiring", "expired"]).lte("expires_at", `${in30}T23:59:59+02:00`).order("expires_at", { ascending: true }).limit(50)),
-    rows("unpaid bookings", supabaseAdmin.from("bookings").select("booking_id, name, destination, travel_date, seats, status").eq("booking_fee_status", "unpaid").gte("travel_date", today).lte("travel_date", in2).not("status", "in", "(Cancelled,Expired,Completed)").order("travel_date", { ascending: true }).limit(50)),
+    rows("unpaid bookings", supabaseAdmin.from("bookings").select("booking_id, name, phone, destination, travel_date, seats, status, operator_id, booking_expires_at").eq("booking_fee_status", "unpaid").gte("travel_date", today).lte("travel_date", in2).not("status", "in", "(Cancelled,Expired,Completed)").order("travel_date", { ascending: true }).limit(50)),
     rows("incidents", supabaseAdmin.from("incidents").select("id, case_number, title, severity, status").in("status", ["open", "acknowledged", "investigating"]).order("created_at", { ascending: true }).limit(50)),
     rows("ambassador applications", supabaseAdmin.from("ambassador_applications").select("id, full_name, university, created_at").eq("status", "pending").order("created_at", { ascending: true }).limit(50)),
     rows("route requests", supabaseAdmin.from("route_requests").select("id, origin, destination, travel_date, created_at").eq("status", "new").order("created_at", { ascending: true }).limit(50)),
-    rows("customer requests", supabaseAdmin.from("service_requests").select("id, reference, service, name, pickup, destination, created_at").eq("status", "new").order("created_at", { ascending: true }).limit(50)),
+    rows("customer requests", supabaseAdmin.from("service_requests").select("id, reference, service, name, phone, pickup, destination, created_at").eq("status", "new").order("created_at", { ascending: true }).limit(50)),
   ]);
 
   // Taxi, airport, car hire and tour requests: someone is waiting for a call.
   add({ key: "customer-requests", title: "", tone: "urgent", href: "/admin/requests", action: "Call them back" }, customerRequests, (r) => ({
-    label: `${r.name ?? "Customer"} · ${String(r.service ?? "").replace("_", " ")}`,
-    detail: [r.reference, r.pickup && r.destination ? `${r.pickup} → ${r.destination}` : r.destination ?? r.pickup].filter(Boolean).join(" · ") || undefined,
+    label: String(r.name ?? "Customer"),
+    detail: [String(r.service ?? "").replace(/_/g, " ").replace(/^./, (letter) => letter.toUpperCase()), r.pickup && r.destination ? `${r.pickup} to ${r.destination}` : r.destination ?? r.pickup].filter(Boolean).join(", ") || undefined,
     href: `/admin/requests?id=${r.id}`,
+    phone: r.phone ? String(r.phone) : undefined,
   }));
 
   // People waiting first.
@@ -135,10 +141,11 @@ export async function buildWorkQueue(now = new Date()): Promise<WorkQueue> {
     detail: r.last_message_preview ? `“${String(r.last_message_preview).slice(0, 70)}”` : undefined,
     href: `/admin/operator-messages?operator=${r.operator_id}`,
   }));
-  add({ key: "unpaid-soon", title: "", tone: "urgent", href: "/admin/bookings", action: "Open bookings" }, unpaid, (r) => ({
-    label: `${r.name ?? "Customer"} · ${r.destination ?? ""}`,
-    detail: `${shortDate(String(r.travel_date))} · ${plural(Number(r.seats) || 1, "seat")} · ${r.booking_id}`,
-    href: `/admin/bookings?q=${encodeURIComponent(String(r.booking_id))}`,
+  add({ key: "unpaid-soon", title: "", tone: "urgent", href: "/admin/bookings?view=unpaid", action: "Open bookings" }, unpaid && unpaid.filter((r) => real(r) && !(r.booking_expires_at && Date.parse(String(r.booking_expires_at)) < now.getTime())), (r) => ({
+    label: String(r.name ?? "Customer"),
+    detail: [String(r.destination ?? "").replace(" - ", " to "), shortDate(String(r.travel_date)).replace(",", ""), plural(Number(r.seats) || 1, "seat")].filter(Boolean).join(", "),
+    href: `/admin/bookings/${encodeURIComponent(String(r.booking_id))}`,
+    phone: r.phone ? String(r.phone) : undefined,
   }));
   add({ key: "incidents", title: "", tone: "urgent", href: "/admin/incidents", action: "Open incidents" }, incidents, (r) => ({
     label: `${r.case_number}: ${r.title}`,
@@ -148,7 +155,7 @@ export async function buildWorkQueue(now = new Date()): Promise<WorkQueue> {
 
   // Reviews.
   add({ key: "route-reviews", title: "", tone: "review", href: "/admin/route-reviews", action: "Review routes" }, routesWaiting, (r) => ({
-    label: `${operatorName(r.operator_id)}: ${r.origin_district} → ${r.destination_district ?? ""}`,
+    label: `${operatorName(r.operator_id)}: ${r.origin_district}${r.destination_district ? ` to ${r.destination_district}` : ""}`,
     detail: r.review_status === "submitted" ? "New or changed route" : r.pending_stops ? "New stops and prices" : `New fare MWK ${Number(r.pending_fare).toLocaleString("en-US")}`,
     href: "/admin/route-reviews",
   }));
@@ -163,7 +170,7 @@ export async function buildWorkQueue(now = new Date()): Promise<WorkQueue> {
     href: `/admin/operators/${r.operator_id}`,
   }));
   add({ key: "vehicles", title: "", tone: "review", href: "/admin/operators", action: "Review buses" }, vehicles, (r) => ({
-    label: `${operatorName(r.operator_id)}: ${[r.display_name, r.registration_number].filter(Boolean).join(" · ")}`,
+    label: `${operatorName(r.operator_id)}: ${[r.display_name, r.registration_number].filter(Boolean).join(", ")}`,
     href: `/admin/operators/${r.operator_id}#fleet`,
   }));
   const pendingLogos = (operatorRows as Rows | null)?.filter((o) => o.logo_status === "pending") ?? [];
@@ -214,7 +221,7 @@ export async function buildWorkQueue(now = new Date()): Promise<WorkQueue> {
     };
   });
   add({ key: "route-requests", title: "", tone: "info", href: "/admin/business-configuration/routes-and-fares", action: "Open route requests" }, routeRequests, (r) => ({
-    label: `${r.origin ?? "?"} → ${r.destination ?? "?"}`,
+    label: `${r.origin ?? "?"} to ${r.destination ?? "?"}`,
     detail: r.travel_date ? `for ${shortDate(String(r.travel_date))}` : undefined,
     href: "/admin/business-configuration/routes-and-fares",
   }));
@@ -248,29 +255,41 @@ export async function buildWorkQueue(now = new Date()): Promise<WorkQueue> {
     group.title = group.failed ? `Couldn't check ${things[group.key]}` : titles[group.key](group.count);
   }
 
-  // Summary strip.
-  const [weekBookings, upcoming] = await Promise.all([
-    rows("summary bookings", supabaseAdmin.from("bookings").select("seats, booking_fee_amount, booking_fee_status, booking_fee_paid_at, created_at, status").gte("created_at", weekAgo).limit(2000)),
-    rows("summary trips", supabaseAdmin.from("route_departures").select("id, capacity").eq("status", "published").gte("travel_date", today).lte("travel_date", in7).limit(2000)),
+  // Figures: real companies only.
+  const firstDay = addDays(today, -13);
+  const [recent, upcoming, fees] = await Promise.all([
+    rows("summary bookings", supabaseAdmin.from("bookings").select("seats, booking_fee_status, created_at, status, operator_id, is_test").gte("created_at", `${firstDay}T00:00:00`).limit(3000)),
+    rows("summary trips", supabaseAdmin.from("route_departures").select("id, capacity, route:routes(operator_id)").eq("status", "published").gte("travel_date", today).lte("travel_date", in7).limit(2000)),
+    rows("summary fees", supabaseAdmin.from("bookings").select("booking_fee_amount, operator_id, is_test").eq("booking_fee_status", "paid").gte("booking_fee_paid_at", weekAgo).limit(2000)),
   ]);
-  const live = (weekBookings ?? []).filter((b) => b.status !== "Cancelled" && b.status !== "Expired");
-  const { data: feeRows } = await supabaseAdmin.from("bookings").select("booking_fee_amount").eq("booking_fee_status", "paid").gte("booking_fee_paid_at", weekAgo).limit(2000);
+  const counted = (b: Record<string, unknown>) => real(b) && b.is_test !== true;
+  const live = (recent ?? []).filter((b) => counted(b) && b.status !== "Cancelled" && b.status !== "Expired");
+  const week = live.filter((b) => String(b.created_at) >= weekAgo.slice(0, 19));
+  const tripIds = (upcoming ?? []).filter((t) => real((t.route ?? {}) as Record<string, unknown>)).map((t) => String(t.id));
   let seatsSoldNextWeek = 0;
-  const tripIds = (upcoming ?? []).map((t) => String(t.id));
   if (tripIds.length) {
     const { data: sold } = await supabaseAdmin.from("bookings").select("seats, status").in("departure_id", tripIds.slice(0, 500));
     seatsSoldNextWeek = ((sold ?? []) as Rows).filter((b) => b.status !== "Cancelled" && b.status !== "Expired").reduce((a, b) => a + (Number(b.seats) || 1), 0);
   }
+  const seatCount = (list: Rows) => list.reduce((a, b) => a + (Number(b.seats) || 1), 0);
+  const days = Array.from({ length: 14 }, (_, i) => {
+    const date = addDays(firstDay, i);
+    // Expired and cancelled ones stay in: they were asked for, and not paid.
+    const that = (recent ?? []).filter((b) => counted(b) && String(b.created_at).slice(0, 10) === date);
+    const paid = seatCount(that.filter((b) => b.booking_fee_status === "paid"));
+    return { date, paid, unpaid: seatCount(that) - paid };
+  });
 
   return {
     groups,
     summary: {
-      bookingsWeek: live.length,
-      seatsWeek: live.reduce((a, b) => a + (Number(b.seats) || 1), 0),
-      feesWeek: ((feeRows ?? []) as Rows).reduce((a, b) => a + (Number(b.booking_fee_amount) || 0), 0),
+      bookingsWeek: week.length,
+      seatsWeek: seatCount(week),
+      feesWeek: (fees ?? []).filter(counted).reduce((a, b) => a + (Number(b.booking_fee_amount) || 0), 0),
       tripsNextWeek: tripIds.length,
       seatsSoldNextWeek,
     },
+    days,
     checkedAt: now.toISOString(),
   };
 }

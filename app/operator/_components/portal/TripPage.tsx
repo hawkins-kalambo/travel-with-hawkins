@@ -11,7 +11,7 @@ import { fareDue } from "@/lib/tickets";
 import JourneyBand from "@/app/components/booking/JourneyBand";
 import { primaryButton } from "@/app/components/booking/styles";
 import type { OfficeSeat } from "@/lib/officeSeats";
-import { officePeople } from "./OfficeSeats";
+import { officePeople } from "@/lib/officePeople";
 import { askAbout } from "./ask";
 import { WithBand } from "./OperatorFrame";
 import { Ask, BusFill, BusKey, count, dayName, daysFromNow, Panel, Say, smallPlain, smallRed, Tag, textLink, Waiting, type Tone } from "./look";

@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "reac
 import { Minus, Phone, Plus } from "lucide-react";
 import { authFetch } from "@/lib/auth";
 import { formatMwk } from "@/lib/currency";
-import type { BookingRecord } from "@/lib/bookingTypes";
 import { officeSales, type OfficeSale, type OfficeSeat } from "@/lib/officeSeats";
 import { seatLabels, type SeatLayout } from "@/lib/seatLayout";
 import JourneyBand from "@/app/components/booking/JourneyBand";
@@ -25,26 +24,6 @@ type Trip = {
   fare?: number;
   office?: OfficeSeat[] | null;
 };
-
-/** People who bought at the office, in the shape of the trip's passenger list. */
-export function officePeople(office: OfficeSeat[], tripId: string) {
-  return officeSales(office).map((sale) => ({
-    bookingId: sale.code,
-    tripId,
-    name: sale.name ?? "Passenger",
-    phone: sale.phone ?? undefined,
-    seats: sale.seats,
-    seatNumbers: sale.seatNumbers,
-    boardingStopId: sale.boardingStopId,
-    journeyDestination: sale.getsOff ?? undefined,
-    status: "Confirmed",
-    paymentMode: "full_upfront",
-    fareStatus: sale.cashTakenAt ? "cash_collected" : sale.toPay > 0 ? "unpaid" : "paid",
-    fare: sale.toPay,
-    boardedAt: sale.boardedAt,
-    office: true as const,
-  })) as (BookingRecord & { seatNumbers: string[]; boardingStopId: string | null; boardedAt: string | null; office: true })[];
-}
 
 const seatWords = (seats: string[], n: number) => (seats.length ? `${seats.length === 1 ? "Seat" : "Seats"} ${seats.join(", ")}` : count(n, "seat"));
 

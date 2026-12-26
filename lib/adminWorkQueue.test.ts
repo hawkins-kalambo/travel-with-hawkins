@@ -75,6 +75,17 @@ test("the summary counts this week's bookings, fees and next week's seats", asyn
   assert.deepEqual(summary, { bookingsWeek: 3, seatsWeek: 4, feesWeek: 5000, tripsNextWeek: 1, seatsSoldNextWeek: 1 });
 });
 
+test("test companies never count as business", async () => {
+  Object.assign(db.tables.operators[0], { is_test: true });
+  db.tables.bookings.forEach((row) => { row.operator_id = "op-1"; });
+  db.tables.route_departures[0].route_id = "r1";
+  const { summary, days, groups } = await buildWorkQueue(NOW);
+  assert.deepEqual(summary, { bookingsWeek: 0, seatsWeek: 0, feesWeek: 0, tripsNextWeek: 0, seatsSoldNextWeek: 0 });
+  assert.equal(days.length, 14);
+  assert.equal(days.reduce((sum, day) => sum + day.paid + day.unpaid, 0), 0);
+  assert.ok(!groups.some((group) => group.key === "unpaid-soon"));
+});
+
 test("one table failing shows as 'couldn't check' and the rest still loads", async () => {
   const realFrom = db.from.bind(db);
   db.from = ((t: string) => {
