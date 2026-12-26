@@ -13,21 +13,22 @@ test("place names find their town on the map", () => {
   assert.equal(mapTown("Mchinji"), null);
 });
 
-test("the road runs through the towns in between, both ways", () => {
-  assert.deepEqual(roadPoints("Karonga", "Mzuzu"), ["Karonga", "Chiweta", "Rumphi", "Mzuzu"]);
-  assert.deepEqual(roadPoints("Mzuzu", "Karonga"), ["Mzuzu", "Rumphi", "Chiweta", "Karonga"]);
+test("the road runs through the places in between, both ways", () => {
+  const north = roadPoints("Karonga", "Mzuzu");
+  assert.ok(north.includes("Chiweta") && north.includes("Ekwendeni"));
+  assert.deepEqual(roadPoints("Mzuzu", "Karonga"), [...north].reverse());
   const south = roadPoints("Lilongwe", "Blantyre");
   assert.ok(south.includes("Dedza") && south.includes("Ntcheu"));
-  assert.deepEqual(roadPoints("Zomba", "Blantyre"), ["Zomba", "Blantyre"]);
-  assert.equal(roadPoints("Zomba", "Kasungu")[0], "Zomba");
+  assert.ok(roadPoints("Mzuzu", "Salima").includes("Nkhotakota"));
+  assert.ok(roadPoints("Zomba", "Blantyre").includes("Thondwe"));
 });
 
 test("every pair of towns has a road that starts and ends at them", () => {
   for (const a of MAP_TOWNS) for (const b of MAP_TOWNS) {
     if (a === b) continue;
     const points = roadPoints(a, b);
-    assert.equal(points[0], a);
-    assert.equal(points.at(-1), b);
+    assert.equal(points[0], bookingTown(a));
+    assert.equal(points.at(-1), bookingTown(b));
     assert.match(roadPath(a, b), /^M[\d. ]+C/);
   }
 });

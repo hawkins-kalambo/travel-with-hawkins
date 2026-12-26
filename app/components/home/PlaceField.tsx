@@ -69,7 +69,7 @@ export default function PlaceField({ label, value, onChange, universities, exclu
 
   return (
     <div className={`relative ${className}`}>
-      <label htmlFor={id} className="block px-4 pt-2.5 text-[13px] font-semibold text-slate-text">
+      <label htmlFor={id} className="block px-4 pt-2 text-xs lg:pt-2.5 lg:text-[13px] font-semibold text-slate-text">
         {label}
       </label>
       <input
@@ -85,7 +85,7 @@ export default function PlaceField({ label, value, onChange, universities, exclu
         autoCorrect="off"
         spellCheck={false}
         enterKeyHint="next"
-        placeholder={open && value ? placeLabel(value) : "Town or campus"}
+        placeholder={open && value ? placeLabel(value) : "Town or trading centre"}
         value={text ?? placeLabel(value)}
         onFocus={(event) => {
           setText("");
@@ -95,7 +95,7 @@ export default function PlaceField({ label, value, onChange, universities, exclu
         onChange={(event) => type(event.target.value)}
         onKeyDown={onKeyDown}
         onBlur={leave}
-        className="block w-full truncate rounded-2xl !bg-transparent px-4 pb-2.5 pt-0.5 text-lg font-semibold text-navy-midnight outline-none placeholder:font-medium placeholder:text-slate-500"
+        className="block w-full truncate rounded-2xl !bg-transparent px-4 pb-2 pt-0.5 text-base lg:pb-2.5 lg:text-lg font-semibold text-navy-midnight outline-none placeholder:font-medium placeholder:text-slate-500"
       />
       {open && (
         <ul
@@ -114,10 +114,10 @@ export default function PlaceField({ label, value, onChange, universities, exclu
               // Before the box loses focus, so the tap isn't lost.
               onPointerDown={(event) => event.preventDefault()}
               onClick={() => choose(option.value)}
-              className={`flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-base font-semibold leading-snug text-navy-midnight hover:bg-off-white ${index === active ? "bg-off-white" : ""}`}
+              className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-1.5 text-[15px] font-semibold leading-snug text-navy-midnight lg:text-base hover:bg-off-white ${index === active ? "bg-off-white" : ""}`}
             >
               {option.label}
-              {option.kind === "university" && <span className="shrink-0 text-xs font-medium text-slate-text">Campus</span>}
+              {(option.kind === "university" || option.detail) && <span className="shrink-0 text-xs font-medium text-slate-text">{option.detail ?? "Campus"}</span>}
             </li>
           ))}
           {options.length === 0 && <li className="px-3 py-3 text-sm text-slate-text">We can&apos;t find that place. Try the nearest town.</li>}

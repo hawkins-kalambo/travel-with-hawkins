@@ -31,10 +31,10 @@ export default function BookingDemo({ bookingFee }: { bookingFee: number | null 
   }, [inView, held]);
 
   return (
-    <section ref={sectionRef} aria-labelledby="steps-heading" className="mx-auto max-w-[1168px] px-5 pt-14 sm:px-6 lg:pt-[84px]">
-      <div className="grid items-center gap-5 md:grid-cols-[1.25fr_1fr] md:gap-14">
-        <h2 id="steps-heading" className="text-[25px] font-extrabold leading-tight tracking-[-0.02em] text-navy md:self-end lg:text-[34px]">Booked in three steps</h2>
-        <div className="md:row-span-2" aria-hidden="true">
+    <section ref={sectionRef} aria-labelledby="steps-heading" className="mx-auto max-w-[1168px] px-5 pt-9 sm:px-6 lg:pt-[84px]">
+      <div className="grid items-center gap-3 md:grid-cols-[1.25fr_1fr] md:gap-14">
+        <h2 id="steps-heading" className="text-[21px] font-extrabold leading-tight tracking-[-0.02em] text-navy md:self-end lg:text-[34px]">Booked in three steps</h2>
+        <div className={`${styles.phoneBox} md:row-span-2`} aria-hidden="true">
           <Phone step={step} fee={fee} />
         </div>
         <ol className="-mx-2 grid gap-1 md:-mx-5 md:gap-2 md:self-start">
@@ -49,11 +49,11 @@ export default function BookingDemo({ bookingFee }: { bookingFee: number | null 
                     setHeld(true);
                     setStep(index);
                   }}
-                  className={`flex w-full gap-4 rounded-[18px] px-3.5 py-[15px] text-left transition-colors duration-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/50 md:p-5 ${active ? "bg-[#eef3fa]" : ""}`}
+                  className={`flex w-full gap-3 rounded-2xl px-2.5 py-2.5 text-left transition-colors duration-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/50 md:p-5 ${active ? "bg-[#eef3fa]" : ""}`}
                 >
-                  <span className={`grid h-10 w-10 flex-none place-items-center rounded-full text-[17px] font-extrabold transition-colors duration-300 ${active ? "bg-orange text-navy-midnight" : "bg-[#e4ecf7] text-navy"}`}>{index + 1}</span>
-                  <span className="text-[15px] leading-normal text-[#33435c] lg:text-[17px]">
-                    <strong className="mb-0.5 mt-1.5 block text-lg leading-snug text-navy-midnight lg:text-[21px]">{item.title}</strong>
+                  <span className={`grid h-8 w-8 flex-none place-items-center rounded-full text-sm lg:h-10 lg:w-10 lg:text-[17px] font-extrabold transition-colors duration-300 ${active ? "bg-orange text-navy-midnight" : "bg-[#e4ecf7] text-navy"}`}>{index + 1}</span>
+                  <span className="text-[13px] leading-snug text-[#33435c] lg:leading-normal lg:text-[17px]">
+                    <strong className="mb-0.5 mt-1 block text-[15px] leading-snug lg:mt-1.5 text-navy-midnight lg:text-[21px]">{item.title}</strong>
                     {item.text}
                   </span>
                 </button>
@@ -71,7 +71,7 @@ const CHOSEN = 8;
 
 function Phone({ step, fee }: { step: number; fee: string | null }) {
   return (
-    <div className="mx-auto h-[446px] w-[286px] rounded-[44px] bg-navy-midnight p-[11px] text-navy-midnight shadow-[0_34px_70px_rgba(11,25,49,0.32)]">
+    <div className="h-[446px] w-[286px] rounded-[44px] bg-navy-midnight p-[11px] text-navy-midnight shadow-[0_34px_70px_rgba(11,25,49,0.32)]">
       <div className="relative h-full overflow-hidden rounded-[34px] bg-white">
         {step === 0 && (
           <div className={styles.screen}>

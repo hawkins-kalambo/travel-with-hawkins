@@ -12,7 +12,9 @@ import {
   MAP_TOWNS,
   MAP_WIDTH,
   mapTown,
+  NAMED_ON_RIGHT,
   roadPath,
+  roadPoints,
   townPosition,
   type MapTown,
 } from "@/lib/malawiMap";
@@ -30,11 +32,20 @@ import styles from "./home.module.css";
 
 type UpcomingTrip = BusOption & { from: string; to: string; travelDate: string };
 
-const lightButton = "inline-flex min-h-12 items-center justify-center rounded-xl border-[1.5px] border-white px-5 text-base font-bold text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange";
+const lightButton = "inline-flex min-h-11 items-center justify-center rounded-xl border-[1.5px] border-white px-4 text-sm lg:min-h-12 lg:px-5 lg:text-base font-bold text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange";
 
 /** "Mzuzu", or "MZUNI" for a campus: short enough for a ticket. */
 function shortPlace(place: string): string {
   return universityCode(place) ?? placeLabel(place);
+}
+
+/** "On the way: Ekwendeni, Chiweta and Uliwa", a few places spread along the road. */
+function onTheWay(from: MapTown, to: MapTown): string {
+  const between = roadPoints(from, to).slice(1, -1);
+  if (between.length === 0) return "";
+  const shown = between.length <= 4 ? between : [0.1, 0.37, 0.63, 0.9].map((share) => between[Math.round(share * (between.length - 1))]);
+  const more = between.length - shown.length;
+  return `On the way: ${shown.join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
 }
 
 function dayLabel(date: string): string {
@@ -84,20 +95,20 @@ export default function RoadMap({ routes, travelDate, seats }: { routes: RouteRo
   };
 
   return (
-    <section id="buses" aria-labelledby="road-heading" className="mt-14 scroll-mt-16 overflow-hidden bg-navy text-white lg:mt-[84px]">
-      <div className="mx-auto max-w-[1168px] px-5 pb-9 pt-12 sm:px-6 lg:pb-[52px] lg:pt-[76px]">
-        <div className="grid items-center gap-7 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_380px_minmax(0,1fr)]">
+    <section id="buses" aria-labelledby="road-heading" className="mt-8 scroll-mt-16 overflow-hidden bg-navy text-white lg:mt-[84px]">
+      <div className="mx-auto max-w-[1168px] px-5 pb-7 pt-8 sm:px-6 lg:pb-[52px] lg:pt-[76px]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-5 md:grid-cols-2 md:gap-7 lg:grid-cols-[minmax(0,1fr)_380px_minmax(0,1fr)]">
           <div className="contents lg:block">
             <div className="md:col-span-2">
-              <h2 id="road-heading" className="text-3xl font-extrabold leading-tight tracking-[-0.02em] lg:text-[46px]">Pick your road</h2>
-              <p className="mt-1.5 text-[15px] leading-normal text-[#dce5f3] lg:mb-7 lg:mt-2 lg:text-[17px]">Tap a town and the bus shows you the way.</p>
+              <h2 id="road-heading" className="text-[21px] font-extrabold leading-tight tracking-[-0.02em] lg:text-[46px]">Pick your road</h2>
+              <p className="mt-1 text-sm leading-normal text-[#dce5f3] lg:mb-7 lg:mt-2 lg:text-[17px]">Tap a town and the bus shows you the way.</p>
             </div>
-            <div aria-live="polite" className="order-2 self-center rounded-[20px] bg-[#15356e] p-5">
+            <div aria-live="polite" className="order-2 self-center rounded-2xl bg-[#15356e] p-4 lg:rounded-[20px] lg:p-5">
               <div className="flex items-center justify-between gap-3">
-                <p className="text-[22px] font-extrabold leading-tight tracking-[-0.02em] lg:text-2xl">
+                <p className="text-lg font-extrabold leading-tight tracking-[-0.02em] lg:text-2xl">
                   {road.from} to {road.to}
                 </p>
-                <button type="button" onClick={flip} aria-label="Go the other way" className="grid h-[46px] w-[46px] flex-none place-items-center rounded-full border-[1.5px] border-[#7e9ccb] transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange">
+                <button type="button" onClick={flip} aria-label="Go the other way" className="grid h-11 w-11 flex-none place-items-center rounded-full border-[1.5px] border-[#7e9ccb] transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange">
                   <IconArrowLeftRight className="h-5 w-5" />
                 </button>
               </div>
@@ -105,13 +116,14 @@ export default function RoadMap({ routes, travelDate, seats }: { routes: RouteRo
                 <div className="mt-3 h-[62px] animate-pulse rounded-xl bg-white/10" aria-label="Loading" />
               ) : (
                 <>
-                  <p className="mt-2.5 text-base leading-normal text-[#dce5f3]">{info.text}</p>
-                  <p className="mt-1.5 text-xl font-extrabold">{info.fare ? `${formatMwk(info.fare)} per seat` : info.kind === "none" ? "Leave your number and we'll text you" : "Fare on request"}</p>
+                  <p className="mt-1 text-sm leading-normal text-[#dce5f3] lg:mt-2.5 lg:text-base">{info.text}</p>
+                  <p className="mt-1 text-base font-extrabold lg:text-xl">{info.fare ? `${formatMwk(info.fare)} per seat` : info.kind === "none" ? "Leave your number and we'll text you" : "Fare on request"}</p>
                 </>
               )}
+              <p className="mt-1.5 text-[13px] leading-snug text-[#b9cbe6] lg:text-sm">{onTheWay(road.from, road.to)}</p>
               <Link
                 href={buildTripsHref({ from: info.from, to: info.to, date: travelDate || undefined, seats })}
-                className="mt-4 flex min-h-[50px] items-center justify-center rounded-xl bg-orange text-base font-extrabold text-navy-midnight transition hover:bg-orange-bright focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white"
+                className="mt-3 flex min-h-[46px] items-center justify-center rounded-xl bg-orange text-[15px] lg:mt-4 lg:min-h-[50px] lg:text-base font-extrabold text-navy-midnight transition hover:bg-orange-bright focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white"
               >
                 {info.kind === "none" ? "Ask for this trip" : "Find buses"}
               </Link>
@@ -123,25 +135,25 @@ export default function RoadMap({ routes, travelDate, seats }: { routes: RouteRo
           <div className="order-3 md:col-span-2 lg:col-span-1">
             {trips === null || trips.length > 0 ? (
               <>
-                <h3 className="mb-3.5 text-[22px] font-extrabold lg:text-xl">Trips from our operators</h3>
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1">
+                <h3 className="mb-3 text-[17px] font-extrabold lg:mb-3.5 lg:text-xl">Trips from our operators</h3>
+                <div className={`${styles.swipe} -mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-1 md:mx-0 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:p-0 lg:grid-cols-1`}>
                   {trips === null
-                    ? [0, 1].map((index) => <div key={index} className="h-[238px] animate-pulse rounded-[22px] bg-white/10" />)
+                    ? [0, 1].map((index) => <div key={index} className="h-[186px] w-[276px] flex-none animate-pulse rounded-[18px] bg-white/10 md:w-auto" />)
                     : trips.slice(0, 2).map((trip) => <Ticket key={trip.departureId} trip={trip} seats={seats} onShow={() => showTrip(trip)} />)}
                 </div>
               </>
             ) : (
-              <p className="rounded-[20px] bg-[#15356e] p-5 text-base leading-normal text-[#dce5f3]">New trips appear here as soon as bus companies post them.</p>
+              <p className="rounded-2xl bg-[#15356e] p-4 text-sm leading-normal lg:p-5 lg:text-base text-[#dce5f3]">New trips appear here as soon as bus companies post them.</p>
             )}
           </div>
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-[#2b4577] pt-7 lg:mt-14">
-          <p className="flex-[1_1_260px] text-base leading-normal text-[#dce5f3]">
-            <strong className="block text-xl text-white">Run buses, cars or tours?</strong>
+        <div className="mt-6 flex items-center justify-between gap-4 border-t border-[#2b4577] pt-5 lg:mt-14 lg:gap-8 lg:pt-7">
+          <p className="text-[13px] leading-snug text-[#dce5f3] lg:text-base lg:leading-normal">
+            <strong className="block text-[15px] text-white lg:text-xl">Run buses, cars or tours?</strong>
             Post your routes and prices, and get booked online.
           </p>
-          <Link href="/operator/register" className={lightButton}>
+          <Link href="/operator/register" className={`${lightButton} flex-none`}>
             Become a partner
           </Link>
         </div>
@@ -197,8 +209,8 @@ function MapPicture({ from, to, onPick }: { from: MapTown; to: MapTown; onPick: 
   };
 
   return (
-    <div className="order-1 py-3 lg:py-0" onPointerMove={tilt} onPointerLeave={() => boxRef.current?.style.removeProperty("transform")}>
-      <div ref={boxRef} className={`${styles.map} ${inView ? "" : styles.paused} relative mx-auto aspect-[300/715] w-[236px] lg:w-[276px]`}>
+    <div className="order-1 lg:py-0" onPointerMove={tilt} onPointerLeave={() => boxRef.current?.style.removeProperty("transform")}>
+      <div ref={boxRef} className={`${styles.map} ${inView ? "" : styles.paused} relative mx-auto aspect-[300/715] w-[176px] lg:w-[276px]`}>
         <svg viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
           <defs>
             <path id="land-and-lake" d={LAND_AND_LAKE_OUTLINE} />
@@ -217,7 +229,7 @@ function MapPicture({ from, to, onPick }: { from: MapTown; to: MapTown; onPick: 
           <text x="163" y="236" transform="rotate(84 163 236)" textAnchor="middle" fontSize="15" fontWeight="700" fill="#0B2A4A">
             Lake Malawi
           </text>
-          <path d={ALL_ROADS} fill="none" stroke="#FFFFFF" strokeOpacity=".38" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+          <path d={ALL_ROADS} fill="none" stroke="#FFFFFF" strokeOpacity=".42" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
           <path ref={lineRef} d={road} fill="none" stroke="#FF7A1A" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" />
           <g ref={busRef} transform="translate(124 196)">
             <circle className={styles.ping} r="13" fill="#FF7A1A" />
@@ -228,7 +240,7 @@ function MapPicture({ from, to, onPick }: { from: MapTown; to: MapTown; onPick: 
         {MAP_TOWNS.map((town) => {
           const { x, y } = townPosition(town);
           const chosen = town === from || town === to;
-          const onRight = town === "Zomba";
+          const onRight = NAMED_ON_RIGHT.includes(town);
           return (
             <button
               key={town}
@@ -236,11 +248,11 @@ function MapPicture({ from, to, onPick }: { from: MapTown; to: MapTown; onPick: 
               onClick={() => onPick(town)}
               aria-pressed={chosen}
               aria-label={town === from ? `Leaving from ${town}. Go the other way` : `Show the road from ${from} to ${town}`}
-              className={`absolute -mt-[22px] flex h-11 items-center gap-1.5 whitespace-nowrap rounded-lg text-[15px] font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange ${onRight ? "-ml-[7px]" : "-mr-[7px] flex-row-reverse"}`}
+              className={`absolute -mt-5 flex h-10 items-center gap-1 whitespace-nowrap rounded-lg text-xs font-bold lg:-mt-[22px] lg:h-11 lg:gap-1.5 lg:text-[15px] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange ${onRight ? "-ml-1.5 lg:-ml-[7px]" : "-mr-1.5 flex-row-reverse lg:-mr-[7px]"}`}
               style={onRight ? { left: `${x}%`, top: `${y}%` } : { right: `${100 - x}%`, top: `${y}%` }}
             >
-              <span className={`h-3.5 w-3.5 flex-none rounded-full border-[3px] border-white transition-colors ${chosen ? "bg-orange" : "bg-navy"}`} />
-              <span className={`rounded-lg px-2 py-1 leading-tight transition-colors ${chosen ? "bg-white text-navy" : "bg-navy-midnight/70 text-white"}`}>{town}</span>
+              <span className={`h-3 w-3 flex-none rounded-full border-[2.5px] border-white lg:h-3.5 lg:w-3.5 lg:border-[3px] transition-colors ${chosen ? "bg-orange" : "bg-navy"}`} />
+              <span className={`rounded-md px-1.5 py-0.5 leading-tight lg:rounded-lg lg:px-2 lg:py-1 transition-colors ${chosen ? "bg-white text-navy" : "bg-navy-midnight/70 text-white"}`}>{town}</span>
             </button>
           );
         })}
@@ -252,21 +264,21 @@ function MapPicture({ from, to, onPick }: { from: MapTown; to: MapTown; onPick: 
 function Ticket({ trip, seats, onShow }: { trip: UpcomingTrip; seats: number; onShow: () => void }) {
   const initials = trip.operator.name.split(/\s+/).map((word) => word[0]).join("").slice(0, 2).toUpperCase();
   return (
-    <article className={styles.ticket} onMouseEnter={onShow}>
-      <div className={`${styles.ticketTop} px-[22px] pb-[18px] pt-5`}>
-        <div className="flex items-center gap-3">
+    <article className={`${styles.ticket} w-[276px] flex-none snap-start scroll-ml-5 md:w-auto`} onMouseEnter={onShow}>
+      <div className={`${styles.ticketTop} px-4 pb-3 pt-3.5 lg:px-[22px] lg:pb-[18px] lg:pt-5`}>
+        <div className="flex items-center gap-2.5 lg:gap-3">
           {trip.operator.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link from storage
-            <img src={trip.operator.logoUrl} alt="" width={44} height={44} className="h-11 w-11 flex-none rounded-xl border border-border-light bg-white object-contain p-1" />
+            <img src={trip.operator.logoUrl} alt="" width={44} height={44} className="h-9 w-9 flex-none rounded-lg lg:h-11 lg:w-11 lg:rounded-xl border border-border-light bg-white object-contain p-1" />
           ) : (
-            <span aria-hidden="true" className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-[#e4ecf7] text-[15px] font-extrabold text-navy">{initials}</span>
+            <span aria-hidden="true" className="grid h-9 w-9 flex-none place-items-center rounded-lg bg-[#e4ecf7] text-xs lg:h-11 lg:w-11 lg:rounded-xl lg:text-[15px] font-extrabold text-navy">{initials}</span>
           )}
           <div className="min-w-0">
-            <p className="truncate text-base font-bold leading-snug">{trip.operator.name}</p>
-            <p className="truncate text-sm leading-snug text-slate-text">{[trip.vehicle?.name, `${trip.capacity} seats`].filter(Boolean).join(", ")}</p>
+            <p className="truncate text-sm font-bold leading-snug lg:text-base">{trip.operator.name}</p>
+            <p className="truncate text-xs leading-snug text-slate-text lg:text-sm">{[trip.vehicle?.name, `${trip.capacity} seats`].filter(Boolean).join(", ")}</p>
           </div>
         </div>
-        <div className="mt-[18px] flex items-center gap-3 text-[27px] font-extrabold leading-none tracking-[-0.02em] text-navy">
+        <div className="mt-3 flex items-center gap-2.5 text-xl lg:mt-[18px] lg:gap-3 lg:text-[27px] font-extrabold leading-none tracking-[-0.02em] text-navy">
           <span>{trip.departureTime}</span>
           <span aria-hidden="true" className={styles.line}>
             <span className={styles.lineBus}>
@@ -275,19 +287,19 @@ function Ticket({ trip, seats, onShow }: { trip: UpcomingTrip; seats: number; on
           </span>
           {trip.arrivalTime && <span>{trip.arrivalTime}</span>}
         </div>
-        <div className="mt-1.5 flex justify-between gap-3 text-[15px] font-semibold">
+        <div className="mt-1 flex justify-between gap-3 text-[13px] font-semibold lg:mt-1.5 lg:text-[15px]">
           <span>{shortPlace(trip.from)}</span>
           <span>{shortPlace(trip.to)}</span>
         </div>
       </div>
-      <div className={`${styles.ticketStub} flex items-center justify-between gap-2.5 px-[22px] pb-5 pt-4`}>
+      <div className={`${styles.ticketStub} flex items-center justify-between gap-2.5 px-4 pb-3 pt-2.5 lg:px-[22px] lg:pb-5 lg:pt-4`}>
         <div>
-          <p className="text-xl font-extrabold leading-tight">{trip.fare > 0 ? formatMwk(trip.fare) : "Fare on request"}</p>
-          <p className="text-sm text-slate-text">per seat, {dayLabel(trip.travelDate)}</p>
+          <p className="text-base font-extrabold leading-tight lg:text-xl">{trip.fare > 0 ? formatMwk(trip.fare) : "Fare on request"}</p>
+          <p className="whitespace-nowrap text-xs text-slate-text lg:text-sm">per seat, {dayLabel(trip.travelDate)}</p>
         </div>
         <Link
           href={buildBookHref({ from: trip.from, to: trip.to, date: trip.travelDate, seats, routeId: trip.routeId, departureId: trip.departureId })}
-          className="inline-flex min-h-[46px] items-center whitespace-nowrap rounded-xl bg-navy px-[18px] text-[15px] font-bold text-white transition hover:bg-navy-secondary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange"
+          className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl bg-navy px-3 text-[13px] lg:min-h-[46px] lg:px-[18px] lg:text-[15px] font-bold text-white transition hover:bg-navy-secondary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange"
         >
           Choose seats
         </Link>

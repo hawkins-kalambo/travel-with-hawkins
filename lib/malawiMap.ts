@@ -1,7 +1,8 @@
 // The homepage's "Pick your road" map: the outline of Malawi and the lake
-// (Natural Earth, public domain), the towns at their real coordinates, and
-// the main road between them. Drawn on a 300 x 715 grid. The road follows the
-// M1, M3 and M5 loosely; it is a picture, not directions.
+// (Natural Earth, public domain) and every road in lib/malawiPlaces.ts. Drawn on
+// a 300 x 715 grid. It is a picture, not directions.
+
+import { findPlace, MALAWI_ROADS, placesAlong } from "@/lib/malawiPlaces";
 
 export const MAP_WIDTH = 300;
 export const MAP_HEIGHT = 715;
@@ -16,29 +17,20 @@ export const LAND_AND_LAKE_OUTLINE =
 
 type Point = readonly [number, number];
 
-const POINTS = {
-  Karonga: [116.9, 58.8],
-  Chiweta: [138.5, 126.9],
-  Rumphi: [110.5, 156.6],
-  Mzuzu: [124.0, 196.0],
-  Mzimba: [87.7, 235.8],
-  Jenda: [83.3, 276.3],
-  Kasungu: [77.4, 337.8],
-  Mponela: [99.9, 382.5],
-  Lilongwe: [103.7, 423.3],
-  Dedza: [151.7, 458.1],
-  Ntcheu: [178.8, 498.6],
-  Balaka: [198.1, 512.1],
-  Liwonde: [229.7, 520.2],
-  Zomba: [239.6, 549.3],
-  Zalewa: [197.2, 539.1],
-  Blantyre: [210.9, 585.5],
-} as const satisfies Record<string, Point>;
+/** Where a place falls on the grid. */
+function pointOf(name: string): Point {
+  const place = findPlace(name);
+  if (!place) throw new Error(`${name} is not in lib/malawiPlaces.ts`);
+  return [116.9 + (place.at[1] - 33.93) * 87.1, 58.8 - (place.at[0] + 9.93) * 90];
+}
 
-type PointName = keyof typeof POINTS;
-
-export const MAP_TOWNS = ["Karonga", "Mzuzu", "Kasungu", "Lilongwe", "Blantyre", "Zomba"] as const;
+// The towns you can tap: down the M1 on the left, the lakeshore and the south
+// on the right.
+export const MAP_TOWNS = ["Karonga", "Mzuzu", "Nkhata Bay", "Kasungu", "Nkhotakota", "Lilongwe", "Salima", "Mangochi", "Zomba", "Blantyre", "Nsanje"] as const;
 export type MapTown = (typeof MAP_TOWNS)[number];
+
+/** Towns whose name is written to the right of the dot. */
+export const NAMED_ON_RIGHT: readonly MapTown[] = ["Nkhata Bay", "Nkhotakota", "Salima", "Mangochi", "Zomba"];
 
 /** The place name bookings use for a town on the map. */
 export function bookingTown(town: MapTown): string {
@@ -52,34 +44,19 @@ export function mapTown(place: string): MapTown | null {
 }
 
 export function townPosition(town: MapTown): { x: number; y: number } {
-  const [x, y] = POINTS[town];
+  const [x, y] = pointOf(bookingTown(town));
   return { x: (x / MAP_WIDTH) * 100, y: (y / MAP_HEIGHT) * 100 };
 }
 
-const NORTH_ROAD: PointName[] = ["Karonga", "Chiweta", "Rumphi", "Mzuzu", "Mzimba", "Jenda", "Kasungu", "Mponela", "Lilongwe", "Dedza", "Ntcheu", "Balaka"];
-const TO_BLANTYRE: PointName[] = ["Zalewa", "Blantyre"];
-const TO_ZOMBA: PointName[] = ["Liwonde", "Zomba"];
-
-function fromTheNorth(town: MapTown): PointName[] {
-  if (town === "Zomba") return [...NORTH_ROAD, ...TO_ZOMBA];
-  if (town === "Blantyre") return [...NORTH_ROAD, ...TO_BLANTYRE];
-  return NORTH_ROAD.slice(0, NORTH_ROAD.indexOf(town) + 1);
+/** The places a bus passes between two towns on the map, both included. */
+export function roadPoints(from: MapTown, to: MapTown): string[] {
+  return placesAlong(bookingTown(from), bookingTown(to));
 }
 
-/** The points a bus passes between two towns on the map, in order. */
-export function roadPoints(from: MapTown, to: MapTown): PointName[] {
-  if ((from === "Zomba" && to === "Blantyre") || (from === "Blantyre" && to === "Zomba")) return [from, to];
-  const a = fromTheNorth(from);
-  const b = fromTheNorth(to);
-  let shared = 0;
-  while (shared < a.length && shared < b.length && a[shared] === b[shared]) shared += 1;
-  return [...a.slice(shared - 1).reverse(), ...b.slice(shared)];
-}
-
-/** A smooth SVG path through the points. */
-function smoothPath(names: PointName[]): string {
-  const points: Point[] = names.map((name) => POINTS[name]);
-  let d = `M${points[0][0]} ${points[0][1]}`;
+/** A smooth SVG path through the places. */
+function smoothPath(names: readonly string[]): string {
+  const points = names.map(pointOf);
+  let d = `M${points[0][0].toFixed(1)} ${points[0][1].toFixed(1)}`;
   for (let i = 0; i < points.length - 1; i += 1) {
     const before = points[Math.max(0, i - 1)];
     const start = points[i];
@@ -100,4 +77,4 @@ export function roadPath(from: MapTown, to: MapTown): string {
 }
 
 /** Every road on the map, drawn faintly under the chosen one. */
-export const ALL_ROADS = [smoothPath([...NORTH_ROAD, ...TO_BLANTYRE]), smoothPath(["Balaka", ...TO_ZOMBA]), smoothPath(["Zomba", "Blantyre"])].join("");
+export const ALL_ROADS = MALAWI_ROADS.map((road) => smoothPath(road.places)).join("");

@@ -19,6 +19,12 @@ test("a complete route is accepted and cleaned", () => {
   assert.equal(r.route.arrivalMinutes, 210);
 });
 
+test("a route can start and end at trading centres", () => {
+  const r = parseOperatorRoute({ ...good, origin: "jenda", destination: "Ponela" });
+  assert.equal(r.ok && r.route.origin, "Jenda");
+  assert.equal(r.ok && r.route.destination, "Mponela");
+});
+
 test("the first stop always starts at minute 0", () => {
   const r = parseOperatorRoute({ ...good, stops: [{ label: "Depot", minutesAfterStart: 30 }] });
   assert.equal(r.ok && r.route.stops[0].minutesAfterStart, 0);

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { authFetch } from "@/lib/auth";
 import { formatDuration, MAX_STOPS } from "@/lib/routeStops";
-import { BUS_ROUTE_TOWNS, canonicalBusTown, QUICK_PICK_ROUTES } from "@/lib/tripSearchData";
+import { BUS_ROUTE_TOWNS_BY_DISTRICT, canonicalBusTown, QUICK_PICK_ROUTES } from "@/lib/tripSearchData";
 import type { OperatorRoute } from "./types";
 import { buttonPrimary, buttonSecondary, Card, inputClass, labelClass, Notice } from "./ui";
 
@@ -30,6 +30,15 @@ function toMinutes(hours: string, minutes: string): number {
  * Travel with Hawkins for review.
  */
 export type RoutePrefill = { origin: string; destination: string; fare: number };
+
+/** Every town and trading centre a bus can use, grouped by district. */
+function PlaceOptions({ taken }: { taken: string }) {
+  return BUS_ROUTE_TOWNS_BY_DISTRICT.map(({ district, places }) => (
+    <optgroup key={district} label={district}>
+      {places.map((place) => <option key={place} value={place} disabled={place === taken}>{place}</option>)}
+    </optgroup>
+  ));
+}
 
 export default function RouteEditor({
   route,
@@ -142,7 +151,7 @@ export default function RouteEditor({
             <label className={labelClass} htmlFor="route-origin">From</label>
             <select id="route-origin" className={inputClass} value={origin} onChange={(e) => setOrigin(e.target.value)}>
               <option value="">Choose a town</option>
-              {BUS_ROUTE_TOWNS.map((town) => <option key={town} value={town} disabled={town === destination}>{town}</option>)}
+              <PlaceOptions taken={destination} />
             </select>
           </div>
           <button
@@ -159,7 +168,7 @@ export default function RouteEditor({
             <label className={labelClass} htmlFor="route-destination">To</label>
             <select id="route-destination" className={inputClass} value={destination} onChange={(e) => setDestination(e.target.value)}>
               <option value="">Choose a town</option>
-              {BUS_ROUTE_TOWNS.map((town) => <option key={town} value={town} disabled={town === origin}>{town}</option>)}
+              <PlaceOptions taken={origin} />
             </select>
           </div>
           <div>

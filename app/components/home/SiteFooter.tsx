@@ -34,11 +34,11 @@ const COMPANY_LINKS: Array<[string, string]> = [
 
 const linkClass = "inline-flex min-h-8 items-center text-muted-bluegray transition hover:text-white focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange";
 
-function FooterLinks({ title, links }: { title: string; links: Array<[string, string]> }) {
+function FooterLinks({ title, links, className }: { title: string; links: Array<[string, string]>; className?: string }) {
   return (
-    <nav aria-label={`Footer: ${title}`}>
+    <nav aria-label={`Footer: ${title}`} className={className}>
       <h2 className="text-sm font-extrabold text-white">{title}</h2>
-      <ul className="mt-4 space-y-2 text-sm">
+      <ul className="mt-2 space-y-0.5 text-sm sm:mt-4 sm:space-y-2">
         {links.map(([label, href]) => (
           <li key={label}>
             <Link href={href} className={linkClass}>
@@ -56,16 +56,16 @@ export default function SiteFooter() {
 
   return (
     <footer id="contact" className="scroll-mt-24 overflow-hidden border-t-2 border-orange bg-navy-midnight text-white">
-      <div className="border-b border-white/10 px-4 py-6 sm:px-8">
-        <div className="mx-auto grid max-w-[1120px] gap-3 md:grid-cols-3">
+      <div className="border-b border-white/10 px-4 py-4 sm:px-8 sm:py-6">
+        <div className="mx-auto grid max-w-[1120px] gap-2 md:grid-cols-3 md:gap-3">
           <a
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex min-h-14 items-center gap-3 rounded-xl border border-green-400/30 bg-green-500/10 px-4 py-3 transition hover:-translate-y-0.5 hover:border-green-300/60 hover:bg-green-500/20 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-300/40"
+            className="group flex min-h-14 items-center gap-3 rounded-xl border border-green-400/30 bg-green-500/10 px-3.5 py-2 transition sm:px-4 sm:py-3 hover:-translate-y-0.5 hover:border-green-300/60 hover:bg-green-500/20 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-300/40"
             aria-label="Chat with Travel With Hawkins on WhatsApp"
           >
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#168c4b] text-white shadow-md shadow-green-950/25">
+            <span className="grid h-9 w-9 shrink-0 sm:h-11 sm:w-11 place-items-center rounded-lg bg-[#168c4b] text-white shadow-md shadow-green-950/25">
               <IconWhatsApp className="h-5 w-5" />
             </span>
             <span>
@@ -76,9 +76,9 @@ export default function SiteFooter() {
 
           <a
             href={`mailto:${CONTACT_EMAIL}`}
-            className="group flex min-h-14 min-w-0 items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 transition hover:-translate-y-0.5 hover:border-orange/40 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/40"
+            className="group flex min-h-14 min-w-0 items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 transition sm:px-4 sm:py-3 hover:-translate-y-0.5 hover:border-orange/40 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/40"
           >
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-orange text-white">
+            <span className="grid h-9 w-9 shrink-0 sm:h-11 sm:w-11 place-items-center rounded-lg bg-orange text-white">
               <IconMail className="h-5 w-5" />
             </span>
             <span className="min-w-0">
@@ -89,9 +89,9 @@ export default function SiteFooter() {
 
           <a
             href={CONTACT_PHONES[0].href}
-            className="group flex min-h-14 items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 transition hover:-translate-y-0.5 hover:border-orange/40 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/40"
+            className="group flex min-h-14 items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 transition sm:px-4 sm:py-3 hover:-translate-y-0.5 hover:border-orange/40 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/40"
           >
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-orange text-white">
+            <span className="grid h-9 w-9 shrink-0 sm:h-11 sm:w-11 place-items-center rounded-lg bg-orange text-white">
               <IconPhone className="h-5 w-5" />
             </span>
             <span>
@@ -102,9 +102,9 @@ export default function SiteFooter() {
         </div>
       </div>
 
-      <div className="border-b border-white/10 px-4 py-12 sm:px-8 sm:py-14">
-        <div className="mx-auto grid max-w-[1120px] gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-          <div>
+      <div className="border-b border-white/10 px-4 py-8 sm:px-8 sm:py-14">
+        <div className="mx-auto grid max-w-[1120px] grid-cols-2 gap-x-6 gap-y-7 sm:gap-10 lg:grid-cols-4 lg:gap-8">
+          <div className="col-span-2 sm:col-span-1">
             <Link href="/" className="inline-flex items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/40">
               <Image src="/logo-white.png" width={64} height={64} className="h-14 w-14 object-contain" alt="Travel With Hawkins logo" />
               <span className="leading-tight">
@@ -134,7 +134,7 @@ export default function SiteFooter() {
             </a>
           </div>
 
-          <FooterLinks title="Book" links={BOOK_LINKS} />
+          <FooterLinks title="Book" links={BOOK_LINKS} className="row-span-2 sm:row-span-1" />
           <FooterLinks title="Help" links={HELP_LINKS} />
           <FooterLinks title="Company" links={COMPANY_LINKS} />
         </div>
