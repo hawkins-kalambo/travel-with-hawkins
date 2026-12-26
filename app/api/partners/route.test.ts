@@ -36,6 +36,7 @@ beforeEach(() => {
       { origin_district: "Karonga", destination_district: "Mzuzu City", status: "active" },
       { origin_district: "Mzuzu City", destination_district: "Karonga", status: "active" },
       { origin_district: "Lilongwe", destination_district: "Blantyre", status: "inactive" },
+      { origin_district: "Zomba", destination_district: "Mangochi", status: "active", operator_id: "op-3" },
     ],
     audit_logs: [],
   });

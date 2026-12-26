@@ -173,6 +173,14 @@ test("listBookableRoutes drops routes whose destination university is inactive",
   assert.deepEqual(await listBookableRoutes("Lilongwe"), []);
 });
 
+test("a paused company's roads are not offered as booking requests either", async () => {
+  routesRows = { data: [{ ...activeRoute, is_popular: true, operator: { display_name: "Paused Co", status: "paused" } }], error: null };
+  assert.deepEqual(await listBookableRoutes("Lilongwe"), []);
+  assert.deepEqual(await listPopularRoutes(), []);
+  routesRows = { data: { ...activeRoute, operator: { display_name: "Paused Co", status: "paused" } }, error: null };
+  assert.equal(await loadBookableRoute("route-1"), null);
+});
+
 test("loadBookableRoute returns null when the route row is missing", async () => {
   routesRows = { data: null, error: null };
   assert.equal(await loadBookableRoute("nope"), null);
