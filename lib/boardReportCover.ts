@@ -3,7 +3,7 @@ import { fullDay, monthName } from "@/lib/board";
 import { fullMonth, headline, kwacha, moneyByMonth, type BoardReport } from "@/lib/boardReport";
 import { COACH_PNG, COVER_JPG, LOGO_NAVY_PNG, LOGO_PNG } from "@/lib/boardReportArt";
 import { C, type Report } from "@/lib/boardReportPdf";
-import { ALL_ROADS, LAKE_OUTLINE, LAND_AND_LAKE_OUTLINE, MALAWI_OUTLINE, seatsOnRoads } from "@/lib/malawiMap";
+import { ALL_ROADS, LAKE_OUTLINE, LAND_AND_LAKE_OUTLINE, MALAWI_OUTLINE, placeOnMap, seatsOnRoads } from "@/lib/malawiMap";
 import { findPlace } from "@/lib/malawiPlaces";
 import { SITE_URL } from "@/lib/siteUrl";
 import { universityTown } from "@/lib/journeyScene";
@@ -13,6 +13,14 @@ import { universityTown } from "@/lib/journeyScene";
 //   ticket - the month as one big bus ticket
 
 export type CoverStyle = "map" | "ticket";
+// The towns named on the cover map, from north to south, and the side their
+// name is written on (and how much lower) so that none covers another or a road.
+const TOWNS: [name: string, side: "left" | "right", lower?: number][] = [
+  ["Chitipa", "right"], ["Karonga", "right"], ["Rumphi", "left"], ["Mzuzu City", "right"], ["Nkhata Bay", "right"], ["Mzimba", "left"], ["Kasungu", "right", 8], ["Dwangwa", "right"], ["Nkhotakota", "right"], ["Ntchisi", "right"],
+  ["Mchinji", "left"], ["Lilongwe", "right"], ["Salima", "right"], ["Dedza", "left"], ["Monkey Bay", "right"], ["Mangochi", "right"], ["Ntcheu", "left"], ["Balaka", "right", -5], ["Mwanza", "left"], ["Zomba", "right"], ["Blantyre", "right"],
+  ["Mulanje", "right", 10], ["Chikwawa", "left"], ["Nsanje", "left"],
+];
+
 const W = 595.28;
 const H = 841.89;
 const M = 44;
@@ -69,9 +77,12 @@ function mapCover(pdf: Report, report: BoardReport) {
   fill(LAKE_OUTLINE, "#4C8AC2");
   doc.setLineCap("round");
   doc.setLineJoin("round");
-  doc.setDrawColor("#4F6FA8");
-  doc.setLineWidth(1.1);
+  doc.setDrawColor("#86A6D8");
+  doc.setLineWidth(1.7);
   doc.path(steps(ALL_ROADS, x, y, size)).stroke();
+
+  pdf.font(11, "semibold", "#DCEBFA");
+  doc.text("Lake Malawi", x + 159 * size, y + 84 * size, { angle: -80 });
 
   // --- The roads people travelled: the more seats, the thicker ---
   const trips = n.bookings.roads.flatMap(({ road, seats }) => {
@@ -89,13 +100,19 @@ function mapCover(pdf: Report, report: BoardReport) {
       doc.path([{ op: "m", c: a }, { op: "c", c: [...b, ...c, ...d] }]).stroke();
     }
   }
-  for (const { name, at } of ends) {
-    const [px, py] = [x + at[0] * size, y + at[1] * size];
+  // Every main town; the ones people travelled to and from stand out.
+  const busy = new Set(ends.map((end) => end.name));
+  const named: typeof TOWNS = [...TOWNS, ...[...busy].filter((name) => !TOWNS.some(([town]) => town === name)).map((name): (typeof TOWNS)[number] => [name, "right"])];
+  for (const [name, side, lower = 0] of named) {
+    const [tx, ty] = placeOnMap(name);
+    const [px, py] = [x + tx * size, y + ty * size];
+    const on = busy.has(name);
     doc.setFillColor(C.white);
     doc.setDrawColor("#0B1931");
-    doc.setLineWidth(2);
-    doc.circle(px, py, 5.4, "FD");
-    pdf.text(name.replace(/ City$/, ""), px + 13, py + 4, 12, "bold", C.white);
+    doc.setLineWidth(on ? 2 : 1);
+    doc.circle(px, py, on ? 5.4 : 2.7, "FD");
+    const away = on ? 13 : 4.8;
+    pdf.text(name.replace(/ City$/, ""), side === "right" ? px + away : px - away, py + (on ? 4 : 3) + lower, on ? 12 : 8.5, on ? "bold" : "semibold", on ? C.white : "#DCE7F7", side === "right" ? "left" : "right");
   }
 
   // --- The words ---

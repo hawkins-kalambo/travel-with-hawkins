@@ -79,6 +79,9 @@ export function roadPath(from: MapTown, to: MapTown): string {
 /** Every road on the map, drawn faintly under the chosen one. */
 export const ALL_ROADS = MALAWI_ROADS.map((road) => smoothPath(road.places)).join("");
 
+/** Where a place falls on the map's own grid, for drawings other than the homepage's. */
+export const placeOnMap = (name: string): Point => pointOf(name);
+
 export type FlowPiece = { seats: number; /** Start, two bends, end. */ curve: readonly [Point, Point, Point, Point] };
 
 /**
