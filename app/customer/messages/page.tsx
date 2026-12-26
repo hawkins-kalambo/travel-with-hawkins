@@ -2,21 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Send,
-  MessageCircle,
-  Bell,
-  Megaphone,
-  Search,
-  Inbox as InboxIcon,
-  CheckCheck,
-  Loader2,
-  ChevronLeft,
-  Plus,
-} from "lucide-react";
+import { ChevronLeft, Send } from "lucide-react";
 import { getCurrentUser, authFetch } from "@/lib/auth";
 import type { CustomerProfile } from "@/lib/customerAuth";
-import CustomerShell from "@/app/customer/_components/CustomerShell";
+import CustomerShell, { CustomerLoading, Notice } from "@/app/customer/_components/CustomerShell";
+import { fieldInput, fieldLabel, primaryButton } from "@/app/components/booking/styles";
 
 const POLL_INTERVAL_MS = 15000;
 
@@ -280,285 +270,178 @@ export default function CustomerMessagesPage() {
     return sorted.filter((c) => (c.communication_conversations?.title || "").toLowerCase().includes(term));
   }, [conversations, search]);
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-100">
-        <div className="text-center">
-          <div className="mb-4 h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-navy mx-auto"></div>
-          <p className="text-slate-600">Loading your inbox...</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <CustomerLoading active="messages" title="Messages" />;
+
+  const reading = Boolean(selectedId) || composing;
+  const tabClass = (on: boolean) => `inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-bold transition sm:flex-none ${on ? "bg-navy text-white" : "text-navy hover:bg-[#eef3fa]"}`;
 
   return (
-    <CustomerShell active="messages" profile={profile} unreadCount={unreadCount} title="Messages" subtitle="Conversations and updates from our team">
-      {error ? <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div> : null}
+    <CustomerShell active="messages" profile={profile} unreadCount={unreadCount} title="Messages" subtitle="Write to our team, and read news about your trips">
+      {error ? <Notice tone="bad">{error}</Notice> : null}
 
-      <div className="mb-6 flex gap-1 rounded-2xl border border-slate-200 bg-white p-1 shadow-sm w-fit">
-        <button
-          onClick={() => setTab("messages")}
-          className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
-            tab === "messages" ? "bg-navy text-white" : "text-slate-600 hover:bg-slate-50"
-          }`}
-        >
-          <MessageCircle size={16} />
-          Conversations
-        </button>
-        <button
-          onClick={() => setTab("notifications")}
-          className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
-            tab === "notifications" ? "bg-navy text-white" : "text-slate-600 hover:bg-slate-50"
-          }`}
-        >
-          <Bell size={16} />
-          Notifications
-          {unreadCount > 0 ? (
-            <span className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-[11px] font-bold ${tab === "notifications" ? "bg-white text-navy" : "bg-orange text-navy"}`}>
-              {unreadCount}
-            </span>
-          ) : null}
+      <div role="tablist" aria-label="Messages" className={`mb-4 gap-1 rounded-2xl bg-white p-1 shadow-[0_4px_14px_rgba(11,25,49,0.07)] sm:w-fit ${reading ? "hidden lg:flex" : "flex"}`}>
+        <button type="button" role="tab" aria-selected={tab === "messages"} onClick={() => setTab("messages")} className={tabClass(tab === "messages")}>Conversations</button>
+        <button type="button" role="tab" aria-selected={tab === "notifications"} onClick={() => setTab("notifications")} className={tabClass(tab === "notifications")}>
+          News
+          {unreadCount > 0 ? <span className="grid h-6 min-w-6 place-items-center rounded-full bg-orange px-1.5 text-[13px] text-navy-midnight">{unreadCount}<span className="sr-only"> new</span></span> : null}
         </button>
       </div>
 
       {tab === "messages" ? (
-        <div className="grid gap-5 overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm lg:grid-cols-[340px_1fr]">
-          {/* Conversation list */}
-          <div className={`border-slate-200 lg:border-r ${selectedId || composing ? "hidden lg:block" : "block"}`}>
-            <div className="space-y-3 border-b border-slate-200 p-4">
-              <button
-                onClick={startCompose}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-navy px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-midnight"
-              >
-                <Plus size={16} />
-                New message
-              </button>
-              <div className="relative">
-                <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search conversations"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-navy/40"
-                />
-              </div>
+        <div className="grid overflow-hidden rounded-[20px] bg-white shadow-[0_4px_14px_rgba(11,25,49,0.07)] lg:grid-cols-[340px_1fr]">
+          <div className={`lg:border-r lg:border-[#e6ebf3] ${reading ? "hidden lg:block" : ""}`}>
+            <div className="grid gap-3 p-4">
+              <button type="button" onClick={startCompose} className={`${primaryButton} w-full`}>Write to us</button>
+              {conversations.length > 5 && (
+                <input aria-label="Search conversations" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search" className={fieldInput} />
+              )}
             </div>
-
-            <div className="max-h-[65vh] overflow-y-auto">
-              {filteredConversations.length === 0 ? (
-                <div className="p-8 text-center">
-                  <InboxIcon className="mx-auto mb-3 h-9 w-9 text-slate-300" strokeWidth={1.5} />
-                  <p className="text-sm text-slate-500">No conversations yet.</p>
-                  <p className="mt-1 text-xs text-slate-400">Send our team a message and it&apos;ll show up here.</p>
-                </div>
-              ) : (
-                filteredConversations.map((conversation) => {
+            {filteredConversations.length === 0 ? (
+              <p className="px-5 pb-8 pt-2 text-center text-[15px] leading-relaxed text-slate-text">{search ? "No conversation has those words." : "No conversations yet. Ask us about a booking, a payment or a road."}</p>
+            ) : (
+              <ul className="divide-y divide-[#e6ebf3] border-t border-[#e6ebf3] lg:max-h-[60vh] lg:overflow-y-auto">
+                {filteredConversations.map((conversation) => {
                   const unread = isUnread(conversation);
                   const active = selectedId === conversation.conversation_id;
                   return (
-                    <button
-                      key={conversation.conversation_id}
-                      onClick={() => void openConversation(conversation.conversation_id)}
-                      className={`flex w-full items-start gap-3 border-b border-slate-100 px-4 py-4 text-left transition last:border-b-0 ${
-                        active ? "bg-off-white" : "hover:bg-slate-50"
-                      }`}
-                    >
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-navy to-navy text-sm font-bold text-white">
-                        {(conversation.communication_conversations?.title || "TWH").slice(0, 2).toUpperCase()}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center justify-between gap-2">
-                          <span className={`truncate text-sm ${unread ? "font-bold text-slate-900" : "font-semibold text-slate-700"}`}>
-                            {conversation.communication_conversations?.title || "Conversation"}
-                          </span>
-                          <span className="shrink-0 text-[11px] text-slate-400">{timeAgo(conversation.communication_conversations?.updated_at || undefined)}</span>
+                    <li key={conversation.conversation_id}>
+                      <button type="button" onClick={() => void openConversation(conversation.conversation_id)} aria-current={active || undefined} className={`flex min-h-16 w-full items-center gap-3 px-5 py-3 text-left transition ${active ? "bg-[#e4ecf7]" : "hover:bg-[#f4f8fd]"}`}>
+                        <span aria-hidden="true" className={`h-2.5 w-2.5 flex-none rounded-full ${unread ? "bg-orange" : "bg-transparent"}`} />
+                        <span className={`min-w-0 flex-1 truncate text-base ${unread ? "font-extrabold" : "font-semibold"}`}>
+                          {conversation.communication_conversations?.title || "Conversation"}
+                          {unread && <span className="sr-only">, new message</span>}
                         </span>
-                        <span className="mt-0.5 block text-xs text-slate-500">
-                          {conversation.communication_conversations?.conversation_type === "direct" ? "Direct message" : "Support conversation"}
-                        </span>
-                      </span>
-                      {unread ? <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-orange" /> : null}
-                    </button>
+                        <span className="flex-none text-sm text-slate-text">{timeAgo(conversation.communication_conversations?.updated_at || undefined)}</span>
+                      </button>
+                    </li>
                   );
-                })
-              )}
-            </div>
+                })}
+              </ul>
+            )}
           </div>
 
-          {/* Thread view */}
-          <div className={`flex min-h-[65vh] flex-col ${selectedId || composing ? "block" : "hidden lg:flex"}`}>
+          <div className={`min-h-[60vh] flex-col ${reading ? "flex" : "hidden lg:flex"}`}>
             {composing ? (
-              <>
-                <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-4">
-                  <button onClick={() => setComposing(false)} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden">
-                    <ChevronLeft size={18} />
-                  </button>
-                  <p className="font-bold text-slate-900">New message to our team</p>
+              <form
+                className="flex flex-1 flex-col"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void sendNewMessage();
+                }}
+              >
+                <ThreadHead title="Write to us" onBack={() => setComposing(false)} />
+                <div className="flex-1 space-y-4 p-5">
+                  {composeError ? <Notice tone="bad">{composeError}</Notice> : null}
+                  <div>
+                    <label htmlFor="subject" className={fieldLabel}>What is it about?</label>
+                    <input id="subject" value={composeSubject} onChange={(e) => setComposeSubject(e.target.value)} placeholder="Change my travel date" className={fieldInput} />
+                  </div>
+                  <div>
+                    <label htmlFor="message" className={fieldLabel}>Your message</label>
+                    <textarea id="message" value={composeBody} onChange={(e) => setComposeBody(e.target.value)} rows={6} placeholder="Include your booking number if you have one." className={fieldInput} />
+                  </div>
+                  <button type="submit" disabled={composeSending || !composeSubject.trim() || !composeBody.trim()} className={`${primaryButton} w-full sm:w-auto`}>{composeSending ? "Sending" : "Send message"}</button>
                 </div>
-                <div className="flex-1 space-y-4 overflow-y-auto p-5">
-                  {composeError ? (
-                    <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{composeError}</div>
-                  ) : null}
-                  <label className="block text-sm font-semibold text-slate-700">
-                    <span className="mb-1.5 block text-xs">Subject</span>
-                    <input
-                      value={composeSubject}
-                      onChange={(e) => setComposeSubject(e.target.value)}
-                      placeholder="What's this about?"
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-navy/40"
-                    />
-                  </label>
-                  <label className="block text-sm font-semibold text-slate-700">
-                    <span className="mb-1.5 block text-xs">Message</span>
-                    <textarea
-                      value={composeBody}
-                      onChange={(e) => setComposeBody(e.target.value)}
-                      rows={6}
-                      placeholder="Write your message to the Travel with Hawkins team..."
-                      className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-navy/40"
-                    />
-                  </label>
-                </div>
-                <div className="border-t border-slate-200 p-4">
-                  <button
-                    onClick={() => void sendNewMessage()}
-                    disabled={composeSending || !composeSubject.trim() || !composeBody.trim()}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-navy py-3 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:opacity-50"
-                  >
-                    {composeSending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-                    Send message
-                  </button>
-                </div>
-              </>
+              </form>
             ) : !selectedId ? (
-              <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
-                <MessageCircle className="mb-3 h-10 w-10 text-slate-300" strokeWidth={1.5} />
-                <p className="text-sm font-semibold text-slate-600">Select a conversation</p>
-                <p className="mt-1 text-xs text-slate-400">Choose a conversation from the list to read and reply, or start a new one.</p>
-                <button
-                  onClick={startCompose}
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-navy px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-midnight"
-                >
-                  <Plus size={16} />
-                  New message
-                </button>
+              <div className="grid flex-1 place-items-center p-8 text-center">
+                <p className="max-w-xs text-[15px] leading-relaxed text-slate-text">Choose a conversation to read it, or write to us.</p>
               </div>
             ) : (
               <>
-                <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-4">
-                  <button onClick={() => setSelectedId(null)} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden">
-                    <ChevronLeft size={18} />
-                  </button>
-                  <p className="font-bold text-slate-900">{threadTitle}</p>
-                </div>
-
-                <div className="flex-1 space-y-4 overflow-y-auto p-5">
+                <ThreadHead title={threadTitle} onBack={() => setSelectedId(null)} />
+                <div className="flex-1 space-y-3 p-4 sm:p-5 lg:max-h-[55vh] lg:overflow-y-auto" aria-busy={threadLoading}>
                   {threadLoading ? (
-                    <div className="flex justify-center py-10">
-                      <Loader2 className="h-6 w-6 animate-spin text-navy" />
-                    </div>
+                    <p role="status" className="py-10 text-center text-[15px] text-slate-text">Loading</p>
                   ) : threadMessages.length === 0 ? (
-                    <p className="text-center text-sm text-slate-400">No messages yet.</p>
+                    <p className="py-10 text-center text-[15px] text-slate-text">No messages yet.</p>
                   ) : (
                     threadMessages.map((msg) => {
                       const isMine = msg.sender_id === userId;
                       return (
                         <div key={msg.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
-                          <div className={`max-w-[75%] rounded-2xl px-4 py-3 text-sm ${isMine ? "bg-navy text-white" : "border border-slate-200 bg-slate-50 text-slate-800"}`}>
-                            {!isMine ? <p className="mb-1 text-xs font-bold text-navy">{msg.sender_name}</p> : null}
-                            <p className="whitespace-pre-wrap">{msg.body}</p>
-                            <p className={`mt-1.5 text-[11px] ${isMine ? "text-white/60" : "text-slate-400"}`}>{timeAgo(msg.created_at)}</p>
+                          <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-base leading-snug sm:max-w-[75%] ${isMine ? "rounded-br-md bg-navy text-white" : "rounded-bl-md bg-[#e9eff8]"}`}>
+                            {!isMine ? <p className="mb-0.5 text-sm font-bold text-navy">{msg.sender_name}</p> : null}
+                            <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{msg.body}</p>
+                            <p className={`mt-1 text-[13px] ${isMine ? "text-white/80" : "text-slate-text"}`}>{timeAgo(msg.created_at)}</p>
                           </div>
                         </div>
                       );
                     })
                   )}
                 </div>
-
-                <div className="border-t border-slate-200 p-4">
-                  <div className="flex items-end gap-3">
-                    <textarea
-                      value={draft}
-                      onChange={(e) => setDraft(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && !e.shiftKey) {
-                          e.preventDefault();
-                          void sendReply();
-                        }
-                      }}
-                      rows={1}
-                      placeholder="Write a reply..."
-                      className="flex-1 resize-none rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-navy/40"
-                    />
-                    <button
-                      onClick={() => void sendReply()}
-                      disabled={sending || !draft.trim()}
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-navy text-white transition hover:bg-navy-midnight disabled:opacity-50"
-                      aria-label="Send message"
-                    >
-                      {sending ? <Loader2 size={17} className="animate-spin" /> : <Send size={17} />}
-                    </button>
-                  </div>
+                <div className="flex items-end gap-2.5 border-t border-[#e6ebf3] p-3 sm:p-4">
+                  <textarea
+                    aria-label="Your reply"
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        void sendReply();
+                      }
+                    }}
+                    rows={1}
+                    placeholder="Write a reply"
+                    className={`${fieldInput} resize-none`}
+                  />
+                  <button type="button" onClick={() => void sendReply()} disabled={sending || !draft.trim()} className="grid h-[50px] w-[50px] flex-none place-items-center rounded-xl bg-orange text-navy-midnight transition hover:bg-orange-bright focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-navy/40 disabled:opacity-60" aria-label="Send reply">
+                    <Send size={20} aria-hidden="true" />
+                  </button>
                 </div>
               </>
             )}
           </div>
         </div>
       ) : (
-        <div className="space-y-6">
-          <div className="flex items-center justify-end">
-            <button
-              onClick={() => void markAllNotificationsRead()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-            >
-              <CheckCheck size={14} /> Mark all as read
-            </button>
-          </div>
-
-          {announcements.length > 0 ? (
-            <div className="space-y-3">
-              <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.15em] text-slate-500">
-                <Megaphone size={14} /> Announcements
-              </h3>
-              {announcements.map((item) => (
-                <div key={item.id} className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="font-bold text-slate-900">{item.title}</p>
-                    {item.pinned ? <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-800">PINNED</span> : null}
-                  </div>
-                  <p className="mt-1.5 text-sm text-slate-700">{item.body}</p>
-                </div>
-              ))}
-            </div>
-          ) : null}
-
-          <div className="space-y-3">
+        <div className="grid gap-4 lg:max-w-3xl">
+          {announcements.map((item) => (
+            <article key={item.id} className="rounded-[20px] bg-navy p-5 text-white sm:p-6">
+              <h2 className="text-lg font-extrabold leading-tight">{item.title}</h2>
+              <p className="mt-1.5 whitespace-pre-wrap text-[15px] leading-relaxed text-white/85">{item.body}</p>
+            </article>
+          ))}
+          <section className="overflow-hidden rounded-[20px] bg-white shadow-[0_4px_14px_rgba(11,25,49,0.07)]">
             {notifications.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-                <Bell className="mx-auto mb-3 h-9 w-9 text-slate-300" strokeWidth={1.5} />
-                <p className="text-sm text-slate-500">You&apos;re all caught up. No notifications yet.</p>
-              </div>
+              <p className="p-8 text-center text-[15px] text-slate-text">No news yet. Updates about your trips show here.</p>
             ) : (
-              notifications.map((notification) => (
-                <button
-                  key={notification.id}
-                  onClick={() => !notification.read_at && void markNotificationRead(notification.id)}
-                  className={`flex w-full items-start justify-between gap-4 rounded-2xl border p-4 text-left transition ${
-                    notification.read_at ? "border-slate-200 bg-white" : "border-navy/20 bg-off-white hover:bg-primary-50"
-                  }`}
-                >
-                  <div>
-                    <p className="font-semibold text-slate-900">{notification.title}</p>
-                    <p className="mt-1 text-sm text-slate-600">{notification.message}</p>
-                    <p className="mt-2 text-xs text-slate-400">{timeAgo(notification.created_at)}</p>
+              <>
+                {unreadCount > 0 && (
+                  <div className="flex items-center justify-between gap-3 border-b border-[#e6ebf3] px-5 py-1.5">
+                    <p className="text-[15px] font-bold">{unreadCount} new</p>
+                    <button type="button" onClick={() => void markAllNotificationsRead()} className="min-h-11 text-[15px] font-bold text-navy underline decoration-orange decoration-2 underline-offset-4">Mark all as read</button>
                   </div>
-                  {!notification.read_at ? <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-orange" /> : null}
-                </button>
-              ))
+                )}
+                <ul className="divide-y divide-[#e6ebf3]">
+                  {notifications.map((notification) => (
+                    <li key={notification.id}>
+                      <button type="button" onClick={() => !notification.read_at && void markNotificationRead(notification.id)} className={`flex w-full gap-3 px-5 py-4 text-left ${notification.read_at ? "cursor-default" : "hover:bg-[#f4f8fd]"}`}>
+                        <span aria-hidden="true" className={`mt-2 h-2.5 w-2.5 flex-none rounded-full ${notification.read_at ? "bg-[#d5deea]" : "bg-orange"}`} />
+                        <span className="min-w-0">
+                          <span className="block text-base font-bold leading-snug">{notification.title}{!notification.read_at && <span className="sr-only">, new</span>}</span>
+                          <span className="mt-0.5 block text-[15px] leading-relaxed text-[#43566a]">{notification.message}</span>
+                          <span className="mt-1 block text-sm text-slate-text">{timeAgo(notification.created_at)}</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
-          </div>
+          </section>
         </div>
       )}
     </CustomerShell>
+  );
+}
+
+function ThreadHead({ title, onBack }: { title: string; onBack: () => void }) {
+  return (
+    <div className="flex min-h-14 items-center gap-1 border-b border-[#e6ebf3] px-3 sm:px-5">
+      <button type="button" onClick={onBack} aria-label="Back to conversations" className="grid h-11 w-11 flex-none place-items-center rounded-full text-navy hover:bg-[#eef3fa] lg:hidden">
+        <ChevronLeft size={22} aria-hidden="true" />
+      </button>
+      <h2 className="min-w-0 truncate text-lg font-extrabold text-navy">{title}</h2>
+    </div>
   );
 }

@@ -12,6 +12,7 @@ export default function robots(): MetadataRoute.Robots {
           "/ambassador/",
           "/api/",
           "/auth/",
+          "/board",
           "/communication/",
           "/customer/",
           "/operator",

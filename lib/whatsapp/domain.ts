@@ -31,13 +31,15 @@ export function describeDeparture(departure: Pick<AvailableDeparture, "departure
 // route picker. `routes` has no `destination_label` column (see the note in
 // findAvailableDepartures) — the destination comes from the linked university.
 const ROUTE_SELECT =
-  "id, origin_district, university_id, destination_district, route_type, is_popular, popular_order, fare, status, direction, university:universities(name,short_code,status), pickupPoint:university_pickup_points(label,status), districtPickupPoint:district_pickup_points(label,status)";
+  "id, origin_district, university_id, destination_district, route_type, is_popular, popular_order, fare, status, direction, university:universities(name,short_code,status), pickupPoint:university_pickup_points(label,status), districtPickupPoint:district_pickup_points(label,status), operator:operators(display_name,status)";
 
 function embedsActive(route: Record<string, unknown>): boolean {
   const university = related(route.university);
   const campus = related(route.pickupPoint);
   const district = related(route.districtPickupPoint);
-  return (!university || university.status === "active")
+  // Same rule as the website: a paused or suspended company's roads aren't offered.
+  const operator = related(route.operator);
+  return (!operator || operator.status === "active") && (!university || university.status === "active")
     && (!campus || campus.status === "active") && (!district || district.status === "active");
 }
 
@@ -120,7 +122,7 @@ export async function findAvailableDepartures(origin?: string, departureId?: str
   // is a campus trip. (`routes` has no `destination_label` column; selecting a
   // non-existent column makes PostgREST reject the whole request.)
   let routeQuery = supabaseAdmin.from("routes")
-    .select(`${ROUTE_SELECT}, operator:operators(display_name,status)`)
+    .select(ROUTE_SELECT)
     .eq("status", "active").gt("fare", 0).limit(100);
   if (origin?.trim()) routeQuery = routeQuery.ilike("origin_district", origin.trim());
   if (routeIds) routeQuery = routeQuery.in("id", Array.isArray(routeIds) ? routeIds : [routeIds]);
@@ -130,9 +132,7 @@ export async function findAvailableDepartures(origin?: string, departureId?: str
   const routes = new Map<string, { row: Record<string, unknown>; view: BookableRoute; operatorName?: string }>();
   for (const row of (routesResult.data ?? []) as Record<string, unknown>[]) {
     if (!embedsActive(row)) continue;
-    // Same rule as the website: a paused or suspended operator's trips aren't offered.
     const operator = related(row.operator);
-    if (operator && operator.status !== "active") continue;
     const view = toBookableRoute(row);
     if (!view) continue;
     routes.set(String(row.id), { row, view, operatorName: operator?.display_name ? String(operator.display_name) : undefined });

@@ -59,9 +59,29 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const bookings = (data ?? []).map((row) =>
-      normalizeBookingRecord(row as Record<string, unknown>)
-    );
+    // What the trip card shows besides the booking itself: when the bus
+    // leaves, the seat numbers and the bus company's name.
+    const rows = (data ?? []) as Record<string, unknown>[];
+    const idsOf = (column: string) => [...new Set(rows.map((row) => row[column]).filter((id): id is string => typeof id === "string"))];
+    const [departureIds, operatorIds, rowIds] = [idsOf("departure_id"), idsOf("operator_id"), idsOf("id")];
+    const [departures, operators, seats] = await Promise.all([
+      departureIds.length ? supabaseAdmin.from("route_departures").select("id, departure_time").in("id", departureIds) : { data: [] },
+      operatorIds.length ? supabaseAdmin.from("operators").select("id, display_name").in("id", operatorIds) : { data: [] },
+      rowIds.length ? supabaseAdmin.from("booking_seats").select("booking_id, seat_label").in("booking_id", rowIds) : { data: [] },
+    ]);
+    const timeById = new Map((departures.data ?? []).map((d) => [String(d.id), d.departure_time ? String(d.departure_time).slice(0, 5) : null]));
+    const operatorById = new Map((operators.data ?? []).map((o) => [String(o.id), String(o.display_name)]));
+
+    const bookings = rows.map((row) => ({
+      ...normalizeBookingRecord(row),
+      bookingId: String(row.booking_id ?? ""),
+      departureTime: timeById.get(String(row.departure_id)) ?? null,
+      operatorName: operatorById.get(String(row.operator_id)) ?? null,
+      seatNumbers: (seats.data ?? [])
+        .filter((seat) => seat.booking_id === row.id)
+        .map((seat) => String(seat.seat_label))
+        .sort((a, b) => Number(a) - Number(b)),
+    }));
 
     return NextResponse.json({
       success: true,

@@ -17,7 +17,7 @@ export async function GET() {
       .not("logo_path", "is", null)
       .order("homepage_added_at", { ascending: true })
       .limit(60),
-    supabaseAdmin.from("routes").select("origin_district, destination_district").eq("status", "active").limit(1000),
+    supabaseAdmin.from("routes").select("origin_district, destination_district, operator:operators(status)").eq("status", "active").limit(1000),
   ]);
   if (partners.error) {
     logError("Partners list failed", { error: partners.error.message });
@@ -25,8 +25,13 @@ export async function GET() {
   }
   const rows = partners.data ?? [];
   const urls = await signOperatorImages(rows.map((r) => String(r.logo_path)), 3 * 3600);
+  // Only what customers can book: not the routes of a paused company.
+  const live = (routes.data ?? []).filter((r) => {
+    const operator = r.operator as unknown as { status?: string } | null;
+    return !operator || operator.status === "active";
+  });
   const towns = new Set<string>();
-  for (const r of routes.data ?? []) {
+  for (const r of live) {
     if (r.origin_district) towns.add(String(r.origin_district).trim().toLowerCase());
     if (r.destination_district) towns.add(String(r.destination_district).trim().toLowerCase());
   }
@@ -36,7 +41,7 @@ export async function GET() {
       partners: rows
         .map((r) => ({ id: r.id, name: r.display_name, logoUrl: urls.get(String(r.logo_path)) ?? null }))
         .filter((p) => p.logoUrl),
-      stats: { routes: (routes.data ?? []).length, towns: towns.size },
+      stats: { routes: live.length, towns: towns.size },
     },
     { headers: { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=1800" } }
   );
