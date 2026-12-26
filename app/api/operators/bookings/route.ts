@@ -25,7 +25,20 @@ export async function GET(request: NextRequest) {
 
   if (error) return jsonError("Unable to load bookings", 500);
 
-  const bookings = (data ?? []).map((row) => normalizeBookingRecord(row as Record<string, unknown>));
+  // The bus's own route: a passenger may only travel part of it, so a trip
+  // can't be named after one of its bookings.
+  const routeIds = [...new Set((data ?? []).filter((row) => row.departure_id && row.route_id).map((row) => String(row.route_id)))];
+  const { data: routeRows } = routeIds.length
+    ? await supabaseAdmin.from("routes").select("id, origin_district, destination_district").in("id", routeIds)
+    : { data: [] };
+  const routeNames = new Map(
+    (routeRows ?? []).filter((route) => route.destination_district).map((route) => [String(route.id), `${route.origin_district} - ${route.destination_district}`])
+  );
+
+  const bookings = (data ?? []).map((row) => ({
+    ...normalizeBookingRecord(row as Record<string, unknown>),
+    routeName: routeNames.get(String(row.route_id)) ?? null,
+  }));
 
   return NextResponse.json({ success: true, bookings });
 }

@@ -12,7 +12,10 @@ import { buildJourneyName, getJourneyEndpoints, getJourneyPickupLabel, isJourney
 import { resolveActiveUniversity } from "@/lib/universityResolver";
 import { resolveDefaultOperatorId } from "@/lib/defaultOperator";
 import { isChosenDepartureBookable } from "@/lib/departureSchedule";
-import { addMinutesToTime } from "@/lib/routeStops";
+import { addMinutesToTime, dayOffset } from "@/lib/routeStops";
+import { loadStops, toSegmentStops } from "@/lib/operatorRoutes";
+import { segmentForStops } from "@/lib/routeSegments";
+import { addDays, formatTripDate } from "@/lib/tripSearch";
 import { payByText, payLink } from "@/lib/paymentReminders";
 import { jsonError } from "@/lib/apiResponse";
 import { isFeatureEnabled } from "@/lib/featureFlags";
@@ -230,6 +233,14 @@ export async function POST(req: Request) {
     // for taxi/car-hire/legacy-university/freeform bookings.
     let resolvedRouteId: string | undefined;
     let resolvedBoardingStopId: string | undefined;
+    // Set when the traveller gets on or off along the way: the stops and the
+    // fare for that part of the route, always worked out here.
+    let resolvedDropoffStopId: string | undefined;
+    let boardingAt: { label: string; minutes: number } | null = null;
+    let partOfRoute = false;
+    let wholeRouteName: string | undefined;
+    const requestedBoardingStopId = getNonEmptyString(payload.boardingStopId);
+    const requestedDropoffStopId = getNonEmptyString(payload.dropoffStopId);
     // Seats the traveller picked on the seat map (scheduled buses with a
     // layout only), and the seats the booking ends up holding.
     let chosenSeats: string[] | null = null;
@@ -442,6 +453,29 @@ export async function POST(req: Request) {
       // never be stored as the total.
       const structuredFare = Number(routeRow.fare);
       fare = Number.isFinite(structuredFare) && structuredFare > 0 ? structuredFare : undefined;
+
+      if (requestedBoardingStopId || requestedDropoffStopId) {
+        const stops = toSegmentStops(await loadStops([String(routeRow.id)]), String(routeRow.id));
+        const segment = segmentForStops(
+          { origin: verifiedHomeDistrict, destination: String(routeRow.destination_district ?? ""), fare: fare ?? null, arrivalMinutes: null },
+          stops,
+          requestedBoardingStopId ?? null,
+          requestedDropoffStopId ?? null
+        );
+        if (!segment) return jsonError("That stop isn't on this bus's route. Please choose your stop again.", 400);
+        resolvedBoardingStopId = segment.boarding?.id;
+        resolvedDropoffStopId = segment.to.stopId ?? undefined;
+        if (segment.boarding) boardingAt = { label: segment.boarding.label, minutes: segment.boarding.minutesAfterStart };
+        if (isGeneralRoute && !segment.whole) {
+          partOfRoute = true;
+          wholeRouteName = destination;
+          fare = segment.fare;
+          journeyOrigin = segment.from.place;
+          journeyDestination = segment.to.place;
+          destination = `${journeyOrigin} - ${journeyDestination}`;
+          pickup = segment.boarding?.label ?? journeyOrigin;
+        }
+      }
       const rawCommissionAmount = Number(routeRow.commission_amount);
       resolvedRouteCommission = {
         amount: Number.isFinite(rawCommissionAmount) && rawCommissionAmount >= 0 ? rawCommissionAmount : 0,
@@ -492,7 +526,7 @@ export async function POST(req: Request) {
     // transaction, so only one caller at a time can ever observe an unclaimed
     // key (see db/migrations/2026_08_03_booking_dedupe_claim.sql).
     const dedupeWindowSeconds = 120;
-    const dedupeKey = `booking:${phone}|${studentId}|${requestedRouteId || requestedTaxiFareId || requestedCarHireListingId || destination}|${journeyDirection}|${travelDate}|${seats}`;
+    const dedupeKey = `booking:${phone}|${studentId}|${requestedRouteId || requestedTaxiFareId || requestedCarHireListingId || destination}|${journeyDirection}|${travelDate}|${seats}${partOfRoute ? `|${journeyOrigin}>${journeyDestination}` : ""}`;
     // Otherwise the dedupe claim taken below would hold this key for the
     // rest of the window with no booking_id — a legitimate retry (or anyone
     // else with the same natural key) would get a false "already received"
@@ -559,7 +593,8 @@ export async function POST(req: Request) {
     }
 
     const bookingId = generateBookingId();
-    const tripId = generateTripId(destination, travelDate);
+    // Everyone on the bus shares one trip, wherever they get on.
+    const tripId = generateTripId(wholeRouteName ?? destination, travelDate);
     // Fare is only ever resolved server-side from the configured routes —
     // never from the client. The booking form doesn't send `fare` in its
     // request body at all, so payload.fare had no legitimate caller; it
@@ -731,23 +766,14 @@ export async function POST(req: Request) {
           chosenSeats = picked;
         }
 
-        // The stop the traveller boards at, when the operator listed stops.
-        // It must belong to this route; the pickup text is rebuilt here from
-        // the stop and the trip's time rather than trusted from the browser.
-        const requestedStopId = getNonEmptyString(payload.boardingStopId);
-        if (requestedStopId) {
-          const { data: stop } = await supabase
-            .from("route_stops")
-            .select("id, route_id, label, minutes_after_start")
-            .eq("id", requestedStopId)
-            .maybeSingle();
-          if (!stop || stop.route_id !== resolvedRouteId) {
-            await releaseDedupeClaim();
-            return jsonError("That stop isn't on this bus's route. Please choose your stop again.", 400);
-          }
-          resolvedBoardingStopId = String(stop.id);
-          const time = chosen.departure_time ? addMinutesToTime(String(chosen.departure_time), Number(stop.minutes_after_start) || 0) : "";
-          pickup = time ? `${stop.label}, ${time}` : String(stop.label);
+        // Where and when the traveller gets on, from the stop and the trip's
+        // time rather than trusted from the browser.
+        if (boardingAt) {
+          const startTime = chosen.departure_time ? String(chosen.departure_time) : "";
+          const time = startTime ? addMinutesToTime(startTime, boardingAt.minutes) : "";
+          const nextDay = startTime ? dayOffset(startTime, boardingAt.minutes) : 0;
+          const when = nextDay > 0 ? `${time} on ${formatTripDate(addDays(travelDate, nextDay))}` : time;
+          pickup = when ? `${boardingAt.label}, ${when}` : boardingAt.label;
         }
       } else {
         const defaultCapacity = getPositiveNumber((settingsData as Record<string, unknown> | null)?.max_seats);
@@ -822,6 +848,11 @@ export async function POST(req: Request) {
       data = readback as Record<string, unknown> | null;
       error = readbackError;
 
+      if (!data && partOfRoute) {
+        await supabase.from("bookings").update({ status: "Cancelled" }).eq("booking_id", rpc.booking_id);
+        await releaseDedupeClaim();
+        return jsonError("Booking could not be saved right now. Please try again.", 500);
+      }
       if (data) {
         const { data: patched, error: patchError } = await supabase
           .from("bookings")
@@ -829,6 +860,9 @@ export async function POST(req: Request) {
             operator_id: resolvedOperatorId,
             service_type: resolvedServiceType,
             boarding_stop_id: resolvedBoardingStopId,
+            ...(resolvedDropoffStopId ? { dropoff_stop_id: resolvedDropoffStopId } : {}),
+            // The database function saves the whole route's fare.
+            ...(partOfRoute ? { fare } : {}),
             district_pickup_point_id: resolvedDistrictPickupPointId,
             university_pickup_point_id: resolvedUniversityPickupPointId,
             journey_direction: journeyDirection,
@@ -845,6 +879,14 @@ export async function POST(req: Request) {
           .select()
           .single();
 
+        if (patchError && partOfRoute) {
+          // The row still has the whole route's fare. Never let someone pay
+          // that for part of the way: give the seat back and ask them to retry.
+          await supabase.from("bookings").update({ status: "Cancelled" }).eq("booking_id", rpc.booking_id);
+          await releaseDedupeClaim();
+          logError("Could not save the fare for part of a route", { error: patchError.message, bookingId: rpc.booking_id });
+          return jsonError("Booking could not be saved right now. Please try again.", 500);
+        }
         if (patchError) {
           logWarn("Non-capacity booking field parity update failed", { error: patchError.message, bookingId: rpc.booking_id });
         } else if (patched) {

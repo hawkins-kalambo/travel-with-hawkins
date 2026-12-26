@@ -149,11 +149,13 @@ export async function notifyAdminOfDocumentExpiry(
 // admin's note. Best-effort, like the others.
 export async function notifyOperatorOfRouteReview(
   operatorId: string,
-  review: { routeLabel: string; approved: boolean; kind: "route" | "fare"; note?: string | null; routeId?: string }
+  review: { routeLabel: string; approved: boolean; kind: "route" | "stops" | "fare"; note?: string | null; routeId?: string }
 ): Promise<void> {
   const entry =
     review.kind === "fare"
       ? review.approved ? `New fare approved for ${review.routeLabel}.` : `Fare change for ${review.routeLabel} not approved.`
+      : review.kind === "stops"
+      ? review.approved ? `New stops and prices for ${review.routeLabel} are on sale.` : `New stops and prices for ${review.routeLabel} need a change.`
       : review.approved ? `${review.routeLabel} approved and on sale. You can now add trips in Timetable.` : `${review.routeLabel} needs a change before it can go on sale.`;
   await recordSystemMessage(
     operatorId,
@@ -162,7 +164,7 @@ export async function notifyOperatorOfRouteReview(
   );
   const operator = await loadOperatorContact(operatorId);
   if (!operator?.contact_email) return;
-  const what = review.kind === "fare" ? "fare change" : "route";
+  const what = review.kind === "fare" ? "fare change" : review.kind === "stops" ? "change of stops and prices for" : "route";
   const outcome = review.approved ? "approved" : "needs a change";
   try {
     await sendEmail({

@@ -462,11 +462,11 @@ export default function AdminOperatorPage({ params }: { params: Promise<{ operat
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <p className="text-sm font-semibold text-slate-900">{r.origin} → {r.destination}</p>
-                        <p className="text-xs text-slate-500">{formatMwk(r.fare)} per seat{r.arrivalMinutes ? ` · ${formatDuration(r.arrivalMinutes)}` : ""}{r.pendingFare !== null ? ` · new fare ${formatMwk(r.pendingFare)} waiting` : ""}</p>
+                        <p className="text-xs text-slate-500">{formatMwk(r.fare)} per seat{r.arrivalMinutes ? ` · ${formatDuration(r.arrivalMinutes)}` : ""}{r.pendingFare !== null ? ` · new fare ${formatMwk(r.pendingFare)} waiting` : ""}{r.pendingStops ? " · new stops and prices waiting" : ""}</p>
                       </div>
                       <Pill tone={s.tone}>{s.label}</Pill>
                     </div>
-                    {r.stops.length > 0 && <p className="mt-1.5 text-xs text-slate-600">Boards at: {r.stops.map((st, i) => (i === 0 ? st.label : `${st.label} (+${formatDuration(st.minutesAfterStart)})`)).join(" · ")}</p>}
+                    {r.stops.length > 0 && <p className="mt-1.5 text-xs text-slate-600">{r.stops.some((st) => st.fareFromStart !== null) ? "Stops: " : "Boards at: "}{r.stops.map((st, i) => (i === 0 ? st.label : `${st.label} (+${formatDuration(st.minutesAfterStart)}${st.fareFromStart !== null ? `, ${formatMwk(st.fareFromStart)}` : ""})`)).join(" · ")}</p>}
                     {r.reviewNote && <p className="mt-1.5 text-xs text-slate-600">Last note: {r.reviewNote}</p>}
                   </li>
                 );

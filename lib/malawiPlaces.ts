@@ -171,3 +171,18 @@ export function placesAlong(from: string, to: string): string[] {
   while (road[0] !== from) road.unshift(before.get(road[0]) as string);
   return road;
 }
+
+/** How far along the road each place is, from 0 at the start to 1 at the end. */
+export function sharesAlong(places: readonly string[]): number[] {
+  const steps = places.map((name, index) => {
+    const here = BY_NAME.get(name);
+    const last = index > 0 ? BY_NAME.get(places[index - 1]) : null;
+    return here && last ? kilometres(here, last) : 0;
+  });
+  const total = steps.reduce((sum, step) => sum + step, 0);
+  let gone = 0;
+  return steps.map((step) => {
+    gone += step;
+    return total > 0 ? gone / total : 0;
+  });
+}

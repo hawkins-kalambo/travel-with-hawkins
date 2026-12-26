@@ -3,12 +3,19 @@ import { canonicalBusTown } from "@/lib/tripSearchData";
 // Pure (no database, no network) so the rules are unit-tested directly —
 // see routeStops.test.ts.
 
-export const MAX_STOPS = 12;
+export const MAX_STOPS = 20;
 export const MAX_TIMETABLE_WEEKS = 26;
 export const MAX_TRIPS_PER_BATCH = 200;
 export const MAX_ROUTE_MINUTES = 2880;
 
-export type StopInput = { label: string; minutesAfterStart: number };
+export type StopInput = {
+  label: string;
+  minutesAfterStart: number;
+  /** The place travellers search, when the stop is in one. */
+  place: string | null;
+  /** MWK per seat from the start of the route; null = the bus only picks people up here. */
+  fareFromStart: number | null;
+};
 
 export type ParsedRoute = {
   origin: string;
@@ -29,7 +36,8 @@ function wholeMinutes(value: unknown): number | null {
 
 /**
  * Validates an operator's route: towns, a fare per seat in MWK, ordered stops
- * (the first is where the trip starts, at minute 0) and the arrival time.
+ * (the first is where the trip starts, at minute 0), the price from the start
+ * to each stop where people can get off, and the arrival time.
  * Returns the first problem in plain words, or the cleaned route.
  */
 export function parseOperatorRoute(body: Record<string, unknown>): { ok: true; route: ParsedRoute } | { ok: false; error: string } {
@@ -45,13 +53,14 @@ export function parseOperatorRoute(body: Record<string, unknown>): { ok: true; r
 
   const rawStops = Array.isArray(body.stops) ? body.stops : [];
   if (rawStops.length === 0) return { ok: false, error: "Add at least the stop where the trip starts" };
-  if (rawStops.length > MAX_STOPS) return { ok: false, error: `A route can have at most ${MAX_STOPS} boarding stops` };
+  if (rawStops.length > MAX_STOPS) return { ok: false, error: `A route can have at most ${MAX_STOPS} stops` };
 
   const stops: StopInput[] = [];
   const seen = new Set<string>();
+  let lastPriced = { label: origin, fare: 0 };
   for (let i = 0; i < rawStops.length; i += 1) {
     const raw = (rawStops[i] ?? {}) as Record<string, unknown>;
-    const label = cleanPlace(raw.label);
+    const label = cleanPlace(raw.label) || cleanPlace(raw.place);
     const minutes = i === 0 ? 0 : wholeMinutes(raw.minutesAfterStart);
     if (label.length < 2 || label.length > 80) return { ok: false, error: `Give stop ${i + 1} a name` };
     if (seen.has(label.toLowerCase())) return { ok: false, error: `"${label}" is listed twice` };
@@ -60,7 +69,23 @@ export function parseOperatorRoute(body: Record<string, unknown>): { ok: true; r
     if (i > 0 && minutes <= stops[i - 1].minutesAfterStart) {
       return { ok: false, error: `${label} must come later than ${stops[i - 1].label}` };
     }
-    stops.push({ label, minutesAfterStart: minutes });
+
+    const noPrice = i === 0 || raw.fareFromStart === null || raw.fareFromStart === undefined || raw.fareFromStart === "";
+    const place: string | null = i === 0 ? origin : canonicalBusTown(raw.place) ?? (noPrice ? null : canonicalBusTown(label));
+    if (noPrice) {
+      stops.push({ label, minutesAfterStart: minutes, place, fareFromStart: null });
+      continue;
+    }
+    if (!place) return { ok: false, error: `Choose the town ${label} is in, so travellers can find it` };
+    if (place === origin || place === destination || stops.some((stop) => stop.fareFromStart !== null && stop.place === place)) {
+      return { ok: false, error: `${place} already has a price on this route` };
+    }
+    const stopFare = wholeMinutes(raw.fareFromStart);
+    if (stopFare === null || stopFare < 100) return { ok: false, error: `Enter the price from ${origin} to ${label} in MWK` };
+    if (stopFare <= lastPriced.fare) return { ok: false, error: `The price to ${label} must be more than the price to ${lastPriced.label}` };
+    if (stopFare >= fare) return { ok: false, error: `The price to ${label} must be less than the full fare to ${destination}` };
+    lastPriced = { label, fare: stopFare };
+    stops.push({ label, minutesAfterStart: minutes, place, fareFromStart: stopFare });
   }
 
   const arrivalMinutes = wholeMinutes(body.arrivalMinutes);
@@ -79,6 +104,12 @@ export function addMinutesToTime(time: string, minutes: number): string {
   const total = (Number(match[1]) * 60 + Number(match[2]) + minutes) % 1440;
   const safe = (total + 1440) % 1440;
   return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
+}
+
+/** How many days after leaving a stop is reached: "20:00" + 300 -> 1. */
+export function dayOffset(time: string, minutes: number): number {
+  const match = String(time).match(/^(\d{1,2}):(\d{2})/);
+  return match ? Math.floor((Number(match[1]) * 60 + Number(match[2]) + minutes) / 1440) : 0;
 }
 
 /** 40 -> "40 min", 90 -> "1 h 30 min", 120 -> "2 h". */

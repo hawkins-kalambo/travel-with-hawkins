@@ -23,7 +23,9 @@ let insertedBooking: Record<string, unknown> | null = null;
 let allowInsert = false;
 // Set by the boarding-stop tests: the chosen trip and the stop asked for.
 let departureRow: Record<string, unknown> | null = null;
-let stopRow: Record<string, unknown> | null = null;
+let stopRows: Record<string, unknown>[] = [];
+let readbackMissing = false;
+let bookingPatches: Record<string, unknown>[] = [];
 let rpcPickup: unknown = null;
 
 // settings is the only table read before the branch dispatch (see
@@ -58,8 +60,9 @@ function fromImpl(table: string): unknown {
     const builder = {
       select: () => builder,
       eq: () => builder,
-      maybeSingle: async () => ({ data: saved, error: null }),
+      maybeSingle: async () => ({ data: readbackMissing ? null : saved, error: null }),
       update: (patch: Record<string, unknown>) => {
+        bookingPatches.push(patch);
         insertedBooking = { ...saved, ...patch };
         return builder;
       },
@@ -73,7 +76,7 @@ function fromImpl(table: string): unknown {
     return builder;
   }
   if (table === "route_stops") {
-    const builder = { select: () => builder, eq: () => builder, maybeSingle: async () => ({ data: stopRow, error: null }) };
+    const builder = { select: () => builder, in: async (_col: string, ids: string[]) => ({ data: stopRows.filter((row) => ids.includes(String(row.route_id))), error: null }) };
     return builder;
   }
   if (table === "car_hire_listings" && carHireListingRow) {
@@ -138,7 +141,9 @@ test.beforeEach(() => {
   insertedBooking = null;
   allowInsert = false;
   departureRow = null;
-  stopRow = null;
+  stopRows = [];
+  readbackMissing = false;
+  bookingPatches = [];
   rpcPickup = null;
   rpcSeatLabels = undefined;
   seatTaken = false;
@@ -158,11 +163,60 @@ test("POST saves the boarding stop and builds the pickup time from the trip", as
   allowInsert = true;
   routesRow = generalRoute();
   departureRow = { id: "11111111-1111-1111-1111-111111111111", route_id: "route-1", travel_date: "2027-01-15", departure_time: "05:00:00", status: "published" };
-  stopRow = { id: "stop-2", route_id: "route-1", label: "Uliwa", minutes_after_start: 40 };
+  stopRows = [
+    { id: "stop-1", route_id: "route-1", position: 1, label: "Karonga depot", minutes_after_start: 0 },
+    { id: "stop-2", route_id: "route-1", position: 2, label: "Uliwa", minutes_after_start: 40 },
+  ];
   const res = await POST(makeRequest({ ...baseBody, travelDate: "2027-01-15", routeId: "route-1", departureId: departureRow.id, boardingStopId: "stop-2", pickup: "anything the browser says" }));
   assert.ok(insertedBooking, `booking was not saved (status ${res.status}: ${JSON.stringify(await res.clone().json())})`);
   assert.equal(insertedBooking.boarding_stop_id, "stop-2");
   assert.equal(rpcPickup, "Uliwa, 05:40");
+  assert.equal(insertedBooking.fare, 35000, "a stop without a price costs the whole fare, as before");
+});
+
+const pricedStops = [
+  { id: "stop-1", route_id: "route-1", position: 1, label: "Karonga depot", place: "Karonga", minutes_after_start: 0, fare_from_start: null },
+  { id: "stop-2", route_id: "route-1", position: 2, label: "Uliwa market", place: "Uliwa", minutes_after_start: 40, fare_from_start: 10000 },
+  { id: "stop-3", route_id: "route-1", position: 3, label: "Chiweta", place: "Chiweta", minutes_after_start: 90, fare_from_start: 21000 },
+];
+
+test("POST charges only the traveller's part of the route, whatever the browser says", async () => {
+  flagState.public_intercity_enabled = true;
+  allowInsert = true;
+  routesRow = generalRoute();
+  departureRow = { id: "11111111-1111-1111-1111-111111111111", route_id: "route-1", travel_date: "2027-01-15", departure_time: "23:40:00", status: "published" };
+  stopRows = pricedStops;
+  const res = await POST(makeRequest({ ...baseBody, travelDate: "2027-01-15", routeId: "route-1", departureId: departureRow.id, boardingStopId: "stop-2", dropoffStopId: "stop-3", fare: 1 }));
+  assert.ok(insertedBooking, `booking was not saved (status ${res.status}: ${JSON.stringify(await res.clone().json())})`);
+  assert.equal(insertedBooking.fare, 11000);
+  assert.equal(insertedBooking.dropoff_stop_id, "stop-3");
+  assert.equal(insertedBooking.journey_origin, "Uliwa");
+  assert.equal(insertedBooking.journey_destination, "Chiweta");
+  assert.match(String(rpcPickup), /^Uliwa market, 00:20 on .*16 Jan/, "the bus gets there after midnight");
+});
+
+test("POST cancels a part-way booking it can't read back, so the full fare is never charged", async () => {
+  flagState.public_intercity_enabled = true;
+  allowInsert = true;
+  readbackMissing = true;
+  routesRow = generalRoute();
+  departureRow = { id: "11111111-1111-1111-1111-111111111111", route_id: "route-1", travel_date: "2027-01-15", departure_time: "05:00:00", status: "published" };
+  stopRows = pricedStops;
+  const res = await POST(makeRequest({ ...baseBody, travelDate: "2027-01-15", routeId: "route-1", departureId: departureRow.id, dropoffStopId: "stop-2" }));
+  assert.equal(res.status, 500);
+  assert.deepEqual(bookingPatches, [{ status: "Cancelled" }]);
+});
+
+test("POST refuses to go backwards or get off at a pick-up only spot", async () => {
+  flagState.public_intercity_enabled = true;
+  allowInsert = true;
+  routesRow = generalRoute();
+  departureRow = { id: "11111111-1111-1111-1111-111111111111", route_id: "route-1", travel_date: "2027-01-15", departure_time: "05:00:00", status: "published" };
+  stopRows = pricedStops;
+  const book = (boardingStopId: string, dropoffStopId: string) => POST(makeRequest({ ...baseBody, travelDate: "2027-01-15", routeId: "route-1", departureId: departureRow!.id, boardingStopId, dropoffStopId }));
+  assert.equal((await book("stop-3", "stop-2")).status, 400);
+  assert.equal((await book("stop-2", "stop-1")).status, 400);
+  assert.equal(insertedBooking, null);
 });
 
 test("POST passes the chosen seats to the booking function", async () => {
@@ -197,7 +251,7 @@ test("POST refuses a boarding stop from another route", async () => {
   allowInsert = true;
   routesRow = generalRoute();
   departureRow = { id: "11111111-1111-1111-1111-111111111111", route_id: "route-1", travel_date: "2027-01-15", departure_time: "05:00:00", status: "published" };
-  stopRow = { id: "stop-x", route_id: "some-other-route", label: "Elsewhere", minutes_after_start: 10 };
+  stopRows = [{ id: "stop-x", route_id: "some-other-route", position: 1, label: "Elsewhere", minutes_after_start: 10 }];
   const res = await POST(makeRequest({ ...baseBody, travelDate: "2027-01-15", routeId: "route-1", departureId: departureRow.id, boardingStopId: "stop-x" }));
   assert.equal(res.status, 400);
   assert.equal(insertedBooking, null);

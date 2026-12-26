@@ -17,6 +17,19 @@ export type BusOption = {
   /** Boarding stops with their times on this trip; empty on older routes (board at the starting town). */
   stops: { id: string; label: string; time: string }[];
   arrivalTime: string | null;
+  /** The traveller's part of a town-to-town route; null on campus trips. */
+  journey?: BusJourney | null;
+};
+
+/** A place where people can get on or off, with its price from the start of the route. */
+export type JourneyPoint = { place: string; time: string | null; day: number; fare: number };
+export type BusJourney = {
+  whole: boolean;
+  dropoffStopId: string | null;
+  /** 1 when the bus reaches the traveller's stop on the day after it sets off. */
+  day: number;
+  minutes: number | null;
+  points: JourneyPoint[];
 };
 
 export type BusSort = "earliest" | "cheapest";
@@ -36,6 +49,25 @@ export function isUuid(value: unknown): value is string {
 
 export function isIsoDate(value: unknown): value is string {
   return typeof value === "string" && ISO_DATE.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+}
+
+function parseJourney(value: unknown): BusJourney | null {
+  const row = value as Record<string, unknown> | null | undefined;
+  if (!row || !Array.isArray(row.points)) return null;
+  const points = row.points.flatMap((raw): JourneyPoint[] => {
+    const point = (raw ?? {}) as Record<string, unknown>;
+    const place = typeof point.place === "string" ? point.place : "";
+    const time = typeof point.time === "string" && /^\d{2}:\d{2}$/.test(point.time) ? point.time : null;
+    return place ? [{ place, time, day: Math.max(0, Number(point.day) || 0), fare: Math.max(0, Number(point.fare) || 0) }] : [];
+  });
+  if (points.length < 2) return null;
+  return {
+    whole: row.whole === true,
+    dropoffStopId: typeof row.dropoffStopId === "string" ? row.dropoffStopId : null,
+    day: Math.max(0, Number(row.day) || 0),
+    minutes: Number(row.minutes) > 0 ? Number(row.minutes) : null,
+    points,
+  };
 }
 
 /** Reads the /api/routes/buses response; anything malformed is dropped. */
@@ -81,16 +113,20 @@ export function parseBusesResponse(data: unknown): BusOption[] {
           })
         : [],
       arrivalTime: typeof row.arrivalTime === "string" && /^\d{2}:\d{2}$/.test(row.arrivalTime) ? row.arrivalTime : null,
+      journey: parseJourney(row.journey),
     }];
   });
 }
+
+/** Sorts a 02:00 stop on the next day after a 20:00 one. */
+const whenLeaves = (bus: BusOption) => `${bus.journey?.day ?? 0} ${bus.departureTime}`;
 
 /** Buses that can still be booked come first; full ones always sink to the end. */
 export function sortBuses(buses: readonly BusOption[], sort: BusSort): BusOption[] {
   return [...buses].sort((a, b) => {
     if (a.available !== b.available) return a.available ? -1 : 1;
     if (sort === "cheapest" && a.fare !== b.fare) return a.fare - b.fare;
-    return a.departureTime.localeCompare(b.departureTime);
+    return whenLeaves(a).localeCompare(whenLeaves(b));
   });
 }
 
@@ -99,8 +135,8 @@ export function busHighlights(buses: readonly BusOption[]): Map<string, "Earlies
   const tags = new Map<string, "Earliest" | "Cheapest">();
   const open = buses.filter((bus) => bus.available);
   if (open.length < 2) return tags;
-  const earliest = [...open].sort((a, b) => a.departureTime.localeCompare(b.departureTime))[0];
-  const cheapest = [...open].sort((a, b) => a.fare - b.fare || a.departureTime.localeCompare(b.departureTime))[0];
+  const earliest = [...open].sort((a, b) => whenLeaves(a).localeCompare(whenLeaves(b)))[0];
+  const cheapest = [...open].sort((a, b) => a.fare - b.fare || whenLeaves(a).localeCompare(whenLeaves(b)))[0];
   tags.set(earliest.departureId, "Earliest");
   if (cheapest.departureId !== earliest.departureId && cheapest.fare < earliest.fare) tags.set(cheapest.departureId, "Cheapest");
   return tags;
@@ -181,6 +217,10 @@ export type BookingPayloadInput = {
   referralCode?: string;
   /** The stop the passenger boards at, when the chosen bus lists stops. */
   boardingStop?: { id: string; label: string; time: string } | null;
+  /** Where the passenger gets off, when it is before the end of the route. */
+  dropoffStopId?: string | null;
+  /** The trip is only part of the route, so its stops set the fare. */
+  partOfRoute?: boolean;
   /** Seat numbers picked on the seat map, when the chosen bus has one. */
   seatLabels?: string[];
 };
@@ -214,7 +254,7 @@ export function buildBookingPayload(input: BookingPayloadInput): Record<string, 
     referralCode: input.referralCode?.trim() || undefined,
     destination,
     pickup: input.boardingStop
-      ? `${input.boardingStop.label}, ${input.boardingStop.time}`
+      ? [input.boardingStop.label, input.boardingStop.time].filter(Boolean).join(", ")
       : isCampus && trip.direction === "from_university" ? trip.university : isCampus ? trip.homeDistrict : trip.origin,
     location: isCampus ? (trip.direction === "from_university" ? "University" : "Home district") : "Pickup point",
     bookingType: "custom",
@@ -222,7 +262,8 @@ export function buildBookingPayload(input: BookingPayloadInput): Record<string, 
     departureId: input.routeId && input.departureId ? input.departureId : undefined,
     universityId: isCampus ? trip.universityId : undefined,
     journeyDirection: isCampus ? trip.direction : undefined,
-    ...(input.boardingStop && input.routeId && input.departureId ? { boardingStopId: input.boardingStop.id } : {}),
+    ...(input.boardingStop && input.routeId && (input.departureId || input.partOfRoute) ? { boardingStopId: input.boardingStop.id } : {}),
+    ...(input.dropoffStopId && input.routeId ? { dropoffStopId: input.dropoffStopId } : {}),
     ...(input.seatLabels?.length && input.routeId && input.departureId ? { seatLabels: input.seatLabels } : {}),
     homeDistrict: isCampus ? trip.homeDistrict : trip.origin,
   };

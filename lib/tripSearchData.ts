@@ -47,6 +47,9 @@ export const MALAWI_TOWNS: readonly string[] = [...MALAWI_DISTRICTS, ...MALAWI_C
 const BUS_PLACES = MALAWI_PLACES.filter((place) => place.name !== "Likoma");
 export const BUS_ROUTE_TOWNS: readonly string[] = BUS_PLACES.map((place) => place.name).sort((a, b) => a.localeCompare(b));
 
+/** Trading centres and turn-offs on the main roads: every place that isn't already in MALAWI_TOWNS. */
+export const TRADING_CENTRES: readonly string[] = BUS_ROUTE_TOWNS.filter((place) => !MALAWI_TOWNS.includes(place));
+
 /** The same places by district, for a long list that is easy to look through. */
 export const BUS_ROUTE_TOWNS_BY_DISTRICT: readonly { district: string; places: string[] }[] = MALAWI_DISTRICTS.flatMap((district) => {
   const places = BUS_PLACES.filter((place) => place.district === district).map((place) => place.name);

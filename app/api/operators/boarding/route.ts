@@ -16,7 +16,7 @@ import { checkBoarding, farePaid, parseBoardingActions, type BoardingPassenger }
 //                               there is signal; safe to send twice
 
 const PASSENGER_COLUMNS =
-  "id, booking_id, ticket_code, name, seats, pickup, status, booking_fee_status, payment_mode, fare_status, fare, boarded_at, departure_id, operator_id";
+  "id, booking_id, ticket_code, name, seats, pickup, journey_destination, dropoff_stop_id, status, booking_fee_status, payment_mode, fare_status, fare, boarded_at, departure_id, operator_id";
 
 type Row = Record<string, unknown>;
 
@@ -28,6 +28,7 @@ function toPassenger(row: Row, seatNumbers: string[]): BoardingPassenger {
     seats: Number(row.seats) || 1,
     seatNumbers,
     boardingStop: (row.pickup as string | null) ?? null,
+    getsOff: row.dropoff_stop_id ? (row.journey_destination as string | null) ?? null : null,
     status: String(row.status ?? "Booked"),
     bookingFeeStatus: String(row.booking_fee_status ?? "unpaid"),
     paymentMode: (row.payment_mode as string | null) ?? null,

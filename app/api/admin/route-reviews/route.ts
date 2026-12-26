@@ -3,11 +3,18 @@ import type { NextRequest } from "next/server";
 import { jsonError } from "@/lib/apiResponse";
 import { requireAdminUser } from "@/lib/supabaseServer";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { loadStops, ROUTE_COLUMNS, toOperatorRoute, type RouteRow } from "@/lib/operatorRoutes";
+import { loadStops, replaceStops, ROUTE_COLUMNS, toOperatorRoute, type RouteRow } from "@/lib/operatorRoutes";
 import { notifyOperatorOfRouteReview } from "@/lib/operatorNotifications";
 
 // The admin's review queue for operator routes: new routes sent for review,
 // and fare changes on live routes. Approve, or send back with a note.
+
+/** What is waiting: a whole route, new stops and prices on a live one, or only a new fare. */
+function reviewKind(route: RouteRow): "route" | "stops" | "fare" {
+  if (route.review_status === "submitted") return "route";
+  if (route.pending_stops) return "stops";
+  return route.pending_fare !== null && route.pending_fare !== undefined ? "fare" : "route";
+}
 
 export async function GET(request: NextRequest) {
   const auth = await requireAdminUser(request, NextResponse.next());
@@ -17,7 +24,7 @@ export async function GET(request: NextRequest) {
     .from("routes")
     .select(`${ROUTE_COLUMNS}, operator:operators(id, display_name)`)
     .eq("route_type", "general")
-    .or("review_status.eq.submitted,pending_fare.not.is.null")
+    .or("review_status.eq.submitted,pending_fare.not.is.null,pending_stops.not.is.null")
     .order("submitted_at", { ascending: true });
   if (error) return jsonError("Unable to load routes to review", 500);
 
@@ -28,7 +35,7 @@ export async function GET(request: NextRequest) {
     reviews: rows.map((row) => ({
       ...toOperatorRoute(row, stops),
       operator: row.operator ? { id: row.operator.id, name: row.operator.display_name } : null,
-      kind: row.review_status === "submitted" ? "route" : "fare",
+      kind: reviewKind(row),
     })),
   });
 }
@@ -48,8 +55,8 @@ export async function PATCH(request: NextRequest) {
   const route = existing as RouteRow | null;
   if (!route || !route.operator_id) return jsonError("Route not found", 404);
 
-  const kind: "route" | "fare" = route.review_status === "submitted" ? "route" : route.pending_fare !== null ? "fare" : "route";
-  if (route.review_status !== "submitted" && route.pending_fare === null) return jsonError("This route has nothing waiting for review", 409);
+  const kind = reviewKind(route);
+  if (route.review_status !== "submitted" && route.pending_fare === null && !route.pending_stops) return jsonError("This route has nothing waiting for review", 409);
 
   const now = new Date().toISOString();
   let update: Record<string, unknown>;
@@ -61,6 +68,15 @@ export async function PATCH(request: NextRequest) {
     update = decision === "approve"
       ? { status: "active", review_status: "approved", review_note: null, reviewed_at: now, reviewed_by: auth.user.id }
       : { review_status: "changes_requested", review_note: note, reviewed_at: now, reviewed_by: auth.user.id };
+  } else if (kind === "stops" && route.pending_stops) {
+    if (decision === "approve") {
+      const { stops, fare, arrivalMinutes } = route.pending_stops;
+      const stopError = await replaceStops(routeId, stops, { fare, arrivalMinutes });
+      if (stopError) return jsonError("Unable to put the new stops on sale", 500);
+    }
+    update = decision === "approve"
+      ? { pending_stops: null, review_note: null, reviewed_at: now, reviewed_by: auth.user.id }
+      : { pending_stops: null, review_note: note, reviewed_at: now, reviewed_by: auth.user.id };
   } else {
     update = decision === "approve"
       ? { fare: route.pending_fare, pending_fare: null, review_note: null, reviewed_at: now, reviewed_by: auth.user.id }

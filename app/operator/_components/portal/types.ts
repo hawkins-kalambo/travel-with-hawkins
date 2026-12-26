@@ -1,3 +1,5 @@
+import type { StopInput } from "@/lib/routeStops";
+
 export type OperatorRoute = {
   id: string;
   origin: string;
@@ -10,7 +12,9 @@ export type OperatorRoute = {
   submittedAt: string | null;
   reviewedAt: string | null;
   arrivalMinutes: number | null;
-  stops: { id: string; label: string; minutesAfterStart: number }[];
+  stops: (StopInput & { id: string })[];
+  /** New stops and prices on a live route, waiting for approval. */
+  pendingStops: { fare: number; arrivalMinutes: number; stops: StopInput[] } | null;
 };
 
 export type Overview = {

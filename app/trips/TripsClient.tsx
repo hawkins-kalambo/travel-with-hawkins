@@ -11,14 +11,13 @@ import { buildWhatsAppLink } from "@/lib/whatsappLink";
 import type { ActiveRoute } from "@/lib/routesClient";
 import type { ActiveUniversity } from "@/lib/universitiesClient";
 import { lookupBuses, lookupRoutes, malawiToday, resolveTrip } from "@/lib/tripLookup";
-import OperatorStars from "../components/OperatorStars";
+import BusCard from "./BusCard";
 import {
   buildBookHref,
   busHighlights,
   dateWindow,
   formatTripDate,
   passengersLabel,
-  seatsLeftLabel,
   sortBuses,
   type BusOption,
   type BusSort,
@@ -83,9 +82,9 @@ export default function TripsClient({ initialFrom, initialTo, initialDate, initi
   const busKey = routes && searched ? `${tripKey}|${searched.date}` : "";
   const [busResult, setBusResult] = useState<{ key: string; buses: BusOption[] } | null>(null);
   useEffect(() => {
-    if (!routes || !searched) return;
+    if (!routes || !searched || !trip) return;
     let cancelled = false;
-    lookupBuses(routes.map((route) => route.id), searched.date).then((buses) => {
+    lookupBuses(routes.map((route) => route.id), searched.date, trip).then((buses) => {
       if (!cancelled) setBusResult({ key: busKey, buses });
     });
     return () => {
@@ -221,9 +220,9 @@ export default function TripsClient({ initialFrom, initialTo, initialDate, initi
             {!loading && buses && buses.length > 0 && (
               <section aria-label="Buses">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-sm text-slate-text">
-                    {buses.length} bus{buses.length === 1 ? "" : "es"} on {formatTripDate(searched.date)} · price per seat
-                  </p>
+                  <h2 className="text-base font-extrabold leading-snug text-navy-midnight">
+                    {buses.length} bus{buses.length === 1 ? "" : "es"} {buses.some((bus) => bus.journey && !bus.journey.whole) ? `go${buses.length === 1 ? "es" : ""} your way` : `on ${formatTripDate(searched.date)}`}
+                  </h2>
                   <div className="flex gap-2" role="group" aria-label="Sort buses">
                     {(["earliest", "cheapest"] as const).map((option) => (
                       <button
@@ -243,12 +242,11 @@ export default function TripsClient({ initialFrom, initialTo, initialDate, initi
                 <div className="grid gap-3">
                   {sortedBuses.map((bus) => (
                     <BusCard
-                      key={bus.departureId}
+                      key={`${bus.departureId}|${tripKey}`}
                       bus={bus}
                       pickup={routeById.get(bus.routeId)?.pickupLabel ?? null}
                       tag={highlights.get(bus.departureId)}
-                      seatsWanted={searched.seats}
-                      href={buildBookHref({ ...searched, routeId: bus.routeId, departureId: bus.departureId })}
+                      search={searched}
                     />
                   ))}
                 </div>
@@ -309,63 +307,6 @@ function DateStrip({ selected, today, onPick }: { selected: string; today: strin
   );
 }
 
-function BusCard({
-  bus,
-  pickup,
-  tag,
-  seatsWanted,
-  href,
-}: {
-  bus: BusOption;
-  pickup: string | null;
-  tag?: "Earliest" | "Cheapest";
-  seatsWanted: number;
-  href: string;
-}) {
-  const tooFew = bus.available && bus.seatsLeft < seatsWanted;
-  const vehicleLine = [bus.vehicle?.name, ...(bus.vehicle?.features ?? []).slice(0, 1)].filter(Boolean).join(" · ");
-  const seatTone = !bus.available ? "text-slate-text" : bus.seatsLeft <= 5 ? "font-semibold text-amber-700" : "text-green-700";
-
-  return (
-    <article className={`rounded-2xl border bg-white p-4 shadow-sm sm:p-5 ${bus.available ? "border-slate-200" : "border-slate-200 opacity-70"}`}>
-      <div className="flex items-start gap-4">
-        <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-6">
-          <p className="text-2xl font-extrabold tracking-tight text-navy sm:w-20">{bus.departureTime}</p>
-          <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-x-2 font-bold text-slate-900">
-              {bus.operator.name}
-              <OperatorStars rating={bus.operator.rating} />
-            </p>
-            {vehicleLine && <p className="text-sm text-slate-text">{vehicleLine}</p>}
-          </div>
-        </div>
-        <div className="shrink-0 text-right">
-          {tag && (
-            <span className={`mb-1 inline-block rounded-full px-2 py-0.5 text-xs font-bold ${tag === "Earliest" ? "bg-sky-100 text-navy" : "bg-orange/15 text-orange-text"}`}>
-              {tag}
-            </span>
-          )}
-          <p className="text-lg font-extrabold text-slate-900">{bus.fare > 0 ? formatMwk(bus.fare) : "Fare on request"}</p>
-          {bus.fare > 0 && <p className="text-xs text-slate-text">per seat</p>}
-        </div>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-sm">
-        <div className="min-w-0">
-          {pickup && <p className="text-slate-text">Pickup: {pickup}</p>}
-          <p className={seatTone}>{tooFew ? `Only ${bus.seatsLeft} left — fewer than you need` : seatsLeftLabel(bus)}</p>
-        </div>
-        {bus.available && !tooFew ? (
-          <Link href={href} className="rounded-lg bg-orange px-5 py-2.5 text-sm font-bold text-navy transition hover:bg-orange-bright">
-            Select
-          </Link>
-        ) : (
-          <span className="text-sm font-semibold text-slate-text">{bus.available ? "Not enough seats" : "Full"}</span>
-        )}
-      </div>
-    </article>
-  );
-}
-
 function RoutesWithoutTimes({ routes, trip }: { routes: ActiveRoute[]; trip: SearchedTrip }) {
   return (
     <section aria-label="Bus companies on this route">
@@ -378,7 +319,11 @@ function RoutesWithoutTimes({ routes, trip }: { routes: ActiveRoute[]; trip: Sea
           <article key={route.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <div className="min-w-0">
               <p className="font-bold text-slate-900">{route.operatorName || "Travel With Hawkins partner"}</p>
-              {route.pickupLabel && <p className="text-sm text-slate-text">Pickup: {route.pickupLabel}</p>}
+              {route.segment ? (
+                <p className="text-sm text-slate-text">Get on at {route.segment.boardingLabel}. The bus runs from {route.segment.routeFrom} to {route.segment.routeTo}.</p>
+              ) : (
+                route.pickupLabel && <p className="text-sm text-slate-text">Pickup: {route.pickupLabel}</p>
+              )}
             </div>
             <div className="flex items-center gap-4">
               <div className="text-right">

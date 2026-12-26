@@ -1,6 +1,6 @@
 "use client";
 
-import { MALAWI_TOWNS } from "@/lib/tripSearchData";
+import { MALAWI_TOWNS, TRADING_CENTRES } from "@/lib/tripSearchData";
 
 // One "From"/"To" picker for the nationwide search: towns and cities first,
 // universities as their own group. See lib/places.ts for how a pair becomes
@@ -33,6 +33,13 @@ export default function PlaceSelect({
         {MALAWI_TOWNS.filter((town) => town !== exclude).map((town) => (
           <option key={town} value={town}>
             {town}
+          </option>
+        ))}
+      </optgroup>
+      <optgroup label="Trading centres and stops">
+        {TRADING_CENTRES.filter((place) => place !== exclude).map((place) => (
+          <option key={place} value={place}>
+            {place}
           </option>
         ))}
       </optgroup>

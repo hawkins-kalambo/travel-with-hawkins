@@ -142,6 +142,24 @@ class Query {
   }
 }
 
+/** What save_route_stops() does in Postgres (db/migrations/2026_12_27_stop_prices.sql). */
+export function saveRouteStops(db: FakeDb, args: Record<string, unknown>) {
+  const routeId = args.p_route_id;
+  const old = (db.tables.route_stops ??= []).filter((s) => s.route_id === routeId);
+  const kept = new Set<unknown>();
+  const next = (args.p_stops as Row[]).map((stop, index) => {
+    const free = old.filter((s) => !kept.has(s.id));
+    const same = free.find((s) => s.label === stop.label) ?? free.find((s) => stop.place && s.place === stop.place);
+    const id = same?.id ?? newId();
+    kept.add(id);
+    return { id, route_id: routeId, position: index + 1, label: stop.label, place: stop.place ?? null, minutes_after_start: stop.minutesAfterStart, fare_from_start: stop.fareFromStart ?? null };
+  });
+  db.tables.route_stops = [...db.tables.route_stops.filter((s) => s.route_id !== routeId), ...next];
+  const route = db.tables.routes.find((r) => r.id === routeId);
+  if (route && args.p_fare !== undefined) Object.assign(route, { fare: args.p_fare, arrival_minutes: args.p_arrival_minutes, pending_stops: null, pending_fare: null });
+  return { data: null, error: null };
+}
+
 export function createFakeDb(seed: Record<string, Row[]> = {}, unique: Record<string, string[][]> = {}): FakeDb {
   const db: FakeDb = {
     tables: Object.fromEntries(Object.entries(seed).map(([k, v]) => [k, v.map((r) => ({ ...r }))])),

@@ -97,7 +97,7 @@ export async function buildWorkQueue(now = new Date()): Promise<WorkQueue> {
     rows("website chat", supabaseAdmin.from("website_chat_conversations").select("conversation_id, updated_at, last_message_at").eq("status", "waiting").order("updated_at", { ascending: true }).limit(50)),
     rows("whatsapp", supabaseAdmin.from("whatsapp_conversations").select("conversation_id, last_message_preview, updated_at").eq("status", "waiting").order("updated_at", { ascending: true }).limit(50)),
     rows("operator messages", supabaseAdmin.from("operator_conversations").select("operator_id, last_message_at, last_message_preview, admin_last_read_at, last_sender_kind").eq("last_sender_kind", "operator").limit(200)),
-    rows("route reviews", supabaseAdmin.from("routes").select("id, operator_id, origin_district, destination_district, review_status, pending_fare, submitted_at").or("review_status.eq.submitted,pending_fare.not.is.null").order("submitted_at", { ascending: true }).limit(50)),
+    rows("route reviews", supabaseAdmin.from("routes").select("id, operator_id, origin_district, destination_district, review_status, pending_fare, pending_stops, submitted_at").or("review_status.eq.submitted,pending_fare.not.is.null,pending_stops.not.is.null").order("submitted_at", { ascending: true }).limit(50)),
     rows("applications", supabaseAdmin.from("operators").select("id, display_name, application_status, created_at").in("application_status", ["submitted", "under_review"]).order("created_at", { ascending: true }).limit(50)),
     rows("service approvals", supabaseAdmin.from("service_approvals").select("id, operator_id, service_type, created_at").eq("status", "pending").limit(50)),
     rows("vehicles", supabaseAdmin.from("vehicles").select("id, operator_id, registration_number, display_name, created_at").eq("status", "pending").order("created_at", { ascending: true }).limit(50)),
@@ -149,7 +149,7 @@ export async function buildWorkQueue(now = new Date()): Promise<WorkQueue> {
   // Reviews.
   add({ key: "route-reviews", title: "", tone: "review", href: "/admin/route-reviews", action: "Review routes" }, routesWaiting, (r) => ({
     label: `${operatorName(r.operator_id)}: ${r.origin_district} → ${r.destination_district ?? ""}`,
-    detail: r.review_status === "submitted" ? "New or changed route" : `New fare MWK ${Number(r.pending_fare).toLocaleString("en-US")}`,
+    detail: r.review_status === "submitted" ? "New or changed route" : r.pending_stops ? "New stops and prices" : `New fare MWK ${Number(r.pending_fare).toLocaleString("en-US")}`,
     href: "/admin/route-reviews",
   }));
   add({ key: "applications", title: "", tone: "review", href: "/admin/operators", action: "Review applications" }, applications, (r) => ({
