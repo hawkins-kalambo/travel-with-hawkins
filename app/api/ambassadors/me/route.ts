@@ -6,6 +6,7 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { logAmbassadorActivity } from "@/lib/ambassadorActivity";
 import { normalizeMalawiPhone } from "@/lib/phoneNumbers";
 import { jsonError } from "@/lib/apiResponse";
+import { loadEarningTrips } from "@/lib/ambassadorTripsServer";
 
 // Fixes AMB-017 from docs/ambassador-system-audit.md — the ambassador
 // profile page (app/ambassador/(protected)/profile/page.tsx) called
@@ -65,7 +66,7 @@ export async function GET(req: NextRequest) {
   try {
     const ambassador = await resolveOwnAmbassador(user.id);
     if (!ambassador) return jsonError("No ambassador account found for this user", 404);
-    return NextResponse.json({ success: true, ambassador });
+    return NextResponse.json({ success: true, ambassador, trips: await loadEarningTrips() });
   } catch (err) {
     return jsonError(err instanceof Error ? err.message : "Unable to load ambassador profile", 500);
   }
