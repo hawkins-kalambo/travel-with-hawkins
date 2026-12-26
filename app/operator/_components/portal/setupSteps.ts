@@ -56,9 +56,9 @@ export function setupSteps(overview: Overview, hasIntercity: boolean): Step[] {
     available: true,
     action: c.busesWaiting > 0 ? "Open buses" : "Add a bus",
     howTo: [
-      "Open Buses & drivers.",
-      "Choose Intercity, type the registration number, make, model and number of seats, then tap Add vehicle.",
-      "Tap Details & photos and add photos of the outside and inside. Travellers see them when they choose a bus.",
+      "Open Buses and drivers and tap Add a vehicle.",
+      "Choose Bus, then enter the number plate, the seats, the make and the model.",
+      "Add photos of the outside and the seats. Travellers see them when they choose a bus.",
       "We check the bus, usually within a day.",
     ],
   });
@@ -73,10 +73,10 @@ export function setupSteps(overview: Overview, hasIntercity: boolean): Step[] {
     available: hasBus,
     action: "Draw the seats",
     howTo: [
-      "On your bus in Buses & drivers, tap Seat layout.",
+      "Open your bus and go to Seats.",
       "Choose the shape closest to your bus: Minibus, Coaster, or a 2 + 2 or 2 + 3 coach, and set the rows.",
       "Tap a seat to remove it where there's a door or luggage space. Tap + to add a seat.",
-      "Tap Save layout. The seat count becomes the bus's capacity.",
+      "Tap Save the seats. That is how many seats each trip sells.",
     ],
   });
 
@@ -94,23 +94,23 @@ export function setupSteps(overview: Overview, hasIntercity: boolean): Step[] {
           tab: "routes",
           available: true,
           action: "Open routes",
-          howTo: ["Open Routes and tap Fix and resend on the route.", "Read our note at the top, make the change, then tap Send for review."],
+          howTo: ["Open the route and tap Change it and send again.", "Read our note, make the change, then tap Send to us to check."],
         }
       : {
           key: "route",
           done: routeSent,
           text: routeSent ? `Route sent${routeBits.length ? ` (${routeBits.join(", ")})` : ""}` : "Add a route",
-          todo: c.routesDraft ? `${plural(c.routesDraft, "draft")} not sent yet. Open it and tap Send for review.` : "Choose the towns, the fare per seat and where passengers board.",
+          todo: c.routesDraft ? `${plural(c.routesDraft, "draft")} not sent yet. Open it and tap Send to us to check.` : "Choose the towns, the fare per seat and where passengers board.",
           tab: "routes",
           intent: c.routesDraft ? undefined : "new-route",
           available: true,
           action: c.routesDraft ? "Open routes" : "Add a route",
           howTo: [
-            "Open Routes and tap New route.",
-            "Tap one of the main routes, or choose From and To.",
-            "Enter the fare per seat.",
-            "List the boarding points in order, with how long after leaving the bus reaches each, then when it arrives.",
-            "Tap Send for review. After saving, you can add the return trip in one tap.",
+            "Open Routes and prices and tap Add a route.",
+            "Tap a main road, or choose the two towns.",
+            "Enter the price for one seat and how long the trip takes.",
+            "Tap the towns where you stop. Check the time and price of each.",
+            "Tap Send to us to check. Then you can add the way back in one tap.",
           ],
         }
   );
@@ -132,10 +132,10 @@ export function setupSteps(overview: Overview, hasIntercity: boolean): Step[] {
     available: c.routesLive > 0 && c.busesApproved > 0,
     action: "Add trips",
     howTo: [
-      "Open Timetable.",
+      "Open Trips and tap Add trips.",
       "Choose the route and the bus.",
-      "Enter the departure time and tick the days the bus runs.",
-      "Choose how many weeks ahead, then tap Add trips.",
+      "Choose the days the bus runs and the time it leaves.",
+      "Choose for how many weeks. You see the days before you add them.",
       "Add more weeks before they run out, so travellers can always book ahead.",
     ],
   });

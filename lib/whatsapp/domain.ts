@@ -7,6 +7,7 @@ import { initiatePayChanguPayment } from "@/lib/payments/payment-service";
 import { verifyAndFinalizePayment } from "@/lib/payments/finalize-flow";
 import { FINAL_CUTOFF_HOURS, WHATSAPP_POLICY_VERSION, departureEpochMs } from "@/lib/whatsapp/booking-rules";
 import { countReservedSeats, seatsLeft } from "@/lib/seatAvailability";
+import { countOfficeSeats, NO_OFFICE_SEATS } from "@/lib/officeSeatsServer";
 import type { BookingDraft, WhatsAppConversationState } from "@/lib/whatsapp/types";
 
 export type AvailableDeparture = {
@@ -150,10 +151,11 @@ export async function findAvailableDepartures(origin?: string, departureId?: str
   if (!departures.length) return [];
   const departureIds = departures.map((row) => row.id);
 
-  const [bookingResult, linkResult] = await Promise.all([
+  const [bookingResult, linkResult, office] = await Promise.all([
     supabaseAdmin.from("bookings").select("departure_id,seats,status,booking_fee_status,booking_expires_at")
       .in("departure_id", departureIds),
     supabaseAdmin.from("departure_vehicles").select("departure_id,vehicle_id").in("departure_id", departureIds),
+    countOfficeSeats(departureIds.map(String)),
   ]);
   if (bookingResult.error) throw bookingResult.error;
   // Bus details are a nice-to-have: if this lookup fails, trips still show.
@@ -169,6 +171,7 @@ export async function findAvailableDepartures(origin?: string, departureId?: str
   return departures.flatMap((departure): AvailableDeparture[] => {
     const route = routes.get(String(departure.route_id));
     if (!route) return [];
+    const atOffice = office.get(String(departure.id)) ?? NO_OFFICE_SEATS;
     // Same seat rule as the website (lib/seatAvailability.ts): cancelled,
     // expired and lapsed unpaid holds don't take a seat.
     const held = countReservedSeats((bookingResult.data ?? [])
@@ -177,7 +180,7 @@ export async function findAvailableDepartures(origin?: string, departureId?: str
         seats: booking.seats as number | null, status: booking.status as string | null,
         bookingFeeStatus: booking.booking_fee_status as string | null, bookingExpiresAt: booking.booking_expires_at as string | null,
       })));
-    const availableSeats = seatsLeft(Number(departure.capacity) || 0, held);
+    const availableSeats = seatsLeft(Number(departure.capacity) || 0, held + atOffice.sold + atOffice.kept);
     if (availableSeats <= 0) return [];
     // D02: never offer a departure within the final 24h cutoff.
     if (departureEpochMs(departure.travel_date, departure.departure_time) <= cutoffMs) return [];

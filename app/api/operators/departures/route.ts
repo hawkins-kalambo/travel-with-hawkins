@@ -2,10 +2,15 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { jsonError } from "@/lib/apiResponse";
 import { requireOperatorUser } from "@/lib/operatorAuth";
+import { mayUseOfficeSeats } from "@/lib/operatorPermissions";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { malawiToday } from "@/lib/documentExpiry";
 import { countReservedSeats } from "@/lib/seatAvailability";
 import { parseDepartureTime, validateTravelDate } from "@/lib/departureSchedule";
+import { countOfficeSeats, keepDefaultSeats, NO_OFFICE_SEATS } from "@/lib/officeSeatsServer";
+import { defaultOfficeSeats } from "@/lib/officeSeats";
+import { asSeatLayout, seatLabels } from "@/lib/seatLayout";
+import { routeLabel } from "@/lib/routeNames";
 
 // Bus choice part 2 (D9): an operator schedules one of their own active
 // buses on one of their own routes, for a date and time. The trip is a
@@ -23,15 +28,12 @@ type RouteRow = {
   university?: { name?: string | null } | null;
 };
 
-function routeLabel(route: RouteRow): string {
-  const destination = route.destination_district || route.university?.name || "Destination";
-  return route.direction === "from_university" ? `${destination} → ${route.origin_district}` : `${route.origin_district} → ${destination}`;
-}
-
 export async function GET(request: NextRequest) {
   const response = NextResponse.next();
-  const auth = await requireOperatorUser(request, response, "manageTrips");
+  // Staff who sell seats at the office see the trips too; only adding needs manageTrips.
+  const auth = await requireOperatorUser(request, response);
   if (!auth.authorized) return jsonError(auth.error, auth.status);
+  if (!mayUseOfficeSeats(auth.staffRole)) return jsonError("You do not have permission to do this", 403);
 
   const [routesRes, vehiclesRes] = await Promise.all([
     supabaseAdmin
@@ -41,7 +43,7 @@ export async function GET(request: NextRequest) {
       .order("origin_district", { ascending: true }),
     supabaseAdmin
       .from("vehicles")
-      .select("id, registration_number, display_name, capacity, status")
+      .select("id, registration_number, display_name, capacity, status, seat_layout, office_seats")
       .eq("operator_id", auth.operatorId)
       .eq("service_type", "intercity")
       .order("registration_number", { ascending: true }),
@@ -73,6 +75,7 @@ export async function GET(request: NextRequest) {
         ])
       : [{ data: [] }, { data: [] }];
 
+    const office = await countOfficeSeats(ids);
     const vehicleById = new Map((vehiclesRes.data ?? []).map((vehicle) => [String(vehicle.id), vehicle]));
     const vehicleByDeparture = new Map((linksRes.data ?? []).map((link) => [String(link.departure_id), String(link.vehicle_id)]));
     const routeById = new Map(routes.map((route) => [route.id, route]));
@@ -100,6 +103,8 @@ export async function GET(request: NextRequest) {
         capacity: row.capacity,
         status: row.status,
         seatsHeld: held,
+        officeSold: (office.get(String(row.id)) ?? NO_OFFICE_SEATS).sold,
+        officeKept: (office.get(String(row.id)) ?? NO_OFFICE_SEATS).kept,
         vehicle: vehicle
           ? { id: vehicle.id, registrationNumber: vehicle.registration_number, displayName: vehicle.display_name }
           : null,
@@ -119,6 +124,7 @@ export async function GET(request: NextRequest) {
         registrationNumber: vehicle.registration_number,
         displayName: vehicle.display_name,
         capacity: vehicle.capacity,
+        officeSeats: defaultOfficeSeats(vehicle.office_seats, seatLabels(asSeatLayout(vehicle.seat_layout))).length,
       })),
     departures,
   });
@@ -143,7 +149,7 @@ export async function POST(request: NextRequest) {
     supabaseAdmin.from("routes").select("id, status").eq("id", routeId).eq("operator_id", auth.operatorId).maybeSingle(),
     supabaseAdmin
       .from("vehicles")
-      .select("id, status, capacity, service_type")
+      .select("id, status, capacity, service_type, seat_layout, office_seats")
       .eq("id", vehicleId)
       .eq("operator_id", auth.operatorId)
       .maybeSingle(),
@@ -198,6 +204,11 @@ export async function POST(request: NextRequest) {
     .insert({ departure_id: departure.id, vehicle_id: vehicleId, operator_id: auth.operatorId, created_by: auth.user.id });
   if (linkError) {
     // Never leave a trip without its bus.
+    await supabaseAdmin.from("route_departures").delete().eq("id", departure.id);
+    return jsonError("Unable to schedule trip", 500);
+  }
+
+  if (!(await keepDefaultSeats({ departureIds: [String(departure.id)], vehicle, operatorId: auth.operatorId, userId: auth.user.id }))) {
     await supabaseAdmin.from("route_departures").delete().eq("id", departure.id);
     return jsonError("Unable to schedule trip", 500);
   }

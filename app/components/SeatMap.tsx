@@ -23,6 +23,8 @@ export default function SeatMap({
   taken = [],
   selected = [],
   locked = [],
+  office = [],
+  kept = [],
   onSeat,
   onCell,
 }: {
@@ -32,12 +34,17 @@ export default function SeatMap({
   selected?: string[];
   /** Edit mode: seats sold on upcoming trips, marked so the operator leaves them. */
   locked?: string[];
+  /** Pick mode, for the bus company: seats it sold itself, and seats it keeps. */
+  office?: string[];
+  kept?: string[];
   onSeat?: (label: string) => void;
   onCell?: (row: number, column: number) => void;
 }) {
   const takenSet = new Set(taken);
   const chosen = new Set(selected);
   const lockedSet = new Set(locked);
+  const officeSet = new Set(office);
+  const keptSet = new Set(kept);
   const columns = layout.rows[0]?.length ?? 4;
 
   return (
@@ -90,6 +97,10 @@ export default function SeatMap({
               );
             }
 
+            if (officeSet.has(cell)) {
+              return <div key={key} className="flex h-10 w-10 items-center justify-center rounded-lg bg-navy text-sm font-bold text-white" role="img" aria-label={`Seat ${cell}, sold by you`}>{cell}</div>;
+            }
+            const isKept = keptSet.has(cell);
             const isTaken = takenSet.has(cell);
             const isChosen = chosen.has(cell);
             if (mode === "view" || isTaken) {
@@ -111,9 +122,9 @@ export default function SeatMap({
                 type="button"
                 onClick={() => onSeat?.(cell)}
                 aria-pressed={isChosen}
-                aria-label={`Seat ${cell}${isChosen ? ", chosen" : ", free"}`}
+                aria-label={`Seat ${cell}${isChosen ? ", chosen" : isKept ? ", kept for your office" : ", free"}`}
                 className={`h-10 w-10 rounded-b-md rounded-t-xl border-2 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy ${
-                  isChosen ? "border-orange bg-orange text-navy-midnight shadow-[0_3px_0_#b34a00]" : "border-[#8da2c2] bg-white text-navy shadow-[0_3px_0_#c9d3e2] hover:border-orange"
+                  isChosen ? "border-orange bg-orange text-navy-midnight shadow-[0_3px_0_#b34a00]" : isKept ? "border-dashed border-navy bg-[#dbe6f6] text-navy hover:border-orange" : "border-[#8da2c2] bg-white text-navy shadow-[0_3px_0_#c9d3e2] hover:border-orange"
                 }`}
               >
                 {cell}

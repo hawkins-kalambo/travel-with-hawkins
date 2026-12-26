@@ -4,6 +4,7 @@ import { jsonError } from "@/lib/apiResponse";
 import { requireOperatorUser } from "@/lib/operatorAuth";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { normalizeBookingRecord } from "@/lib/bookingServerUtils";
+import { routeEnds, type NamedRoute } from "@/lib/routeNames";
 
 // D14 (operator bookings view) — read-only. operator_id is set on every
 // booking's insert path (app/api/bookings/route.ts), including the
@@ -29,10 +30,13 @@ export async function GET(request: NextRequest) {
   // can't be named after one of its bookings.
   const routeIds = [...new Set((data ?? []).filter((row) => row.departure_id && row.route_id).map((row) => String(row.route_id)))];
   const { data: routeRows } = routeIds.length
-    ? await supabaseAdmin.from("routes").select("id, origin_district, destination_district").in("id", routeIds)
+    ? await supabaseAdmin.from("routes").select("id, origin_district, destination_district, direction, university:universities(name)").in("id", routeIds)
     : { data: [] };
   const routeNames = new Map(
-    (routeRows ?? []).filter((route) => route.destination_district).map((route) => [String(route.id), `${route.origin_district} - ${route.destination_district}`])
+    (routeRows ?? []).map((route) => {
+      const { from, to } = routeEnds(route as NamedRoute);
+      return [String(route.id), `${from} - ${to}`];
+    })
   );
 
   const bookings = (data ?? []).map((row) => ({

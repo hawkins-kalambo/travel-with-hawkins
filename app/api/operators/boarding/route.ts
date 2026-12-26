@@ -6,6 +6,10 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { malawiToday } from "@/lib/documentExpiry";
 import { checkDepartureOwnership } from "@/lib/operatorDepartures";
 import { addDays } from "@/lib/tripReviews";
+import { countOfficeSeats, loadOfficeSeats } from "@/lib/officeSeatsServer";
+import { isOfficeCode, OFFICE_SEAT_COLUMNS, officeSales, toBoardingPassenger, toOfficeSeat } from "@/lib/officeSeats";
+import { loadStops } from "@/lib/operatorRoutes";
+import { routeLabel, type NamedRoute } from "@/lib/routeNames";
 import { checkBoarding, farePaid, parseBoardingActions, type BoardingPassenger } from "@/lib/tickets";
 
 // Conductor mode.
@@ -49,7 +53,7 @@ export async function GET(request: NextRequest) {
     const today = malawiToday();
     const { data: routes, error: routeError } = await supabaseAdmin
       .from("routes")
-      .select("id, origin_district, destination_district")
+      .select("id, origin_district, destination_district, direction, university:universities(name)")
       .eq("operator_id", auth.operatorId);
     if (routeError) return jsonError("Unable to load trips", 500);
     const routeById = new Map((routes ?? []).map((r) => [String(r.id), r]));
@@ -70,17 +74,20 @@ export async function GET(request: NextRequest) {
       ? await supabaseAdmin.from("bookings").select("departure_id, seats, status, boarded_at").in("departure_id", ids)
       : { data: [] as Row[] };
 
+    const office = await countOfficeSeats(ids);
+    const { data: officeOn } = ids.length ? await supabaseAdmin.from("office_seats").select("departure_id").in("departure_id", ids).not("boarded_at", "is", null) : { data: [] as Row[] };
+
     const trips = (deps ?? []).map((d) => {
       const route = routeById.get(String(d.route_id));
       const live = (bookings ?? []).filter((b) => b.departure_id === d.id && !["Cancelled", "Expired"].includes(String(b.status)));
       return {
         id: d.id,
-        label: route ? `${route.origin_district} → ${route.destination_district}` : "Trip",
+        label: route ? routeLabel(route as NamedRoute) : "Trip",
         travelDate: d.travel_date,
         departureTime: d.departure_time ? String(d.departure_time).slice(0, 5) : null,
         capacity: d.capacity,
-        passengers: live.reduce((n, b) => n + (Number(b.seats) || 1), 0),
-        boarded: live.filter((b) => b.boarded_at).reduce((n, b) => n + (Number(b.seats) || 1), 0),
+        passengers: live.reduce((n, b) => n + (Number(b.seats) || 1), 0) + (office.get(String(d.id))?.sold ?? 0),
+        boarded: live.filter((b) => b.boarded_at).reduce((n, b) => n + (Number(b.seats) || 1), 0) + (officeOn ?? []).filter((o) => o.departure_id === d.id).length,
       };
     });
     return NextResponse.json({ success: true, today, trips });
@@ -101,8 +108,14 @@ export async function GET(request: NextRequest) {
     list.push(String(s.seat_label));
     seatsByBooking.set(String(s.booking_id), list);
   }
+  // People who bought at the office are on the conductor's list too.
+  const [office, { data: trip }] = await Promise.all([loadOfficeSeats(departureId), supabaseAdmin.from("route_departures").select("route_id").eq("id", departureId).maybeSingle()]);
+  if (!office) return jsonError("Unable to load passengers", 500);
+  const stops = trip ? new Map((await loadStops([String(trip.route_id)])).map((stop) => [stop.id, stop.label])) : new Map<string, string>();
+
   const passengers = ((rows ?? []) as Row[])
     .map((row) => toPassenger(row, (seatsByBooking.get(String(row.id)) ?? []).sort((a, b) => Number(a) - Number(b))))
+    .concat(officeSales(office).map((sale) => toBoardingPassenger(sale, stops)))
     .sort((a, b) => a.name.localeCompare(b.name));
 
   return NextResponse.json({ success: true, departureId, savedAt: new Date().toISOString(), passengers });
@@ -122,6 +135,13 @@ export async function POST(request: NextRequest) {
   if (error) return jsonError("Unable to record boarding", 500);
   const byId = new Map(((rows ?? []) as Row[]).map((r) => [String(r.booking_id), r]));
 
+  // Seats sold at the office, by their sale code.
+  const officeCodes = bookingIds.filter(isOfficeCode);
+  const { data: officeRows, error: officeError } = officeCodes.length
+    ? await supabaseAdmin.from("office_seats").select(OFFICE_SEAT_COLUMNS).in("sale_code", officeCodes).eq("operator_id", auth.operatorId)
+    : { data: [] as Row[], error: null };
+  if (officeError) return jsonError("Unable to record boarding", 500);
+
   const now = Date.now();
   const results: { id: string; ok: boolean; error?: string }[] = [];
   let boarded = 0;
@@ -129,6 +149,31 @@ export async function POST(request: NextRequest) {
   let cashTotal = 0;
 
   for (const action of actions) {
+    if (isOfficeCode(action.bookingId)) {
+      const own = ((officeRows ?? []) as Row[]).filter((o) => o.sale_code === action.bookingId && String(o.departure_id) === action.departureId);
+      if (!own.length) {
+        results.push({ id: action.id, ok: false, error: "Not a passenger on this trip" });
+        continue;
+      }
+      const at = new Date(Math.min(Date.parse(action.at), now)).toISOString();
+      const column = action.type === "board" ? "boarded_at" : "cash_taken_at";
+      const { data: done } = await supabaseAdmin
+        .from("office_seats")
+        .update(action.type === "board" ? { boarded_at: at, boarded_by: auth.user.id, updated_at: at } : { cash_taken_at: at, updated_at: at })
+        .eq("sale_code", action.bookingId)
+        .eq("operator_id", auth.operatorId)
+        .is(column, null)
+        .select("id");
+      if (Array.isArray(done) && done.length) {
+        if (action.type === "board") boarded += 1;
+        else {
+          cash += 1;
+          cashTotal += officeSales(own.map(toOfficeSeat))[0]?.toPay ?? 0;
+        }
+      }
+      results.push({ id: action.id, ok: true });
+      continue;
+    }
     const row = byId.get(action.bookingId);
     if (!row || String(row.departure_id) !== action.departureId) {
       results.push({ id: action.id, ok: false, error: "Not a passenger on this trip" });

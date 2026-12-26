@@ -42,6 +42,8 @@ export type BoardingPassenger = {
   /** Per-seat fare (whole booking for visitor full_upfront bookings). */
   fare: number;
   boardedAt: string | null;
+  /** Bought at the bus company's own office, not with us. */
+  office?: boolean;
 };
 
 const GONE = new Set(["cancelled", "expired"]);

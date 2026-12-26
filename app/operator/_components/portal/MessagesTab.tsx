@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth";
+import { Say, Waiting } from "./look";
 import { Composer, MessageList, sendMessage, type Subject, type ThreadMessage } from "./MessageThread";
-import { Notice, PageHeading } from "./ui";
 
 /**
  * The operator's conversation with the Travel with Hawkins team. Approvals
@@ -23,9 +23,9 @@ export default function MessagesTab({ subject, onClearSubject, onRead }: { subje
         setMessages(result.messages);
         setError("");
         onRead();
-      } else setError(result.error || "Couldn't load messages");
+      } else setError(result.error || "We could not load your messages");
     } catch {
-      setError("Couldn't reach the server. Check your connection.");
+      setError("We could not reach the server. Check your connection.");
     } finally {
       setLoaded(true);
     }
@@ -40,19 +40,15 @@ export default function MessagesTab({ subject, onClearSubject, onRead }: { subje
   }, [load]);
 
   return (
-    <div className="space-y-5">
-      <PageHeading title="Messages" subtitle="Talk to the Travel with Hawkins team. Approvals and requests for changes show here too." />
-      {error && <Notice tone="error">{error}</Notice>}
-      <section className="flex h-[calc(100dvh-15rem)] min-h-[420px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[#F8FAFC] lg:h-[calc(100dvh-12rem)]">
-        <div className="flex-1 overflow-y-auto px-3 py-4 sm:px-5">
+    <div className="mx-auto max-w-3xl">
+      {error && <div className="mb-4"><Say tone="bad">{error}</Say></div>}
+      {/* The chat fills the screen between the page's name and the menu. */}
+      <section className="flex h-[calc(100dvh-15.5rem)] min-h-[400px] flex-col overflow-hidden rounded-[20px] bg-white shadow-[0_4px_14px_rgba(11,25,49,0.07)] lg:h-[calc(100dvh-10.5rem)]">
+        <div className="flex-1 overflow-y-auto bg-[#eef3fa] px-3 py-4 sm:px-5">
           {!loaded ? (
-            <p className="py-10 text-center text-sm text-slate-500">Loading messages…</p>
+            <Waiting>Loading messages</Waiting>
           ) : (
-            <MessageList
-              messages={messages}
-              own="operator"
-              emptyText="No messages yet. Ask us anything about your routes, buses, trips or payouts. We usually reply within a few hours."
-            />
+            <MessageList messages={messages} own="operator" emptyText="Write to us about your routes, buses, trips or money. We answer here and by SMS." />
           )}
         </div>
         <Composer

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { authFetch } from "@/lib/auth";
 import { formatMwk } from "@/lib/currency";
 import { formatDuration } from "@/lib/routeStops";
-import { setupSteps } from "@/app/operator/_components/portal/HomeTab";
+import { setupSteps } from "@/app/operator/_components/portal/setupSteps";
 import { Composer, MessageList, sendMessage, type ThreadMessage } from "@/app/operator/_components/portal/MessageThread";
 import type { OperatorRoute, Overview } from "@/app/operator/_components/portal/types";
 import { buttonPrimary, buttonSecondary, Card, inputClass, Notice, Pill, routeStatus } from "@/app/operator/_components/portal/ui";

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { jsonError } from "@/lib/apiResponse";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { officeSeatTotal } from "@/lib/officeSeatsServer";
 import { isRateLimited } from "@/lib/rateLimit";
 import { getClientIp } from "@/lib/clientIp";
 import { countReservedSeats, resolveDefaultCapacity, seatsLeft } from "@/lib/seatAvailability";
@@ -74,6 +75,6 @@ export async function GET(request: NextRequest) {
       bookingExpiresAt: row.booking_expires_at as string | null,
     }))
   );
-  const left = seatsLeft(Number(departure.capacity) || 0, reserved);
+  const left = seatsLeft(Number(departure.capacity) || 0, reserved + (await officeSeatTotal(String(departure.id))));
   return NextResponse.json({ success: true, capacity: departure.capacity, seatsLeft: left, available: left > 0 });
 }

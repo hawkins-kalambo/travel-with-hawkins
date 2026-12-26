@@ -9,6 +9,7 @@ let bookingRows: Record<string, unknown>[] = [];
 let settingsRow: Record<string, unknown> | null = { max_seats: 14 };
 let rateLimited = false;
 let bookingSelects: string[] = [];
+let officeRows: Record<string, unknown>[] = [];
 
 mock.module("@/lib/rateLimit", { exports: { isRateLimited: async () => rateLimited } });
 mock.module("@/lib/clientIp", { exports: { getClientIp: () => "1.2.3.4" } });
@@ -27,6 +28,7 @@ mock.module("@/lib/supabaseAdmin", {
         if (table === "routes") return single(routeRow);
         if (table === "route_departures") return single(departureRow);
         if (table === "settings") return single(settingsRow);
+        if (table === "office_seats") return { select: () => ({ in: async () => ({ data: officeRows, error: null }) }) };
         const builder = {
           select: (columns: string) => {
             bookingSelects.push(columns);
@@ -53,6 +55,7 @@ test.beforeEach(() => {
   settingsRow = { max_seats: 14 };
   rateLimited = false;
   bookingSelects = [];
+  officeRows = [];
 });
 
 test("rejects a bad routeId or date with 400", async () => {
@@ -100,4 +103,11 @@ test("a full or unpublished departure is unavailable", async () => {
   departureRow = { id: "dep-1", capacity: 20, status: "draft" };
   body = await (await GET(req(`routeId=${ROUTE_ID}&travelDate=2027-01-10`))).json();
   assert.equal(body.available, false);
+});
+
+test("seats sold or kept at the bus company's office are not free online", async () => {
+  departureRow = { id: "dep-1", capacity: 10, status: "published" };
+  bookingRows = [{ seats: 3, status: "Confirmed", booking_fee_status: "paid", booking_expires_at: null }];
+  officeRows = [{ departure_id: "dep-1", kind: "sold" }, { departure_id: "dep-1", kind: "kept" }];
+  assert.equal((await (await GET(req(`routeId=${ROUTE_ID}&travelDate=2027-01-10`))).json()).seatsLeft, 5);
 });

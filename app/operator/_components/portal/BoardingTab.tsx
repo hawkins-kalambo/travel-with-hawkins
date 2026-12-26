@@ -15,19 +15,15 @@ import {
 } from "@/lib/tickets";
 import { loadPending, loadTrip, newActionId, savedTrips, savePending, saveTrip, type SavedTrip } from "./boardingStore";
 import QrScanner from "./QrScanner";
-import { buttonPrimary, buttonSecondary, Card, inputClass, Notice, PageHeading } from "./ui";
+import { ArrowLeft, Check, ScanLine, X } from "lucide-react";
+import { fieldInput, primaryButton } from "@/app/components/booking/styles";
+import { Choice, count, dayName, ends, Panel, Say, smallNavy, smallPlain, Tag, toWords, Waiting } from "./look";
 
 type Trip = { id: string; label: string; travelDate: string; departureTime: string | null; capacity: number; passengers: number; boarded: number };
 type ScanResult =
   | { tone: "ok"; passenger: BoardingPassenger; note?: string }
   | { tone: "warn"; passenger: BoardingPassenger; note: string }
   | { tone: "bad"; title: string; note: string; passenger?: BoardingPassenger };
-
-function dayLabel(date: string, today: string | null) {
-  if (date === today) return "Today";
-  const d = new Date(`${date}T12:00:00Z`);
-  return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-}
 
 const clock = (iso: string | null) =>
   iso ? new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Blantyre" }) : "";
@@ -39,9 +35,8 @@ const seatText = (p: BoardingPassenger) => (p.seatNumbers.length ? `Seat ${p.sea
  * cash fares as received. The trip's list is kept on the phone, so this keeps
  * working with no signal; taps are sent when the signal comes back.
  */
-export default function BoardingTab() {
+export default function BoardingTab({ startWith = null }: { startWith?: string | null }) {
   const [trips, setTrips] = useState<Trip[] | null>(null);
-  const [today, setToday] = useState<string | null>(null);
   const [trip, setTrip] = useState<SavedTrip | null>(null);
   const [pending, setPending] = useState<BoardingAction[]>([]);
   const [online, setOnline] = useState(true);
@@ -64,12 +59,11 @@ export default function BoardingTab() {
         const data = await res.json();
         if (data?.success) {
           setTrips(data.trips);
-          setToday(data.today);
           return;
         }
-        setError(data?.error || "Couldn't load trips");
+        setError(data?.error || "We could not load your trips");
       } catch {
-        setError("No signal. Showing the trip lists saved on this phone.");
+        setError("No signal. These are the lists saved on this phone.");
       }
       setTrips(
         savedTrips().map((t) => ({ id: t.departureId, label: t.label, travelDate: t.travelDate, departureTime: t.departureTime, capacity: 0, passengers: 0, boarded: 0 }))
@@ -146,9 +140,9 @@ export default function BoardingTab() {
       const saved = loadTrip(t.id);
       if (saved) {
         setTrip(saved);
-        setError(`No signal. Using the list saved at ${clock(saved.savedAt)}.`);
+        setError(`No signal. This is the list saved at ${clock(saved.savedAt)}.`);
       } else {
-        setError("No signal, and this trip's list isn't saved on this phone yet. Open it once while you have signal.");
+        setError("No signal, and this list is not saved on this phone yet. Open it once where you have signal.");
       }
     }
   };
@@ -171,7 +165,7 @@ export default function BoardingTab() {
     (raw: string) => {
       const input = readTicketInput(raw);
       if (!input) {
-        setResult({ tone: "bad", title: "Not a Travel with Hawkins ticket", note: "Scan the QR code on the ticket, or type the booking ID (it starts with BK-)." });
+        setResult({ tone: "bad", title: "Not a Travel with Hawkins ticket", note: "Scan the QR code on the ticket, or type the booking number printed on it." });
         return;
       }
       const p = findPassenger(passengers, input);
@@ -204,180 +198,149 @@ export default function BoardingTab() {
     .filter((p) => !search.trim() || `${p.name} ${p.bookingId} ${p.seatNumbers.join(" ")}`.toLowerCase().includes(search.trim().toLowerCase()));
   const resultPassenger = result && "passenger" in result && result.passenger ? passengers.find((p) => p.bookingId === result.passenger!.bookingId) ?? result.passenger : null;
 
+  // Opened from a trip's own page: go straight to that bus.
+  const wanted = useRef(startWith);
+  useEffect(() => {
+    const id = wanted.current;
+    const start = id && trips?.find((t) => t.id === id);
+    if (!start) return;
+    wanted.current = null;
+    const timer = window.setTimeout(() => void openTrip(start), 0);
+    return () => window.clearTimeout(timer);
+  }, [trips]);
+
   const status = (
-    <p className={`text-xs font-semibold ${online ? "text-green-700" : "text-amber-700"}`}>
-      {online ? "● Online" : "● No signal: taps are saved on this phone"}
-      {pending.length > 0 && ` · ${pending.length} waiting to send${syncing ? "…" : ""}`}
+    <p role="status" className={`flex items-center gap-2 text-[15px] font-bold ${online ? "text-[#0f6b38]" : "text-orange-text"}`}>
+      <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${online ? "bg-[#168c4b]" : "bg-orange"}`} />
+      {online ? "You are online" : "No signal. Keep going, it is saved on this phone"}
+      {pending.length > 0 && <span className="font-semibold text-slate-text">{pending.length} waiting to send{syncing ? ", sending" : ""}</span>}
     </p>
   );
 
   if (!trip) {
     return (
-      <div className="space-y-5">
-        <PageHeading title="Boarding" subtitle="Scan tickets as passengers get on, and record cash fares. Open the trip while you have signal; it keeps working offline." />
-        {status}
-        {error && <Notice tone="info">{error}</Notice>}
-        <Card title="Choose the trip">
-          {!trips ? (
-            <p className="text-sm text-slate-500">Loading…</p>
-          ) : trips.length === 0 ? (
-            <p className="text-sm text-slate-600">No trips from yesterday to tomorrow. Add trips in Timetable.</p>
-          ) : (
-            <ul className="space-y-2">
-              {trips.map((t) => (
-                <li key={t.id}>
-                  <button type="button" onClick={() => openTrip(t)} className="flex w-full items-center gap-3 rounded-xl border border-slate-200 p-4 text-left transition hover:border-navy">
-                    <span className="w-16 shrink-0">
-                      <span className="block text-lg font-extrabold text-navy">{t.departureTime ?? "--:--"}</span>
-                      <span className="block text-xs text-slate-500">{dayLabel(t.travelDate, today)}</span>
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold text-slate-900">{t.label}</span>
-                      {t.capacity > 0 && (
-                        <span className="block text-xs text-slate-600">
-                          {t.boarded} of {t.passengers} booked seats boarded
-                        </span>
-                      )}
-                    </span>
-                    <span className="text-sm font-semibold text-navy">Open →</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+      <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr] lg:gap-6">
+        <div className="grid min-w-0 content-start gap-4">
+          {error && <Say tone="wait">{error}</Say>}
+          <Panel title="Which bus are you at?">
+            {!trips ? (
+              <Waiting>Loading trips</Waiting>
+            ) : trips.length === 0 ? (
+              <p className="mt-1.5 text-[15px] leading-relaxed text-slate-text">No trips from yesterday to tomorrow. They show here the day before they leave.</p>
+            ) : (
+              <ul className="-mx-2 mt-2 divide-y divide-[#e6ebf3]">
+                {trips.map((t) => (
+                  <li key={t.id}>
+                    <button type="button" onClick={() => void openTrip(t)} className="flex min-h-[76px] w-full items-center gap-4 rounded-xl px-2 py-3 text-left transition hover:bg-[#eef3fa] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/40">
+                      <span className="w-[76px] flex-none">
+                        <span className="block text-[26px] font-extrabold leading-none tracking-[-0.03em] tabular-nums text-navy">{t.departureTime ?? "--:--"}</span>
+                        <span className="mt-1 block text-sm text-slate-text">{dayName(t.travelDate)}</span>
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-base font-bold leading-snug [overflow-wrap:anywhere]">{toWords(t.label)}</span>
+                        {t.capacity > 0 && <span className="block text-sm text-slate-text">{t.boarded} of {count(t.passengers, "booked seat")} on board</span>}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </div>
+        <Panel title="Works without signal" className="h-fit" note="Open your trip while you have signal. After that you can check tickets anywhere. What you tap is sent when the signal comes back.">
+          <div className="mt-3">{status}</div>
+        </Panel>
       </div>
     );
   }
 
+  const { from, to } = ends(trip.label);
+  const tone = result?.tone;
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <button type="button" onClick={() => { setTrip(null); setResult(null); setScanning(false); }} className="text-sm font-semibold text-navy hover:underline">
-            ← Trips
-          </button>
-          <h1 className="mt-1 text-xl font-bold text-navy">
-            {trip.label} · {trip.departureTime ?? ""}
-          </h1>
-          <p className="text-sm text-slate-600">{dayLabel(trip.travelDate, today)} · list saved {clock(trip.savedAt)}</p>
-          {status}
-        </div>
-        <div className="flex gap-4 text-right">
-          <div>
-            <p className="text-2xl font-bold text-navy">{boardedSeats}/{expectedSeats}</p>
-            <p className="text-xs text-slate-600">seats boarded</p>
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:gap-6">
+      <div className="grid min-w-0 content-start gap-4">
+        <Panel>
+          <button type="button" onClick={() => { setTrip(null); setResult(null); setScanning(false); }} className="-ml-1 -mt-2 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-navy"><ArrowLeft size={18} aria-hidden="true" /> Other buses</button>
+          <div className="flex items-start gap-4">
+            <p className="flex-none text-[36px] font-extrabold leading-none tracking-[-0.04em] tabular-nums text-navy">{trip.departureTime ?? "--:--"}</p>
+            <p className="min-w-0 leading-tight"><span className="block text-[15px] text-slate-text">{dayName(trip.travelDate)}{from ? `, ${from} to` : ""}</span><span className="block text-lg font-extrabold [overflow-wrap:anywhere]">{to}</span></p>
           </div>
-          <div>
-            <p className="text-2xl font-bold text-navy">{formatMwk(cashTaken)}</p>
-            <p className="text-xs text-slate-600">cash fares</p>
+          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[#e6ebf3] pt-3.5">
+            <p className="leading-tight"><span className="block text-2xl font-extrabold tabular-nums text-navy">{boardedSeats} of {expectedSeats}</span><span className="text-sm text-slate-text">seats on board</span></p>
+            <p className="leading-tight"><span className="block text-2xl font-extrabold tabular-nums text-navy">{formatMwk(cashTaken)}</span><span className="text-sm text-slate-text">cash you took</span></p>
           </div>
-        </div>
+          <div aria-hidden="true" className="mt-3 h-2.5 overflow-hidden rounded-full bg-[#dfe7f2]"><div className="h-full rounded-full bg-[#168c4b] transition-[width]" style={{ width: `${expectedSeats ? (boardedSeats / expectedSeats) * 100 : 0}%` }} /></div>
+          <div className="mt-3.5">{status}</div>
+        </Panel>
+
+        {error && <Say tone="wait">{error}</Say>}
+
+        {result && (
+          <section role="status" className={`rounded-[20px] p-5 ${tone === "ok" ? "bg-[#0f6b38] text-white" : tone === "warn" ? "bg-[#ffcb6b] text-navy-midnight" : "bg-red-700 text-white"}`}>
+            <p className="flex items-center gap-2.5 text-[26px] font-extrabold leading-tight tracking-[-0.02em]">
+              {tone === "ok" ? <Check size={30} strokeWidth={3.2} aria-hidden="true" /> : tone === "bad" ? <X size={30} strokeWidth={3.2} aria-hidden="true" /> : null}
+              {tone === "ok" ? "Get on" : result.tone === "bad" ? result.title : "Already on board"}
+            </p>
+            {resultPassenger && (
+              <p className="mt-2 text-lg font-bold leading-snug">
+                {resultPassenger.name}<span className="block text-[32px] font-extrabold leading-tight tracking-[-0.02em]">{seatText(resultPassenger)}</span>
+                {resultPassenger.getsOff ? <span className="block text-base">Gets off at {resultPassenger.getsOff}</span> : null}
+              </p>
+            )}
+            {"note" in result && result.note && <p className="mt-2 text-base leading-snug">{result.note}</p>}
+            {resultPassenger && result.tone !== "bad" && (
+              farePaid(resultPassenger) ? (
+                <p className="mt-2 text-base font-bold">{resultPassenger.fareStatus === "paid" ? "The fare is paid" : "Cash received"}</p>
+              ) : (
+                <button type="button" onClick={() => queue("cash", resultPassenger)} className="mt-4 min-h-14 w-full rounded-xl bg-white px-4 text-lg font-extrabold text-navy-midnight focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange">I took {formatMwk(fareDue(resultPassenger))} in cash</button>
+              )
+            )}
+          </section>
+        )}
+
+        {scanning ? (
+          <QrScanner onCode={handleInput} onClose={() => setScanning(false)} />
+        ) : (
+          <button type="button" onClick={() => { setResult(null); setScanning(true); }} className={`${primaryButton} min-h-[64px] w-full !text-lg`}><ScanLine size={26} strokeWidth={2.4} aria-hidden="true" /> Scan a ticket</button>
+        )}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (typed.trim()) handleInput(typed);
+            setTyped("");
+          }}
+          className="flex gap-2"
+        >
+          <input className={fieldInput} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Or type the booking number" aria-label="Booking number" autoCapitalize="characters" />
+          <button type="submit" className={`${smallPlain} min-h-[50px]`}>Check</button>
+        </form>
       </div>
 
-      {error && <Notice tone="info">{error}</Notice>}
-
-      {scanning ? (
-        <QrScanner onCode={handleInput} onClose={() => setScanning(false)} />
-      ) : (
-        <button type="button" onClick={() => { setResult(null); setScanning(true); }} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-navy text-base font-bold text-white">
-          <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-            <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8" />
-          </svg>
-          Scan tickets
-        </button>
-      )}
-
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (typed.trim()) handleInput(typed);
-          setTyped("");
-        }}
-        className="flex gap-2"
-      >
-        <input className={inputClass} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Or type the booking ID" aria-label="Booking ID" autoCapitalize="characters" />
-        <button type="submit" className={buttonSecondary}>Check</button>
-      </form>
-
-      {result && (
-        <div
-          role="status"
-          className={`rounded-2xl border-2 p-4 ${result.tone === "ok" ? "border-green-500 bg-green-50" : result.tone === "warn" ? "border-amber-400 bg-amber-50" : "border-red-400 bg-red-50"}`}
-        >
-          <p className={`text-lg font-bold ${result.tone === "ok" ? "text-green-900" : result.tone === "warn" ? "text-amber-900" : "text-red-900"}`}>
-            {result.tone === "ok" ? "✓ Boarded" : result.tone === "warn" ? "Already boarded" : `✕ ${result.title}`}
-          </p>
-          {resultPassenger && (
-            <p className="mt-1 text-base font-semibold text-slate-900">
-              {resultPassenger.name} · {seatText(resultPassenger)}
-              {resultPassenger.boardingStop ? <span className="block text-sm font-normal text-slate-600">{resultPassenger.boardingStop}</span> : null}
-              {resultPassenger.getsOff ? <span className="block text-base font-bold">Gets off at {resultPassenger.getsOff}</span> : null}
-            </p>
-          )}
-          {"note" in result && result.note && <p className="mt-1 text-sm text-slate-700">{result.note}</p>}
-          {resultPassenger && result.tone !== "bad" && (
-            <div className="mt-3">
-              {farePaid(resultPassenger) ? (
-                <p className="text-sm font-semibold text-green-800">{resultPassenger.fareStatus === "paid" ? "Fare paid online" : "Cash fare received"}</p>
-              ) : (
-                <div className="flex flex-wrap items-center gap-3">
-                  <p className="text-sm font-semibold text-red-800">Collect {formatMwk(fareDue(resultPassenger))} in cash</p>
-                  <button type="button" onClick={() => queue("cash", resultPassenger)} className={buttonPrimary}>
-                    Cash received
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
+      <Panel title="Passengers">
+        <div className="mt-3 grid gap-3">
+          <Choice label="Which passengers" value={filter} onChange={setFilter} options={[{ value: "waiting", label: "Waiting" }, { value: "boarded", label: "On board" }, { value: "all", label: "All" }]} />
+          <input className={fieldInput} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, booking number or seat" aria-label="Find a passenger" />
         </div>
-      )}
-
-      <Card
-        title="Passengers"
-        action={
-          <div className="flex rounded-lg border border-slate-200 p-0.5 text-xs font-semibold">
-            {(["waiting", "boarded", "all"] as const).map((f) => (
-              <button key={f} type="button" onClick={() => setFilter(f)} className={`rounded-md px-2.5 py-1.5 ${filter === f ? "bg-navy text-white" : "text-slate-600"}`}>
-                {f === "waiting" ? "Not on yet" : f === "boarded" ? "Boarded" : "All"}
-              </button>
-            ))}
-          </div>
-        }
-      >
-        <input className={`${inputClass} mb-3`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, booking ID or seat" aria-label="Search passengers" />
         {shown.length === 0 ? (
-          <p className="text-sm text-slate-600">{filter === "waiting" ? "Everyone with a confirmed booking is on board." : "No passengers here."}</p>
+          <p className="py-6 text-center text-[15px] text-slate-text">{search.trim() ? "Nobody by that name here." : filter === "waiting" ? (expectedSeats ? "Everyone is on board." : "No paid seats on this trip yet.") : "Nobody here yet."}</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="mt-1 divide-y divide-[#e6ebf3]">
             {shown.map((p) => {
               const check = checkBoarding(p);
               return (
-                <li key={p.bookingId} className="flex flex-wrap items-center gap-3 py-3">
-                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${p.boardedAt ? "bg-green-600 text-white" : check.ok ? "border-2 border-slate-300 text-slate-400" : "bg-slate-200 text-slate-500"}`} aria-hidden>
-                    {p.boardedAt ? "✓" : check.ok ? "" : "–"}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-slate-900">{p.name}</p>
-                    <p className="text-xs text-slate-600">
-                      {[seatText(p), p.boardingStop, p.getsOff && `off at ${p.getsOff}`, p.bookingId].filter(Boolean).join(" · ")}
-                    </p>
-                    {!check.ok && <p className="text-xs font-semibold text-red-700">{p.status === "Cancelled" || p.status === "Expired" ? p.status : "Not confirmed"}</p>}
+                <li key={p.bookingId} className="py-3.5 sm:flex sm:items-center sm:gap-4">
+                  <div className="flex flex-1 items-start justify-between gap-3 sm:items-center">
+                    <div className="min-w-0">
+                      <p className="text-base font-bold leading-snug [overflow-wrap:anywhere]">{p.name}</p>
+                      <p className="text-[15px] leading-snug text-slate-text">{[seatText(p), p.boardingStop, p.getsOff && `gets off at ${p.getsOff}`, p.office && "bought at your office"].filter(Boolean).join(", ")}</p>
+                      {check.ok && !farePaid(p) && <p className="text-[15px] font-bold leading-snug text-orange-text">Collect {formatMwk(fareDue(p))}</p>}
+                    </div>
+                    {!check.ok ? <Tag tone="bad">{p.status === "Cancelled" ? "Cancelled" : "Seat not paid"}</Tag> : p.boardedAt ? <Tag tone="good">On board</Tag> : farePaid(p) ? <Tag tone="good">{p.fareStatus === "paid" ? "Fare paid" : "Paid in cash"}</Tag> : null}
                   </div>
-                  {check.ok && (
-                    <div className="flex w-full items-center justify-end gap-2 pl-11 sm:w-auto sm:pl-0">
-                      {farePaid(p) ? (
-                        <span className="rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-800">{p.fareStatus === "paid" ? "Paid online" : "Cash"}</span>
-                      ) : (
-                        <button type="button" onClick={() => queue("cash", p)} className="rounded-lg border border-orange px-2.5 py-1.5 text-xs font-semibold text-orange-text">
-                          Cash {formatMwk(fareDue(p))}
-                        </button>
-                      )}
-                      {!p.boardedAt && (
-                        <button type="button" onClick={() => { queue("board", p); setResult({ tone: "ok", passenger: { ...p, boardedAt: new Date().toISOString() } }); }} className="rounded-lg bg-navy px-3 py-1.5 text-xs font-semibold text-white">
-                          Board
-                        </button>
-                      )}
+                  {check.ok && (!p.boardedAt || !farePaid(p)) && (
+                    <div className="mt-2.5 flex gap-2 sm:mt-0">
+                      {!p.boardedAt && <button type="button" onClick={() => { queue("board", p); setResult({ tone: "ok", passenger: { ...p, boardedAt: new Date().toISOString() } }); }} className={`${smallNavy} flex-1 sm:min-w-24 sm:flex-none`}>Get on</button>}
+                      {!farePaid(p) && <button type="button" onClick={() => queue("cash", p)} className={`${smallPlain} flex-1 whitespace-nowrap sm:flex-none`}>I took the cash</button>}
                     </div>
                   )}
                 </li>
@@ -385,7 +348,7 @@ export default function BoardingTab() {
             })}
           </ul>
         )}
-      </Card>
+      </Panel>
     </div>
   );
 }

@@ -2,12 +2,12 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import { fieldInput, fieldLabel, panel, panelTitle, primaryButton } from "@/app/components/booking/styles";
+import { Say, textLink } from "../_components/portal/look";
 import OperatorAuthShell from "../_components/OperatorAuthShell";
 import VerifyEmailStep from "../_components/VerifyEmailStep";
 
-const inputClass =
-  "w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10";
-const labelClass = "mb-1 block text-sm font-semibold text-slate-700";
+const STEPS = ["Apply", "Email", "We check", "Start"] as const;
 
 export default function OperatorRegisterPage() {
   const [legalName, setLegalName] = useState("");
@@ -46,14 +46,14 @@ export default function OperatorRegisterPage() {
       const result = await response.json();
 
       if (!result.success) {
-        setError(result.error || "Registration failed");
+        setError(result.error || "We could not send your application");
         setLoading(false);
         return;
       }
 
       setSubmitted(true);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "An error occurred");
+    } catch {
+      setError("We could not reach the server. Check your connection.");
     } finally {
       setLoading(false);
     }
@@ -61,93 +61,61 @@ export default function OperatorRegisterPage() {
 
   if (submitted) {
     return (
-      <OperatorAuthShell
-        eyebrow="Operator Portal"
-        headline="Grow your transport business with us."
-        description="You keep operating your own vehicles. We bring you customers, bookings, and payments."
-      >
+      <OperatorAuthShell title="Check your email" subtitle="Then we look at your application" step={2} steps={STEPS}>
         <VerifyEmailStep email={ownerEmail.trim()} password={ownerPassword} />
       </OperatorAuthShell>
     );
   }
 
   return (
-    <OperatorAuthShell
-      eyebrow="Operator Portal"
-      headline="Grow your transport business with us."
-      description="You keep operating your own vehicles. We bring you customers, bookings, and payments — apply below to get started."
-    >
-      <form onSubmit={handleSubmit} className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <div className="mb-6 text-center lg:text-left">
-          <p className="text-sm font-semibold uppercase tracking-[0.25em] text-navy">Become an operator</p>
-          <h2 className="mt-2 text-2xl font-black text-slate-900">Apply to list your service</h2>
-        </div>
-
-        {error && <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
-
-        <div className="space-y-4">
-          <div>
-            <label className={labelClass}>Business / legal name</label>
-            <input className={inputClass} required value={legalName} onChange={(e) => setLegalName(e.target.value)} />
+    <OperatorAuthShell title="Sell seats with us" subtitle="You run your vehicles. We bring you travellers." step={1} steps={STEPS}>
+      <form onSubmit={handleSubmit} className="grid gap-4">
+        <section className={panel}>
+          <h2 className={panelTitle}>Your company</h2>
+          <div className="mt-4 grid gap-4">
+            <label>
+              <span className={fieldLabel}>Name on your registration papers</span>
+              <input required value={legalName} onChange={(e) => setLegalName(e.target.value)} autoComplete="organization" className={fieldInput} />
+            </label>
+            <label>
+              <span className={fieldLabel}>Name travellers will see</span>
+              <input required value={displayName} onChange={(e) => setDisplayName(e.target.value)} className={fieldInput} />
+            </label>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base leading-snug">
+              <input type="checkbox" checked={isIndividual} onChange={(e) => setIsIndividual(e.target.checked)} className="h-6 w-6 flex-none accent-[#0d2655]" />
+              I own my vehicle myself. I have no registered company.
+            </label>
           </div>
-          <div>
-            <label className={labelClass}>Display name (shown to travellers)</label>
-            <input className={inputClass} required value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+        </section>
+        <section className={panel}>
+          <h2 className={panelTitle}>You, the owner</h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className="sm:col-span-2">
+              <span className={fieldLabel}>Your full name</span>
+              <input required value={ownerFullName} onChange={(e) => setOwnerFullName(e.target.value)} autoComplete="name" className={fieldInput} />
+            </label>
+            <label>
+              <span className={fieldLabel}>Email</span>
+              <input required value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} type="email" autoComplete="email" className={fieldInput} />
+            </label>
+            <label>
+              <span className={fieldLabel}>Phone number</span>
+              <input required value={ownerPhone} onChange={(e) => setOwnerPhone(e.target.value)} type="tel" autoComplete="tel" placeholder="0991 234 567" className={fieldInput} />
+            </label>
+            <label>
+              <span className={fieldLabel}>Choose a password</span>
+              <input required value={ownerPassword} onChange={(e) => setOwnerPassword(e.target.value)} type="password" minLength={8} autoComplete="new-password" className={fieldInput} />
+            </label>
+            <label>
+              <span className={fieldLabel}>Type it again</span>
+              <input required value={ownerConfirmPassword} onChange={(e) => setOwnerConfirmPassword(e.target.value)} type="password" minLength={8} autoComplete="new-password" className={fieldInput} />
+            </label>
           </div>
-          <label className="flex items-center gap-2 text-sm text-slate-600">
-            <input type="checkbox" checked={isIndividual} onChange={(e) => setIsIndividual(e.target.checked)} />
-            I&apos;m an individual vehicle owner, not a registered business
-          </label>
-
-          <hr className="border-slate-200" />
-
-          <div>
-            <label className={labelClass}>Your full name (account owner)</label>
-            <input className={inputClass} required value={ownerFullName} onChange={(e) => setOwnerFullName(e.target.value)} />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className={labelClass}>Email</label>
-              <input type="email" className={inputClass} required value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} />
-            </div>
-            <div>
-              <label className={labelClass}>Phone</label>
-              <input className={inputClass} required value={ownerPhone} onChange={(e) => setOwnerPhone(e.target.value)} />
-            </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className={labelClass}>Password</label>
-              <input type="password" className={inputClass} required minLength={8} value={ownerPassword} onChange={(e) => setOwnerPassword(e.target.value)} />
-            </div>
-            <div>
-              <label className={labelClass}>Confirm password</label>
-              <input
-                type="password"
-                className={inputClass}
-                required
-                minLength={8}
-                value={ownerConfirmPassword}
-                onChange={(e) => setOwnerConfirmPassword(e.target.value)}
-              />
-            </div>
-          </div>
-        </div>
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="mt-6 w-full rounded-2xl bg-navy px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-navy-midnight disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {loading ? "Submitting…" : "Submit application"}
-        </button>
-
-        <p className="mt-4 text-center text-sm text-slate-600">
-          Already applied?{" "}
-          <Link href="/operator/login" className="font-semibold text-navy hover:text-navy-midnight">
-            Sign in
-          </Link>
-        </p>
+          <p className="mt-2 text-sm text-slate-text">Use 8 letters or numbers, or more.</p>
+          {error && <div className="mt-4"><Say tone="bad">{error}</Say></div>}
+          <button type="submit" disabled={loading} className={`${primaryButton} mt-5 w-full`}>{loading ? "Sending" : "Send my application"}</button>
+          <p className="mt-4 flex flex-wrap items-center gap-x-2 border-t border-[#e6ebf3] pt-3 text-[15px] text-slate-text">Applied already? <Link href="/operator/login" className={textLink}>Sign in</Link></p>
+        </section>
       </form>
     </OperatorAuthShell>
   );

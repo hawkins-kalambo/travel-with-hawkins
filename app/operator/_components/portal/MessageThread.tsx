@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState } from "react";
+import { Paperclip, X } from "lucide-react";
 import { buttonPrimary } from "./ui";
 
 // The conversation between an operator and the Travel with Hawkins team,
@@ -42,7 +43,7 @@ function SubjectChip({ subject, onRemove }: { subject: Subject; onRemove?: () =>
       <span className="truncate">{subject.label}</span>
       {onRemove && (
         <button type="button" onClick={onRemove} className="ml-0.5 font-bold text-slate-500 hover:text-slate-900" aria-label="Remove what this message is about">
-          ×
+          <X size={16} aria-hidden="true" />
         </button>
       )}
     </span>
@@ -99,7 +100,7 @@ export function MessageList({ messages, own, emptyText }: { messages: ThreadMess
             <li className="mx-auto max-w-md rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-center text-sm text-slate-700">
               {m.subject && <div className="mb-1"><SubjectChip subject={m.subject} /></div>}
               <p className="whitespace-pre-line">{m.body}</p>
-              <p className="mt-1 text-[11px] text-slate-400">Update · {time(m.createdAt)}</p>
+              <p className="mt-1 text-[13px] text-slate-400">Update, {time(m.createdAt)}</p>
             </li>
             </Fragment>
           );
@@ -118,7 +119,7 @@ export function MessageList({ messages, own, emptyText }: { messages: ThreadMess
               )}
               {m.body && <p className="whitespace-pre-line break-words text-[15px] leading-relaxed">{m.body}</p>}
               {m.attachment && <Attachment attachment={m.attachment} mine={mine} />}
-              <p className={`mt-1 text-right text-[11px] ${mine ? "text-white/60" : "text-slate-400"}`}>{time(m.createdAt)}</p>
+              <p className={`mt-1 text-right text-[13px] ${mine ? "text-white/60" : "text-slate-400"}`}>{time(m.createdAt)}</p>
             </div>
           </li>
           </Fragment>
@@ -179,8 +180,8 @@ export function Composer({
           {subject && <SubjectChip subject={subject} onRemove={onClearSubject} />}
           {file && (
             <span className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-slate-100 px-2 py-1 text-xs text-slate-700">
-              <span className="truncate">📎 {file.name}</span>
-              <button type="button" onClick={() => pick(null)} className="font-bold text-slate-500 hover:text-slate-900" aria-label="Remove attachment">×</button>
+              <span className="truncate">{file.name}</span>
+              <button type="button" onClick={() => pick(null)} className="font-bold text-slate-500 hover:text-slate-900" aria-label="Remove attachment"><X size={16} aria-hidden="true" /></button>
             </span>
           )}
         </div>
@@ -194,7 +195,7 @@ export function Composer({
           aria-label="Attach a photo or PDF"
           title="Attach a photo or PDF (up to 5 MB)"
         >
-          📎
+          <Paperclip size={20} aria-hidden="true" />
         </button>
         <label className="sr-only" htmlFor="message-body">Message</label>
         <textarea
@@ -210,7 +211,7 @@ export function Composer({
           }}
           maxLength={4000}
           placeholder={placeholder}
-          className="max-h-40 min-h-11 flex-1 resize-y rounded-xl border border-slate-300 px-3 py-2.5 text-[15px] outline-none focus:border-navy focus:ring-2 focus:ring-navy/15"
+          className="max-h-40 min-h-11 flex-1 resize-y rounded-xl border border-slate-300 px-3 py-2 text-base outline-none focus:border-navy focus:ring-2 focus:ring-navy/15"
         />
         <button type="button" onClick={() => void send()} disabled={sending || (!body.trim() && !file)} className={buttonPrimary}>
           {sending ? "Sending…" : "Send"}

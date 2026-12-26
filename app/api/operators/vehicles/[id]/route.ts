@@ -4,6 +4,8 @@ import { jsonError } from "@/lib/apiResponse";
 import { requireOperatorUser } from "@/lib/operatorAuth";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { canOperatorTransitionVehicle, parseVehicleStatus } from "@/lib/fleetLifecycle";
+import { defaultOfficeSeats } from "@/lib/officeSeats";
+import { asSeatLayout, seatLabels } from "@/lib/seatLayout";
 import { parseVehicleFeatures } from "@/lib/vehicleFeatures";
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -33,6 +35,12 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const features = parseVehicleFeatures(body.features);
     if (features === null) return jsonError("features must be a list", 400);
     updatePayload.features = features;
+  }
+
+  // Seats this bus always keeps for the company's own office.
+  if (body.officeSeats !== undefined) {
+    if (!Array.isArray(body.officeSeats)) return jsonError("officeSeats must be a list", 400);
+    updatePayload.office_seats = defaultOfficeSeats(body.officeSeats, seatLabels(asSeatLayout(existing.seat_layout)));
   }
 
   if (body.status !== undefined) {

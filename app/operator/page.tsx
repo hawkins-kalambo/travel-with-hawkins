@@ -1,88 +1,64 @@
 "use client";
 
-import LogoPanel, { type OperatorLogo } from "./_components/LogoPanel";
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { authFetch } from "@/lib/auth";
-import BookingsPanel from "./_components/BookingsPanel";
-import CarHirePanel from "./_components/CarHirePanel";
-import DocumentsPanel from "./_components/DocumentsPanel";
-import FleetPanel from "./_components/FleetPanel";
-import BoardingTab from "./_components/portal/BoardingTab";
-import ManifestPanel from "./_components/ManifestPanel";
-import HomeTab from "./_components/portal/HomeTab";
-import MessagesTab from "./_components/portal/MessagesTab";
-import EarningsTab from "./_components/portal/EarningsTab";
+import JourneyBand from "@/app/components/booking/JourneyBand";
+import { primaryButton } from "@/app/components/booking/styles";
+import AddTrips from "./_components/portal/AddTrips";
 import { ASK_EVENT } from "./_components/portal/ask";
+import BoardingTab from "./_components/portal/BoardingTab";
+import BusesTab from "./_components/portal/BusesTab";
+import CompanyTab, { type Company } from "./_components/portal/CompanyTab";
+import { longDay, Panel, today } from "./_components/portal/look";
 import type { Subject } from "./_components/portal/MessageThread";
-import PortalNav, { type NavItem } from "./_components/portal/PortalNav";
+import MessagesTab from "./_components/portal/MessagesTab";
+import MoneyTab from "./_components/portal/MoneyTab";
+import MoreTab from "./_components/portal/MoreTab";
+import OperatorFrame, { PAGES, PlainBand, type FrameLink, type Page } from "./_components/portal/OperatorFrame";
+import PassengersTab from "./_components/portal/PassengersTab";
 import RoutesTab from "./_components/portal/RoutesTab";
-import TimetableTab from "./_components/portal/TimetableTab";
+import ServicesTab from "./_components/portal/ServicesTab";
+import { setupSteps, type Step } from "./_components/portal/setupSteps";
+import TodayTab from "./_components/portal/TodayTab";
+import OfficeSeats from "./_components/portal/OfficeSeats";
+import TripPage from "./_components/portal/TripPage";
+import TripsTab from "./_components/portal/TripsTab";
 import type { Overview, PortalTab } from "./_components/portal/types";
-import { Card, PageHeading } from "./_components/portal/ui";
-import StaffPanel from "./_components/StaffPanel";
-import TaxiPanel from "./_components/TaxiPanel";
-import VisitorBookingsPanel from "./_components/VisitorBookingsPanel";
 
 type OperatorMe = {
-  operator: {
-    id: string;
-    legalName: string;
-    displayName: string;
-    logo?: OperatorLogo;
-    isIndividual: boolean;
-    applicationStatus: string;
-    status: string;
-    paychanguConnectStatus: string;
-    createdAt: string;
-  };
+  operator: Company;
   serviceApprovals: { service_type: string; status: string }[];
+  userId?: string;
   staffRole: string;
   permissions: string[];
 };
 
-const APPLICATION_STATUS_COPY: Record<string, { label: string; tone: string; message: string }> = {
-  submitted: {
-    label: "Application submitted",
-    tone: "bg-amber-50 text-amber-800",
-    message: "Our team is reviewing your application. We'll be in touch if we need anything else from you.",
-  },
-  under_review: {
-    label: "Under review",
-    tone: "bg-amber-50 text-amber-800",
-    message: "Your application is being actively reviewed.",
-  },
-  changes_required: {
-    label: "Changes required",
-    tone: "bg-orange-50 text-orange-800",
-    message: "We need a few changes before we can approve your application. Check your email for details.",
-  },
-  rejected: {
-    label: "Not approved",
-    tone: "bg-red-50 text-red-800",
-    message: "Your application was not approved at this time.",
-  },
-  approved: {
-    label: "Approved",
-    tone: "bg-green-50 text-green-800",
-    message: "You're approved.",
-  },
-};
+const TABS: PortalTab[] = [...(Object.keys(PAGES) as Page[]), "add-trips", "trip", "seats", "more"];
 
-const SERVICE_NAMES: Record<string, string> = { intercity: "Bus", taxi: "Airport & taxi", car_hire: "Car hire" };
+/** Where the address points: "#timetable", or something on a page, like "#trip/<id>" or "#routes/new". */
+function placeFromHash(): { tab: PortalTab; id: string | null } {
+  const [tab, id] = window.location.hash.replace("#", "").split("/");
+  return TABS.includes(tab as PortalTab) ? { tab: tab as PortalTab, id: id || null } : { tab: "home", id: null };
+}
 
-const TABS: PortalTab[] = ["home", "messages", "routes", "timetable", "boarding", "buses", "bookings", "earnings", "services", "company"];
-
-function tabFromHash(): PortalTab {
-  const hash = window.location.hash.replace("#", "") as PortalTab;
-  return TABS.includes(hash) ? hash : "home";
+/** The setup steps as four stops on the road at the top of Today. */
+const SETUP_STOPS = [
+  { label: "Approved", keys: ["company", "service"] },
+  { label: "Bus", keys: ["bus", "seats"] },
+  { label: "Route", keys: ["route", "approved"] },
+  { label: "Trips", keys: ["timetable"] },
+];
+function setupStop(steps: Step[]): number {
+  const at = SETUP_STOPS.findIndex((stop) => steps.some((step) => stop.keys.includes(step.key) && !step.done));
+  return at < 0 ? SETUP_STOPS.length : at + 1;
 }
 
 export default function OperatorDashboardPage() {
   const [data, setData] = useState<OperatorMe | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<PortalTab>("home");
+  const [place, setPlace] = useState<{ tab: PortalTab; id: string | null }>({ tab: "home", id: null });
   const [overview, setOverview] = useState<Overview | null>(null);
   const [unread, setUnread] = useState(0);
   const [askSubject, setAskSubject] = useState<Subject | null>(null);
@@ -93,7 +69,7 @@ export default function OperatorDashboardPage() {
       const result = await response.json();
       if (result.success) setOverview(result);
     } catch {
-      // The home checklist simply stays on "Loading"; every tab still works.
+      // Today simply stays on "Loading"; every other page still works.
     }
   }, []);
 
@@ -101,31 +77,34 @@ export default function OperatorDashboardPage() {
     let cancelled = false;
 
     const timeoutId = window.setTimeout(async () => {
-      setTab(tabFromHash());
+      setPlace(placeFromHash());
       try {
         const response = await authFetch("/api/operators/me");
         const result = await response.json();
 
         if (!result.success) {
-          if (!cancelled) setError(result.error || "Unable to load operator");
+          if (!cancelled) setError(result.error || "We could not load your company");
           return;
         }
 
         if (!cancelled) setData(result);
         void loadOverview();
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Unable to load operator");
+        if (!cancelled) setError(err instanceof Error ? err.message : "We could not load your company");
       } finally {
         if (!cancelled) setLoading(false);
       }
     }, 0);
 
-    const onHash = () => setTab(tabFromHash());
-    window.addEventListener("hashchange", onHash);
+    // The phone's back button moves between pages of the portal.
+    const onMove = () => setPlace(placeFromHash());
+    window.addEventListener("hashchange", onMove);
+    window.addEventListener("popstate", onMove);
     return () => {
       cancelled = true;
       window.clearTimeout(timeoutId);
-      window.removeEventListener("hashchange", onHash);
+      window.removeEventListener("hashchange", onMove);
+      window.removeEventListener("popstate", onMove);
     };
   }, [loadOverview]);
 
@@ -148,14 +127,19 @@ export default function OperatorDashboardPage() {
 
   const markRead = useCallback(() => setUnread(0), []);
 
-  const go = useCallback((next: PortalTab) => {
-    setTab(next);
-    window.history.replaceState(null, "", next === "home" ? window.location.pathname : `#${next}`);
+  const go = useCallback((tab: PortalTab, id: string | null = null) => {
+    setPlace({ tab, id });
+    const address = tab === "home" ? window.location.pathname : `#${tab}${id ? `/${id}` : ""}`;
+    window.history.pushState(null, "", address);
     window.scrollTo({ top: 0 });
-    if (next === "home") void loadOverview();
+    if (tab === "home") void loadOverview();
   }, [loadOverview]);
+  const open = useCallback((tab: PortalTab) => go(tab), [go]);
+  const openRoute = useCallback((id: string | null) => go("routes", id), [go]);
+  const openBus = useCallback((id: string | null) => go("buses", id), [go]);
+  const openService = useCallback((id: string | null) => go("services", id), [go]);
 
-  // "Ask about this" anywhere in the portal opens Messages, linked to it.
+  // "Ask us about this" anywhere in the portal opens Messages, linked to it.
   useEffect(() => {
     const onAsk = (event: Event) => {
       setAskSubject((event as CustomEvent<Subject>).detail);
@@ -167,10 +151,10 @@ export default function OperatorDashboardPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-100 px-4">
-        <div className="flex flex-col items-center gap-3">
-          <Image src="/logo.png" width={48} height={48} className="animate-pulse rounded-full object-cover" alt="Travel with Hawkins logo" />
-          <p className="text-sm font-semibold text-slate-500">Loading your dashboard…</p>
+      <div className="grid min-h-screen place-items-center bg-off-white px-4">
+        <div className="grid justify-items-center gap-3" role="status">
+          <Image src="/logo.png" width={56} height={56} className="h-14 w-14 object-contain" alt="" />
+          <p className="text-base font-semibold text-slate-text">Opening your portal</p>
         </div>
       </div>
     );
@@ -178,114 +162,84 @@ export default function OperatorDashboardPage() {
 
   if (error || !data) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-100 px-4">
-        <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.25em] text-red-600">Error</p>
-          <h1 className="mt-3 text-2xl font-bold text-slate-900">Couldn&apos;t load your dashboard</h1>
-          <p className="mt-3 text-slate-600">{error || "Please try signing in again."}</p>
-        </div>
+      <div className="grid min-h-screen place-items-center bg-off-white px-4 text-navy-midnight">
+        <Panel className="w-full max-w-md">
+          <h1 className="text-2xl font-extrabold leading-tight tracking-[-0.02em] text-navy">We could not open your portal</h1>
+          <p className="mt-2 text-base leading-relaxed text-slate-text">{error || "Please sign in again."}</p>
+          <a href="/operator/login" className={`${primaryButton} mt-5 w-full`}>Sign in again</a>
+        </Panel>
       </div>
     );
   }
 
-  const statusCopy = APPLICATION_STATUS_COPY[data.operator.applicationStatus] ?? {
-    label: data.operator.applicationStatus,
-    tone: "bg-gray-100 text-gray-700",
-    message: "",
-  };
-
   const can = (permission: string) => data.permissions.includes(permission);
   const hasIntercity = data.serviceApprovals.some((s) => s.service_type === "intercity");
-  const toFix = overview?.checklist.routesToFix ?? 0;
+  const papers = overview?.papers ? overview.papers.expired + overview.papers.expiring : 0;
 
-  const items: NavItem[] = [
-    { tab: "home", label: "Home" },
-    { tab: "messages", label: "Messages", badge: unread ? String(unread) : undefined },
-    ...(hasIntercity && (can("manageRoutes") || can("manageTrips")) ? [{ tab: "routes" as const, label: "Routes", badge: toFix ? `${toFix} to fix` : undefined }] : []),
-    ...(hasIntercity && can("manageTrips") ? [{ tab: "timetable" as const, label: "Timetable" }] : []),
-    ...(hasIntercity && can("manageBoarding") ? [{ tab: "boarding" as const, label: "Boarding" }] : []),
-    ...(can("manageVehicles") || can("manageDrivers") ? [{ tab: "buses" as const, label: "Buses & drivers" }] : []),
-    ...(can("viewBookings") ? [{ tab: "bookings" as const, label: "Bookings" }] : []),
-    ...(can("manageFinance") ? [{ tab: "earnings" as const, label: "Earnings" }] : []),
-    ...(can("manageRoutes") || can("viewBookings") ? [{ tab: "services" as const, label: "Car hire & taxi" }] : []),
-    { tab: "company", label: "Company" },
+  const allowed: (FrameLink | false)[] = [
+    { tab: "home" },
+    hasIntercity && (can("manageTrips") || can("manageBookings")) && { tab: "timetable" },
+    hasIntercity && can("manageBoarding") && { tab: "boarding" },
+    can("viewBookings") && { tab: "bookings" },
+    { tab: "messages", badge: unread },
+    hasIntercity && (can("manageRoutes") || can("manageTrips")) && { tab: "routes", badge: overview?.checklist.routesToFix ?? 0 },
+    (can("manageVehicles") || can("manageDrivers")) && { tab: "buses" },
+    (can("manageRoutes") || can("viewBookings")) && { tab: "services", badge: overview?.transfersWaiting ?? 0 },
+    can("manageFinance") && { tab: "earnings" },
+    { tab: "company", badge: can("manageDocuments") ? papers : 0 },
   ];
-  const current = items.some((i) => i.tab === tab) ? tab : "home";
+  const links = allowed.filter((link): link is FrameLink => Boolean(link));
+  const mayOpen = (tab: PortalTab) => links.some((link) => link.tab === tab);
+
+  const { tab, id } = place;
+  const showTrip = tab === "trip" && id !== null && mayOpen("bookings");
+  const maySell = can("manageTrips") || can("manageBoarding") || can("manageBookings");
+  const showSeats = tab === "seats" && id !== null && mayOpen("bookings") && maySell;
+  const showAdd = tab === "add-trips" && can("manageTrips") && mayOpen("timetable");
+  const page: Page | "more" = tab === "more" ? "more" : showTrip || showSeats || showAdd ? (mayOpen("timetable") ? "timetable" : "bookings") : mayOpen(tab) ? (tab as Page) : "home";
+
+  const steps = overview ? setupSteps(overview, hasIntercity) : [];
+  const settingUp = steps.some((step) => !step.done);
+  const band = showTrip || showSeats ? undefined : showAdd ? (
+    <JourneyBand title="Add trips" subtitle="Choose the days and time your bus runs" back={{ href: "#timetable", label: "Back to trips", onClick: (event) => { event.preventDefault(); go("timetable"); } }} />
+  ) : page === "more" ? (
+    <PlainBand title="More" note="Everything else in your portal" />
+  ) : page === "home" ? (
+    settingUp && hasIntercity ? (
+      <JourneyBand title={overview?.upcoming.length ? "Today" : "Welcome"} subtitle={overview?.upcoming.length ? longDay(today()) : "A few steps, and travellers can book your bus"} step={setupStop(steps)} steps={SETUP_STOPS.map((stop) => stop.label)} stepsLabel="Getting your bus on sale" />
+    ) : (
+      <JourneyBand title="Today" subtitle={longDay(today())} />
+    )
+  ) : (
+    <PlainBand title={PAGES[page].label} note={PAGES[page].note} />
+  );
+
+  const openTrip = (tripId: string) => go("trip", tripId);
+  const refresh = () => void loadOverview();
 
   return (
-    <div className="min-h-screen bg-[#F4F6FA] lg:flex">
-      <PortalNav logoUrl={data.operator.logo?.url ?? null} name={data.operator.displayName} role={data.staffRole} items={items} current={current} onGo={go} />
-
-      <main className="mx-auto w-full max-w-5xl min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        {current === "home" && <HomeTab name={data.operator.displayName} overview={overview} hasIntercity={hasIntercity} onGo={go} />}
-
-        {current === "messages" && <MessagesTab subject={askSubject} onClearSubject={() => setAskSubject(null)} onRead={markRead} />}
-
-        {current === "routes" && <RoutesTab canManage={can("manageRoutes")} onChanged={() => void loadOverview()} />}
-
-        {current === "timetable" && <TimetableTab onChanged={() => void loadOverview()} />}
-
-        {current === "boarding" && <BoardingTab />}
-
-        {current === "buses" && (
-          <div className="space-y-5">
-            <PageHeading title="Buses & drivers" subtitle="Each bus needs its seat count and photos. We approve a bus before it can be put on a trip." />
-            <FleetPanel />
-          </div>
-        )}
-
-        {current === "bookings" && (
-          <div className="space-y-5">
-            <PageHeading title="Bookings" subtitle="Passenger lists for each trip, grouped by where people board." />
-            <ManifestPanel canManageBoarding={can("manageBoarding")} canCancelBookings={can("cancelBookings")} />
-            <BookingsPanel />
-          </div>
-        )}
-
-        {current === "earnings" && <EarningsTab />}
-
-        {current === "services" && (
-          <div className="space-y-5">
-            <PageHeading title="Car hire & taxi" subtitle="Apply for and manage car hire and airport or taxi trips." />
-            {can("manageRoutes") && <TaxiPanel />}
-            {can("manageRoutes") && <CarHirePanel />}
-            {can("viewBookings") && <VisitorBookingsPanel canManage={can("manageBookings")} />}
-          </div>
-        )}
-
-        {current === "company" && (
-          <div className="space-y-5">
-            <PageHeading title="Company" subtitle="Your application, logo, documents and team." />
-            <Card>
-              <span className={`inline-block rounded-full px-3 py-1 text-sm font-semibold ${statusCopy.tone}`}>{statusCopy.label}</span>
-              {statusCopy.message && <p className="mt-3 text-sm text-slate-600">{statusCopy.message}</p>}
-              <dl className="mt-5 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
-                <div>
-                  <dt className="text-slate-500">Legal name</dt>
-                  <dd className="font-semibold text-slate-900">{data.operator.legalName}</dd>
-                </div>
-                <div>
-                  <dt className="text-slate-500">Your role</dt>
-                  <dd className="font-semibold capitalize text-slate-900">{data.staffRole.replace(/_/g, " ")}</dd>
-                </div>
-                <div>
-                  <dt className="text-slate-500">Payouts (PayChangu)</dt>
-                  <dd className="font-semibold capitalize text-slate-900">{data.operator.paychanguConnectStatus.replace(/_/g, " ")}</dd>
-                </div>
-                <div>
-                  <dt className="text-slate-500">Services</dt>
-                  <dd className="font-semibold text-slate-900">
-                    {data.serviceApprovals.map((s) => `${SERVICE_NAMES[s.service_type] ?? s.service_type} (${s.status.replace(/_/g, " ")})`).join(", ") || "None"}
-                  </dd>
-                </div>
-              </dl>
-            </Card>
-            {data.operator.logo && <LogoPanel initialLogo={data.operator.logo} isOwner={data.staffRole === "owner"} />}
-            {can("manageDocuments") && <DocumentsPanel operatorId={data.operator.id} />}
-            {can("manageStaff") && <StaffPanel ownStaffRole={data.staffRole} />}
-          </div>
-        )}
-      </main>
-    </div>
+    <OperatorFrame logoUrl={data.operator.logo?.url ?? null} name={data.operator.displayName} role={data.staffRole} links={links} current={page} onGo={open} band={band}>
+      {showTrip ? (
+        <TripPage key={id} id={id} can={can} onBack={() => go(mayOpen("timetable") ? "timetable" : "bookings")} onBoard={() => go("boarding", id)} onSeats={maySell ? () => go("seats", id) : undefined} onChanged={refresh} />
+      ) : showSeats ? (
+        <OfficeSeats key={id} id={id} onBack={() => go("trip", id)} onChanged={refresh} />
+      ) : showAdd ? (
+        <AddTrips onChanged={refresh} onDone={() => go("timetable")} />
+      ) : (
+        <>
+          {page === "home" && <TodayTab overview={overview} steps={steps} unread={unread} hasBuses={hasIntercity} can={mayOpen} onGo={open} onOpenTrip={openTrip} />}
+          {page === "more" && <MoreTab links={links} person={data.staffRole.replace(/_/g, " ")} onGo={open} />}
+          {page === "timetable" && <TripsTab onGo={open} onOpenTrip={openTrip} mayAdd={can("manageTrips")} />}
+          {page === "boarding" && <BoardingTab key={id ?? "all"} startWith={id} />}
+          {page === "bookings" && <PassengersTab onOpenTrip={openTrip} />}
+          {page === "earnings" && <MoneyTab />}
+          {page === "messages" && <MessagesTab subject={askSubject} onClearSubject={() => setAskSubject(null)} onRead={markRead} />}
+          {page === "routes" && <RoutesTab canManage={can("manageRoutes")} open={id} onOpen={openRoute} onChanged={refresh} />}
+          {page === "buses" && <BusesTab open={id} onOpen={openBus} onChanged={refresh} />}
+          {page === "services" && <ServicesTab open={id} onOpen={openService} canOffer={can("manageRoutes")} canSee={can("viewBookings")} canAnswer={can("manageBookings")} waiting={overview?.transfersWaiting ?? 0} onGo={open} onChanged={refresh} />}
+          {page === "company" && <CompanyTab company={data.operator} services={data.serviceApprovals} role={data.staffRole} me={data.userId} can={can} onChanged={refresh} />}
+        </>
+      )}
+    </OperatorFrame>
   );
 }

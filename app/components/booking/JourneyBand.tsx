@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import Coach from "../home/Coach";
 import { IconCheck, IconChevronRight } from "../Icon";
@@ -17,7 +17,7 @@ const ROAD = "/scene/road.svg";
  * in from the stop before when the page opens. Without a step it is only the
  * scene (Find my booking). Other areas can name their own stops.
  */
-export default function JourneyBand({ step, steps = BOOKING_STEPS, stepsLabel = "Booking steps", caption, title, subtitle, back, action }: { step?: number; steps?: readonly string[]; stepsLabel?: string; caption?: string; title: string; subtitle?: ReactNode; back?: { href: string; label: string }; action?: ReactNode }) {
+export default function JourneyBand({ step, steps = BOOKING_STEPS, stepsLabel = "Booking steps", caption, title, subtitle, back, action }: { step?: number; steps?: readonly string[]; stepsLabel?: string; caption?: string; title: string; subtitle?: ReactNode; back?: { href: string; label: string; onClick?: (event: MouseEvent<HTMLAnchorElement>) => void }; action?: ReactNode }) {
   const target = step ?? 2;
   const width = 100 / steps.length;
   const stopAt = (stop: number) => (stop - 0.5) * width;
@@ -42,7 +42,7 @@ export default function JourneyBand({ step, steps = BOOKING_STEPS, stepsLabel = 
     <section className={styles.band} data-step={steps === BOOKING_STEPS ? target : 2}>
       <div className="relative z-10 mx-auto flex max-w-6xl items-center gap-2 px-4 pt-4 sm:px-8 lg:pt-7">
         {back && (
-          <Link href={back.href} aria-label={back.label} className="-ml-2 grid h-11 w-11 flex-none place-items-center rounded-full transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">
+          <Link href={back.href} onClick={back.onClick} aria-label={back.label} className="-ml-2 grid h-11 w-11 flex-none place-items-center rounded-full transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">
             <IconChevronRight className="h-5 w-5 rotate-180" />
           </Link>
         )}

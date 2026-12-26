@@ -2,6 +2,7 @@ import "server-only";
 
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { countReservedSeats, seatsLeft } from "@/lib/seatAvailability";
+import { countOfficeSeats, NO_OFFICE_SEATS } from "@/lib/officeSeatsServer";
 import { isDepartureInPast } from "@/lib/departureSchedule";
 import { signOperatorImages } from "@/lib/operatorMedia";
 import { loadStops, toSegmentStops } from "@/lib/operatorRoutes";
@@ -65,9 +66,10 @@ export async function loadBuses(routeIds: string[], travelDate: string, between?
   if (!departures.length) return [];
   const departureIds = departures.map((row) => String(row.id));
 
-  const [linksRes, bookingsRes] = await Promise.all([
+  const [linksRes, bookingsRes, office] = await Promise.all([
     supabaseAdmin.from("departure_vehicles").select("departure_id, vehicle_id").in("departure_id", departureIds),
     supabaseAdmin.from("bookings").select("departure_id, seats, status, booking_fee_status, booking_expires_at").in("departure_id", departureIds),
+    countOfficeSeats(departureIds),
   ]);
   if (linksRes.error || bookingsRes.error) return null;
 
@@ -116,7 +118,8 @@ export async function loadBuses(routeIds: string[], travelDate: string, between?
           }))
       );
       const capacity = Number(row.capacity) || 0;
-      const left = seatsLeft(capacity, held);
+      const atOffice = office.get(String(row.id)) ?? NO_OFFICE_SEATS;
+      const left = seatsLeft(capacity, held + atOffice.sold + atOffice.kept);
       const logoPath = route.operator?.logo_path;
 
       const startTime = String(row.departure_time).slice(0, 5);
