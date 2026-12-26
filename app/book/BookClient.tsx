@@ -3,12 +3,18 @@
 import { FormEvent, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { IconCheck, IconChevronRight, IconClipboard, IconShield, IconWhatsApp } from "../components/Icon";
-import PlaceSelect from "../components/PlaceSelect";
+import { IconCheck, IconClipboard, IconClock, IconWhatsApp } from "../components/Icon";
+import JourneyBand from "../components/booking/JourneyBand";
+import PlacesPair from "../components/booking/PlacesPair";
+import PaymentMethods from "../components/booking/PaymentMethods";
+import TripTicket, { TicketField, TripLine } from "../components/booking/TripTicket";
+import styles from "../components/booking/booking.module.css";
+import { panel, panelTitle, primaryButton } from "../components/booking/styles";
 import SeatPicker from "../components/SeatPicker";
 import { bookingFeeTotal, FREE_CANCEL_HOURS } from "@/lib/bookingPolicy";
 import OperatorStars from "../components/OperatorStars";
 import { formatMwk } from "@/lib/currency";
+import { formatDuration } from "@/lib/routeStops";
 import { normalizeMalawiPhone } from "@/lib/phoneNumbers";
 import { normalizeBookingRecord } from "@/lib/bookingClientUtils";
 import { REFERRAL_STORAGE_KEY, resolveInitialReferral, type ReferralSource } from "@/lib/referralStorage";
@@ -22,7 +28,6 @@ import {
   buildTripsHref,
   formatTripDate,
   LAST_BOOKING_KEY,
-  passengersLabel,
   seatsLeftLabel,
   sortBuses,
   type BusOption,
@@ -48,6 +53,9 @@ type Booked = {
   operator?: string;
   seatNumbers?: string[];
 };
+
+/** The part of the form a problem belongs to, so it shows there and not at the bottom. */
+type ErrorField = "bus" | "seats" | "name" | "phone" | "referral" | "form";
 
 type ReferralState = { state: "idle" | "checking" | "valid" | "invalid"; message?: string };
 
@@ -85,7 +93,8 @@ export default function BookClient({
   const [showReferral, setShowReferral] = useState(false);
   const [feePerSeat, setFeePerSeat] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setErrorState] = useState<{ field: ErrorField; message: string } | null>(null);
+  const [changingBus, setChangingBus] = useState(false);
   const [booked, setBooked] = useState<Booked | null>(null);
 
   // Saved traveller details, a referral code from an ambassador link, and
@@ -185,6 +194,7 @@ export default function BookClient({
 
   const changeDate = (value: string) => {
     setTravelDate(value);
+    setChangingBus(false);
     setBusId("");
     setStopId("");
     setSeatLabels([]);
@@ -226,19 +236,30 @@ export default function BookClient({
     } catch {}
   };
 
+  /** Shows a problem where it is, and brings that part of the form into view. */
+  const fail = (field: ErrorField, message: string) => {
+    setErrorState({ field, message });
+    if (field === "bus") setChangingBus(true);
+    window.setTimeout(() => {
+      const place = document.getElementById(`at-${field}`);
+      place?.scrollIntoView({ block: "center", behavior: "smooth" });
+      place?.querySelector<HTMLElement>("input:not([type=radio])")?.focus({ preventScroll: true });
+    }, 0);
+  };
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!trip) return;
-    setError("");
-    if (needsBus) return setError("Please choose a bus.");
-    if (needsRoute) return setError("Please choose a bus company.");
-    if (fullyBooked) return setError("All buses are full on this date. Please pick another date.");
-    if (name.trim().length < 2) return setError("Please enter the passenger's full name.");
-    if (!normalizeMalawiPhone(phone)) return setError("Please enter a valid Malawi phone number, for example 0991 234 567.");
-    if (chosenBus && seats > chosenBus.seatsLeft) return setError(`Only ${chosenBus.seatsLeft} seats are left on this bus.`);
+    setErrorState(null);
+    if (needsBus) return fail("bus", "Please choose a bus.");
+    if (needsRoute) return fail("bus", "Please choose a bus company.");
+    if (fullyBooked) return fail("bus", "All buses are full on this date. Please pick another date.");
+    if (chosenBus && seats > chosenBus.seatsLeft) return fail("seats", `Only ${chosenBus.seatsLeft} seats are left on this bus.`);
     if (chosenBus && hasSeatMap && seatLabels.length !== seats) {
-      return setError(`Please choose ${seats === 1 ? "your seat" : `${seats} seats`} on the seat map.`);
+      return fail("seats", `Please choose ${seats === 1 ? "your seat" : `${seats} seats`} on the seat map.`);
     }
+    if (name.trim().length < 2) return fail("name", "Please enter the passenger's full name.");
+    if (!normalizeMalawiPhone(phone)) return fail("phone", "Please enter a valid Malawi phone number, for example 0991 234 567.");
 
     let code = referralCode.trim();
     if (code && !(await checkReferral(code))) {
@@ -247,7 +268,7 @@ export default function BookClient({
         code = "";
         removeReferral();
       } else {
-        return setError("Please use a valid referral code or remove it.");
+        return fail("referral", "Please use a valid referral code or remove it.");
       }
     }
 
@@ -284,7 +305,7 @@ export default function BookClient({
           if (bookingId) sessionStorage.setItem(LAST_BOOKING_KEY, JSON.stringify({ bookingId, contact: phone.trim() }));
         } catch {}
         if (!bookingId) {
-          setError(String(result?.message || "This booking was already received. Check your SMS or use Find my booking."));
+          fail("form", String(result?.message || "This booking was already received. Check your SMS or use Find my booking."));
           setSubmitting(false);
           return;
         }
@@ -304,10 +325,10 @@ export default function BookClient({
           setSeatLabels([]);
           setSeatMapKey((key) => key + 1);
         }
-        setError(String(result?.error || "Booking failed. Please try again."));
+        fail("form", String(result?.error || "Booking failed. Please try again."));
       }
     } catch {
-      setError("Network error. Please check your connection and try again.");
+      fail("form", "Network error. Please check your connection and try again.");
     }
     setSubmitting(false);
   };
@@ -315,169 +336,207 @@ export default function BookClient({
   if (!trip) return <ChooseTrip universities={universities} today={today} />;
 
   const backHref = buildTripsHref({ from: initialFrom, to: initialTo, date: travelDate, seats });
-  const step = booked ? 3 : chosenBus || (!needsBus && !needsRoute && !loading) ? 2 : 1;
+  const count = booked ? seats : Math.min(seats, maxSeats);
+  const choosingBus = !booked && (loading || !chosenBus || changingBus);
+  const operator = chosenBus?.operator ?? (booked?.operator || routeChoice?.operatorName ? { name: String(booked?.operator || routeChoice?.operatorName) } : null);
+  const seatNumbers = [...(booked ? booked.seatNumbers ?? [] : hasSeatMap ? seatLabels : [])].sort((a, b) => Number(a) - Number(b));
+  const pickup = pickupText ?? (routeChoice?.pickupLabel || null);
+  const fareTotal = (booked?.fare ?? farePerSeat) * count;
+  const feeTotal = booked?.bookingFeeAmount ?? bookingFee;
+  const errorAt = (field: ErrorField) => (error?.field === field ? error.message : "");
+  // A problem goes away as soon as the traveller starts to fix it.
+  const clear = (field: ErrorField) => {
+    if (error?.field === field) setErrorState(null);
+  };
+
+  const setCount = (next: number) => {
+    clear("seats");
+    setSeats(next);
+    setSeatLabels((labels) => labels.slice(-next));
+  };
+
+  const ticket = (
+    <TripTicket
+      operator={operator}
+      vehicle={chosenBus ? [chosenBus.vehicle?.name, `${chosenBus.capacity} seats`].filter(Boolean).join(", ") : null}
+      corner={
+        !booked && chosenBus && !changingBus && (buses?.length ?? 0) > 0 ? (
+          <button type="button" onClick={() => setChangingBus(true)} className="ml-auto min-h-11 flex-none rounded-xl bg-[#eef3fa] px-3.5 text-sm font-bold text-navy transition hover:bg-[#e4ecf7]">
+            Change
+          </button>
+        ) : null
+      }
+      top={
+        <TripLine
+          from={initialFrom}
+          to={initialTo}
+          departs={chosenBus ? chosenBus.departureTime : null}
+          arrives={chosenBus?.arrivalTime ?? null}
+          note={chosenBus?.journey?.minutes ? formatDuration(chosenBus.journey.minutes) : null}
+        />
+      }
+    >
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+        <TicketField label="Date" value={formatTripDate(nextDay > 0 ? addDays(travelDate, nextDay) : travelDate) + (nextDay > 0 ? " (next day)" : "")} />
+        <TicketField label={count === 1 ? "Seat" : "Seats"} value={seatNumbers.length ? seatNumbers.join(", ") : hasSeatMap && !booked ? null : `${count} seat${count === 1 ? "" : "s"}`} empty="Choose below" />
+        <TicketField label="Passenger" value={name.trim()} empty="Your name" />
+        <TicketField label="Gets on at" value={pickup} empty={chosenBus ? initialFrom : "Confirmed by SMS"} />
+      </dl>
+    </TripTicket>
+  );
 
   return (
-    <main className="min-h-screen bg-off-white pb-28 text-slate-900 lg:pb-16">
-      <section className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-4 sm:px-8">
-          <div className="flex items-center gap-3">
-            {!booked && (
-              <Link href={backHref} aria-label="Back to buses" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-navy hover:bg-slate-100">
-                <IconChevronRight className="h-5 w-5 rotate-180" />
-              </Link>
-            )}
-            <div className="min-w-0">
-              <h1 className="truncate text-lg font-bold text-navy sm:text-xl">{booked ? "Pay to confirm your seat" : "Your booking"}</h1>
-              <p className="truncate text-sm text-slate-text">
-                {initialFrom} → {initialTo} · {formatTripDate(travelDate)}
-              </p>
-            </div>
+    <main className="min-h-screen bg-off-white pb-32 text-navy-midnight lg:pb-20">
+      <JourneyBand
+        step={booked ? 3 : chosenBus || (!needsBus && !needsRoute && !loading) ? 2 : 1}
+        title={booked ? "Pay to confirm your seat" : needsBus && !loading ? "Choose your bus" : "Almost on board"}
+        subtitle={`${initialFrom} to ${initialTo}, ${formatTripDate(travelDate)}`}
+        back={booked ? undefined : { href: backHref, label: "Back to buses" }}
+      />
+
+      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 px-4 pt-4 sm:px-8 lg:grid-cols-[1fr_390px] lg:items-start lg:gap-8 lg:pt-8">
+        <aside className="contents lg:sticky lg:top-24 lg:order-2 lg:grid lg:gap-4">
+          <div className={booked ? "order-2" : "order-1"}>{ticket}</div>
+          <div className="order-3">
+            <Costs count={count} fareTotal={fareTotal} feeTotal={feeTotal} />
           </div>
-          <ol className="mt-4 grid grid-cols-3 gap-2 text-xs font-semibold sm:text-sm" aria-label="Booking steps">
-            {["Bus", "Your details", "Pay"].map((label, index) => {
-              const number = index + 1;
-              const state = number < step ? "done" : number === step ? "now" : "next";
-              return (
-                <li key={label} aria-current={state === "now" ? "step" : undefined} className="flex flex-col gap-1.5">
-                  <span className={`h-1 rounded-full ${state === "next" ? "bg-slate-200" : "bg-orange"}`} />
-                  <span className={state === "next" ? "text-slate-text" : "text-navy"}>
-                    {number} {label}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-      </section>
+        </aside>
 
-      <div className="mx-auto grid max-w-6xl gap-5 px-4 pt-5 sm:px-8 lg:grid-cols-[1fr_360px] lg:items-start">
         {booked ? (
-          <PayStep booked={booked} seats={seats} />
+          <div className="order-1">
+            <PayStep booked={booked} seats={seats} />
+          </div>
         ) : (
-          <form id="booking-form" onSubmit={submit} className="grid gap-5" noValidate>
-            {/* 1. Bus */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-base font-bold">Bus</h2>
-                <label className="flex min-w-0 items-center gap-2 text-sm text-slate-text">
-                  <span>Date</span>
-                  <input type="date" className="template-input !min-h-10 !w-40 !py-2" min={today} value={travelDate} onChange={(event) => changeDate(event.target.value)} />
-                </label>
-              </div>
+          <form id="booking-form" onSubmit={submit} className="order-2 grid min-w-0 grid-cols-1 gap-4 lg:order-1" noValidate>
+            {choosingBus && (
+              <Panel
+                id="at-bus"
+                title={changingBus ? "Change your bus" : "Bus"}
+                action={
+                  <label className="flex min-w-0 items-center gap-2 text-sm text-slate-text">
+                    <span>Date</span>
+                    <input type="date" className="template-input !w-40 !py-2" min={today} value={travelDate} onChange={(event) => changeDate(event.target.value)} />
+                  </label>
+                }
+              >
+                {loading && <div className="h-20 animate-pulse rounded-xl bg-slate-100" aria-label="Loading buses" />}
 
-              {loading && <div className="mt-4 h-20 animate-pulse rounded-xl bg-slate-100" aria-label="Loading buses" />}
-
-              {!loading && buses && buses.length > 0 && (
-                <fieldset className="mt-4 grid gap-2">
-                  <legend className="sr-only">Choose a bus</legend>
-                  {buses.map((bus) => {
-                    const selected = bus.departureId === chosenBus?.departureId;
-                    return (
-                      <label
+                {!loading && buses && buses.length > 0 && (
+                  <fieldset className="grid gap-2">
+                    <legend className="sr-only">Choose a bus</legend>
+                    {buses.map((bus) => (
+                      <Choice
                         key={bus.departureId}
-                        className={`flex cursor-pointer items-center gap-2 rounded-xl border p-3 transition sm:gap-3 ${
-                          !bus.available ? "cursor-not-allowed border-slate-200 opacity-60" : selected ? "border-navy bg-sky-50 ring-1 ring-navy" : "border-slate-200 hover:border-navy"
-                        }`}
+                        name="bus"
+                        checked={bus.departureId === chosenBus?.departureId}
+                        disabled={!bus.available}
+                        onChange={() => {
+                          clear("bus");
+                          setBusId(bus.departureId);
+                          setStopId("");
+                          setChangingBus(false);
+                          if (bus.departureId !== chosenBus?.departureId) {
+                            setSeatLabels([]);
+                            setHasSeatMap(false);
+                          }
+                          setRouteId(bus.routeId);
+                          if (seats > bus.seatsLeft) setSeats(Math.max(1, bus.seatsLeft));
+                        }}
+                        onClick={() => {
+                          if (bus.departureId === chosenBus?.departureId) setChangingBus(false);
+                        }}
                       >
-                        <input
-                          type="radio"
-                          name="bus"
-                          className="h-4 w-4 accent-[#0D2655]"
-                          checked={selected}
-                          disabled={!bus.available}
-                          onChange={() => {
-                            setBusId(bus.departureId);
-                            setStopId("");
-                            if (bus.departureId !== chosenBus?.departureId) {
-                              setSeatLabels([]);
-                              setHasSeatMap(false);
-                            }
-                            setRouteId(bus.routeId);
-                            if (seats > bus.seatsLeft) setSeats(Math.max(1, bus.seatsLeft));
-                          }}
-                        />
-                        <span className="w-12 shrink-0 text-base font-extrabold tracking-[-0.02em] text-navy sm:w-14 sm:text-lg">{bus.departureTime}</span>
+                        <span className="w-14 flex-none text-lg font-extrabold tracking-[-0.02em] text-navy">{bus.departureTime}</span>
                         <span className="min-w-0 flex-1">
-                          <span className="flex flex-wrap items-center gap-x-2 text-sm font-semibold leading-snug sm:text-base">
+                          <span className="flex flex-wrap items-center gap-x-2 text-[15px] font-bold leading-snug">
                             {bus.operator.name}
                             <OperatorStars rating={bus.operator.rating} />
                           </span>
                           {bus.journey && bus.journey.day > 0 && (
-                            <span className="block text-xs font-semibold text-orange-text">Next day, {formatTripDate(addDays(travelDate, bus.journey.day))}</span>
+                            <span className="block text-[13px] font-semibold text-orange-text">Next day, {formatTripDate(addDays(travelDate, bus.journey.day))}</span>
                           )}
-                          <span className={`block text-xs ${bus.available && bus.seatsLeft <= 5 ? "font-semibold text-amber-700" : "text-slate-text"}`}>
-                            {seatsLeftLabel(bus)}
-                          </span>
+                          <span className={`block text-[13px] ${bus.available && bus.seatsLeft <= 5 ? "font-semibold text-amber-700" : "text-slate-text"}`}>{seatsLeftLabel(bus)}</span>
                         </span>
-                        <span className="whitespace-nowrap text-right text-sm font-bold sm:text-base">{bus.fare > 0 ? formatMwk(bus.fare) : "—"}</span>
-                      </label>
-                    );
-                  })}
-                  {fullyBooked && <p className="text-sm font-semibold text-red-700">All buses are full on this date. Try another date.</p>}
-                </fieldset>
-              )}
+                        <span className="whitespace-nowrap text-right text-[15px] font-bold">{bus.fare > 0 ? formatMwk(bus.fare) : "Fare by SMS"}</span>
+                      </Choice>
+                    ))}
+                    {fullyBooked && <p className="text-sm font-semibold text-red-700">All buses are full on this date. Try another date.</p>}
+                  </fieldset>
+                )}
 
-              {!loading && chosenBus && (
-                <SeatPicker
-                  departureId={chosenBus.departureId}
-                  seats={Math.min(seats, maxSeats)}
-                  selected={seatLabels}
-                  onChange={setSeatLabels}
-                  onMap={setHasSeatMap}
-                  reloadKey={seatMapKey}
-                />
-              )}
-
-              {!loading && buses && buses.length === 0 && routes && routes.length > 1 && (
-                <fieldset className="mt-4 grid gap-2">
-                  <legend className="mb-1 text-sm text-slate-text">Choose a bus company. Your departure time is confirmed by SMS.</legend>
-                  {routes.map((route) => {
-                    const selected = route.id === routeChoice?.id;
-                    return (
-                      <label
-                        key={route.id}
-                        className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${
-                          selected ? "border-navy bg-sky-50 ring-1 ring-navy" : "border-slate-200 hover:border-navy"
-                        }`}
-                      >
-                        <input type="radio" name="route" className="h-4 w-4 accent-[#0D2655]" checked={selected} onChange={() => setRouteId(route.id)} />
+                {!loading && buses && buses.length === 0 && routes && routes.length > 1 && (
+                  <fieldset className="grid gap-2">
+                    <legend className="mb-2 text-sm text-slate-text">Choose a bus company. Your departure time is confirmed by SMS.</legend>
+                    {routes.map((route) => (
+                      <Choice key={route.id} name="route" checked={route.id === routeChoice?.id} onChange={() => { setRouteId(route.id); clear("bus"); }}>
                         <span className="min-w-0 flex-1">
-                          <span className="block font-semibold leading-snug">{route.operatorName || "Travel With Hawkins partner"}</span>
-                          {route.pickupLabel && <span className="block text-xs text-slate-text">Pickup: {route.pickupLabel}</span>}
+                          <span className="block text-[15px] font-bold leading-snug">{route.operatorName || "Travel With Hawkins partner"}</span>
+                          {route.pickupLabel && <span className="block text-[13px] text-slate-text">Pickup: {route.pickupLabel}</span>}
                         </span>
-                        <span className="whitespace-nowrap font-bold">{route.fare > 0 ? formatMwk(route.fare) : "—"}</span>
-                      </label>
-                    );
-                  })}
+                        <span className="whitespace-nowrap text-[15px] font-bold">{route.fare > 0 ? formatMwk(route.fare) : "Fare by SMS"}</span>
+                      </Choice>
+                    ))}
+                  </fieldset>
+                )}
+
+                {!loading && buses && buses.length === 0 && routes && routes.length === 1 && (
+                  <div className="rounded-xl bg-[#eef3fa] p-4 text-sm leading-relaxed">
+                    <p className="font-bold">{routes[0].operatorName || "Travel With Hawkins partner"}</p>
+                    {routes[0].pickupLabel && <p className="text-slate-text">Pickup: {routes[0].pickupLabel}</p>}
+                    <p className="text-slate-text">The departure time is confirmed by SMS before you travel.</p>
+                  </div>
+                )}
+
+                {!loading && routes && routes.length === 0 && (
+                  <div className="rounded-xl bg-orange-soft p-4 text-sm leading-relaxed">
+                    <p className="font-bold">Booking request</p>
+                    <p className="text-slate-700">No bus is listed for this trip yet. Send your details and we&apos;ll look for a bus and confirm by SMS.</p>
+                  </div>
+                )}
+                <FieldError message={errorAt("bus")} />
+              </Panel>
+            )}
+
+            <Panel id="at-seats" title={hasSeatMap ? "Seats" : "Passengers"} action={<Stepper value={count} max={maxSeats} onChange={setCount} />}>
+              {chosenBus ? (
+                <>
+                  <SeatPicker departureId={chosenBus.departureId} seats={count} selected={seatLabels} onChange={(labels) => { setSeatLabels(labels); clear("seats"); }} onMap={setHasSeatMap} reloadKey={seatMapKey} />
+                  {!hasSeatMap && <p className="text-sm leading-relaxed text-slate-text">{seatsLeftLabel(chosenBus)}. You sit in any free seat on this bus.</p>}
+                </>
+              ) : (
+                <p className="text-sm leading-relaxed text-slate-text">How many people are travelling?</p>
+              )}
+              <FieldError message={errorAt("seats")} />
+            </Panel>
+
+            {chosenBus && busStops.length > 1 && (
+              <Panel title="Where do you get on?">
+                <fieldset>
+                  <legend className="sr-only">Boarding stop</legend>
+                  <div className="relative grid">
+                    {busStops.map((stop, index) => {
+                      const selected = stop.id === boardingStop?.id;
+                      return (
+                        <label key={stop.id} className={`relative flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-orange ${selected ? "bg-[#eef3fa]" : "hover:bg-slate-50"}`}>
+                          <input type="radio" name="stop" className="sr-only" checked={selected} onChange={() => setStopId(stop.id)} />
+                          {index < busStops.length - 1 && <span aria-hidden="true" className="absolute left-[20px] top-1/2 h-full w-0.5 bg-[#d3dce9]" />}
+                          <span aria-hidden="true" className={`relative z-10 h-[18px] w-[18px] flex-none rounded-full border-[3px] bg-white ${selected ? "border-orange" : "border-[#9fb2ce]"}`} />
+                          <span className={`min-w-0 flex-1 text-[15px] leading-snug ${selected ? "font-bold" : ""}`}>{stop.label}</span>
+                          <span className={`text-[15px] ${selected ? "font-bold text-navy" : "text-slate-text"}`}>{stop.time}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
                 </fieldset>
-              )}
+              </Panel>
+            )}
 
-              {!loading && buses && buses.length === 0 && routes && routes.length === 1 && (
-                <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm">
-                  <p className="font-semibold">{routes[0].operatorName || "Travel With Hawkins partner"}</p>
-                  {routes[0].pickupLabel && <p className="text-slate-text">Pickup: {routes[0].pickupLabel}</p>}
-                  <p className="mt-1 text-slate-text">The departure time is confirmed by SMS before you travel.</p>
-                </div>
-              )}
-
-              {!loading && routes && routes.length === 0 && (
-                <div className="mt-4 rounded-xl bg-orange/10 p-4 text-sm">
-                  <p className="font-semibold text-slate-900">Booking request</p>
-                  <p className="mt-1 text-slate-700">No bus is listed for this trip yet. Send your details and we&apos;ll look for a bus and confirm by SMS.</p>
-                </div>
-              )}
-            </section>
-
-            {/* 2. Passenger */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h2 className="text-base font-bold">Passenger details</h2>
-              <p className="mt-1 text-sm text-slate-text">We send your ticket to this phone number by SMS.</p>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <Field label="Full name">
-                  <input className="template-input" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} required />
+            <Panel title={count > 1 ? "Main passenger" : "Passenger"} note="Your ticket goes to this phone number by SMS.">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field id="at-name" label="Full name" error={errorAt("name")}>
+                  <input className="template-input" autoComplete="name" value={name} onChange={(event) => { setName(event.target.value); clear("name"); }} aria-invalid={Boolean(errorAt("name"))} required />
                 </Field>
-                <Field label="Phone number">
+                <Field id="at-phone" label="Phone number" error={errorAt("phone")}>
                   <input
                     className="template-input"
                     type="tel"
@@ -485,37 +544,13 @@ export default function BookClient({
                     autoComplete="tel"
                     placeholder="0991 234 567"
                     value={phone}
-                    onChange={(event) => setPhone(event.target.value)}
-                    aria-invalid={Boolean(phone.trim()) && !normalizeMalawiPhone(phone)}
+                    onChange={(event) => { setPhone(event.target.value); clear("phone"); }}
+                    aria-invalid={Boolean(errorAt("phone"))}
                     required
                   />
                 </Field>
                 <Field label="Email (optional)">
                   <input className="template-input" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-                </Field>
-                {chosenBus && busStops.length > 1 && (
-                  <Field label="Where will you board?">
-                    <select className="template-input" value={boardingStop?.id ?? ""} onChange={(event) => setStopId(event.target.value)}>
-                      {busStops.map((stop) => (
-                        <option key={stop.id} value={stop.id}>{stop.label} · {stop.time}</option>
-                      ))}
-                    </select>
-                  </Field>
-                )}
-                <Field label="Passengers">
-                  <select
-                    className="template-input"
-                    value={Math.min(seats, maxSeats)}
-                    onChange={(event) => {
-                      const count = Number(event.target.value);
-                      setSeats(count);
-                      setSeatLabels((labels) => labels.slice(-count));
-                    }}
-                  >
-                    {Array.from({ length: maxSeats }, (_, index) => index + 1).map((count) => (
-                      <option key={count} value={count}>{count}</option>
-                    ))}
-                  </select>
                 </Field>
                 {isCampus && (
                   <Field label="Student ID (optional)">
@@ -524,11 +559,11 @@ export default function BookClient({
                 )}
               </div>
 
-              <div className="mt-4 border-t border-slate-100 pt-4">
+              <div id="at-referral" className="mt-3">
                 {referralCode && referralSource === "link" ? (
                   <p className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="rounded-full bg-sky-50 px-3 py-1 font-semibold text-navy">Referral: {referralCode}</span>
-                    <button type="button" onClick={removeReferral} className="text-slate-text underline">
+                    <span className="rounded-full bg-[#eef3fa] px-3 py-1.5 font-semibold text-navy">Referral: {referralCode}</span>
+                    <button type="button" onClick={removeReferral} className="min-h-11 px-2 text-slate-text underline">
                       Remove
                     </button>
                   </p>
@@ -546,62 +581,39 @@ export default function BookClient({
                     />
                   </Field>
                 ) : (
-                  <button type="button" onClick={() => setShowReferral(true)} className="text-sm font-semibold text-navy underline">
-                    Have a referral code?
+                  <button type="button" onClick={() => setShowReferral(true)} className="min-h-11 text-sm font-semibold text-navy underline underline-offset-4">
+                    Add a referral code
                   </button>
                 )}
                 {referral.message && referral.state !== "idle" && (
-                  <p className={`mt-2 text-sm ${referral.state === "invalid" ? "font-semibold text-red-700" : referral.state === "valid" ? "text-green-700" : "text-slate-text"}`}>
+                  <p className={`mt-1.5 text-sm ${referral.state === "invalid" ? "font-semibold text-red-700" : referral.state === "valid" ? "text-green-700" : "text-slate-text"}`} role="status">
                     {referral.message}
                   </p>
                 )}
               </div>
-            </section>
+            </Panel>
 
-            {error && (
-              <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700" role="alert">
-                {error}
-              </p>
-            )}
+            <div id="at-form">
+              <FieldError message={errorAt("form")} boxed />
+            </div>
 
-            <button
-              type="submit"
-              disabled={submitting || loading}
-              className="hidden min-h-12 items-center justify-center rounded-lg bg-orange px-6 text-base font-bold text-navy transition hover:bg-orange-bright disabled:opacity-60 lg:inline-flex"
-            >
-              {submitting ? "Booking…" : "Continue to payment"}
-            </button>
+            <div className="hidden lg:grid">
+              <button type="submit" disabled={submitting || loading} className={primaryButton}>
+                {submitting ? "Booking…" : "Continue to payment"}
+              </button>
+            </div>
           </form>
         )}
-
-        <Summary
-          from={initialFrom}
-          to={initialTo}
-          date={travelDate}
-          seats={booked ? seats : Math.min(seats, maxSeats)}
-          bus={chosenBus}
-          operator={booked?.operator || chosenBus?.operator.name || routeChoice?.operatorName || null}
-          pickup={pickupText ?? (routeChoice?.pickupLabel || null)}
-          boardingDate={nextDay > 0 ? addDays(travelDate, nextDay) : null}
-          farePerSeat={booked?.fare ?? farePerSeat}
-          bookingFee={booked?.bookingFeeAmount ?? bookingFee}
-          seatNumbers={booked ? booked.seatNumbers ?? [] : hasSeatMap ? seatLabels : []}
-        />
       </div>
 
       {!booked && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-            <div>
-              <p className="text-xs text-slate-text">Pay now</p>
-              <p className="text-lg font-extrabold">{bookingFee !== null ? formatMwk(bookingFee) : "Booking fee"}</p>
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_24px_rgba(11,25,49,0.08)] lg:hidden">
+          <div className="mx-auto flex max-w-6xl items-center gap-4">
+            <div className="flex-none">
+              <p className="text-[13px] leading-snug text-slate-text">Pay now</p>
+              <p className="text-lg font-extrabold leading-snug">{bookingFee !== null ? formatMwk(bookingFee) : "Booking fee"}</p>
             </div>
-            <button
-              type="submit"
-              form="booking-form"
-              disabled={submitting || loading}
-              className="min-h-12 rounded-lg bg-orange px-6 text-base font-bold text-navy transition hover:bg-orange-bright disabled:opacity-60"
-            >
+            <button type="submit" form="booking-form" disabled={submitting || loading} className={`${primaryButton} flex-1`}>
               {submitting ? "Booking…" : "Continue"}
             </button>
           </div>
@@ -611,95 +623,108 @@ export default function BookClient({
   );
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Panel({ id, title, note, action, children }: { id?: string; title: string; note?: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <label className="block text-sm font-semibold text-slate-700">
-      <span className="mb-1 block">{label}</span>
+    <section id={id} className={`scroll-mt-24 ${panel}`}>
+      <div className={`mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 ${action ? "min-h-11" : ""}`}>
+        <div>
+          <h2 className={panelTitle}>{title}</h2>
+          {note && <p className="mt-0.5 text-sm leading-snug text-slate-text">{note}</p>}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Choice({ name, checked, disabled = false, onChange, onClick, children }: { name: string; checked: boolean; disabled?: boolean; onChange: () => void; onClick?: () => void; children: ReactNode }) {
+  return (
+    <label
+      className={`flex min-h-16 items-center gap-3 rounded-xl border-[1.5px] px-3.5 py-3 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-orange ${
+        disabled ? "cursor-not-allowed border-slate-200 opacity-60" : checked ? "cursor-pointer border-navy bg-[#eef3fa]" : "cursor-pointer border-[#c9d3e2] hover:border-navy"
+      }`}
+    >
+      <input type="radio" name={name} className="h-[18px] w-[18px] flex-none accent-[#0D2655]" checked={checked} disabled={disabled} onChange={onChange} onClick={onClick} />
       {children}
     </label>
   );
 }
 
-function Summary({
-  from,
-  to,
-  date,
-  seats,
-  bus,
-  operator,
-  pickup,
-  boardingDate,
-  farePerSeat,
-  bookingFee,
-  seatNumbers = [],
-}: {
-  from: string;
-  to: string;
-  date: string;
-  seats: number;
-  bus: BusOption | null;
-  operator: string | null;
-  pickup: string | null;
-  /** When the bus reaches the traveller's stop on the day after it sets off. */
-  boardingDate: string | null;
-  farePerSeat: number;
-  bookingFee: number | null;
-  seatNumbers?: string[];
-}) {
+function Stepper({ value, max, onChange }: { value: number; max: number; onChange: (next: number) => void }) {
+  const button = "grid h-11 w-11 place-items-center rounded-full border-[1.5px] border-[#b9c5d8] text-xl font-bold leading-none text-navy transition hover:border-navy disabled:border-slate-200 disabled:text-slate-300";
   return (
-    <aside className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-24">
-      <h2 className="text-base font-bold">Your trip</h2>
-      <p className="mt-3 text-lg font-bold text-navy">
-        {from} → {to}
-      </p>
-      <dl className="mt-3 grid gap-2 text-sm">
-        <Row label="Date" value={`${formatTripDate(date)}${bus ? `, ${bus.departureTime}` : ""}`} />
-        {operator && <Row label="Bus" value={operator} />}
-        {pickup && <Row label="Pickup" value={pickup} />}
-        {boardingDate && <Row label="Get on" value={`${formatTripDate(boardingDate)} (next day)`} />}
-        <Row label="Passengers" value={passengersLabel(seats)} />
-        {seatNumbers.length > 0 && <Row label={seatNumbers.length === 1 ? "Seat" : "Seats"} value={[...seatNumbers].sort((a, b) => Number(a) - Number(b)).join(", ")} />}
-      </dl>
-      <dl className="mt-4 grid gap-2 border-t border-slate-100 pt-4 text-sm">
-        {(() => {
-          // Bus fares are per person; a booking stores the per-seat fare.
-          const total = farePerSeat > 0 ? farePerSeat * seats : 0;
-          if (total <= 0) return <Row label="Fare" value="Confirmed by SMS" />;
-          return (
-            <>
-              <Row label={seats > 1 ? `Fare (${seats} seats)` : "Fare"} value={formatMwk(total)} />
-              {seats > 1 && farePerSeat > 0 && <p className="-mt-1 text-right text-xs text-slate-text">{formatMwk(farePerSeat)} per seat</p>}
-            </>
-          );
-        })()}
-        <Row label={seats > 1 ? `Booking fee (${seats} seats)` : "Booking fee"} value={bookingFee !== null ? formatMwk(bookingFee) : "—"} />
-      </dl>
-      <div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-text">
-        <p>
-          <span className="font-semibold text-slate-900">Pay now:</span> the booking fee holds your seat.
-        </p>
-        <p className="mt-1">
-          <span className="font-semibold text-slate-900">The fare:</span> pay online after the booking fee, or in cash when you board.
-        </p>
-        <p className="mt-1">
-          <span className="font-semibold text-slate-900">Plans change?</span> Cancel at least {FREE_CANCEL_HOURS} hours before departure and you get back the fare you paid.{" "}
-          <Link href="/refunds" target="_blank" className="font-semibold text-navy underline underline-offset-2">Refund rules</Link>
-        </p>
-      </div>
-      <p className="mt-3 flex items-center gap-2 text-xs text-slate-text">
-        <IconShield className="h-4 w-4 shrink-0 text-navy" />
-        Secure payment by Airtel Money, TNM Mpamba or card through PayChangu.
-      </p>
-    </aside>
+    <div className="flex items-center gap-1" role="group" aria-label="Number of passengers">
+      <button type="button" className={button} disabled={value <= 1} onClick={() => onChange(value - 1)} aria-label="One passenger fewer">−</button>
+      <span className="w-10 text-center text-xl font-extrabold tabular-nums" aria-live="polite">{value}</span>
+      <button type="button" className={button} disabled={value >= max} onClick={() => onChange(value + 1)} aria-label="One passenger more">+</button>
+    </div>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function FieldError({ message, boxed = false }: { message: string; boxed?: boolean }) {
+  if (!message) return null;
   return (
-    <div className="flex justify-between gap-4">
-      <dt className="text-slate-text">{label}</dt>
-      <dd className="text-right font-semibold text-slate-900">{value}</dd>
+    <p role="alert" className={`text-sm font-semibold leading-snug text-red-700 ${boxed ? "rounded-xl border border-red-200 bg-red-50 p-4" : "mt-3"}`}>
+      {message}
+    </p>
+  );
+}
+
+function Field({ id, label, error = "", children }: { id?: string; label: string; error?: string; children: ReactNode }) {
+  return (
+    <div id={id} className="scroll-mt-28">
+      <label className="block text-sm font-semibold text-slate-700">
+        <span className="mb-1.5 block">{label}</span>
+        {children}
+      </label>
+      {error && <p role="alert" className="mt-1.5 text-sm font-semibold leading-snug text-red-700">{error}</p>}
     </div>
+  );
+}
+
+/** What is paid now and what is paid later, so nobody is surprised on the bus. */
+function Costs({ count, fareTotal, feeTotal }: { count: number; fareTotal: number; feeTotal: number | null }) {
+  const seats = count > 1 ? `${count} seats` : "1 seat";
+  return (
+    <section aria-labelledby="costs" className={panel}>
+      <h2 id="costs" className={panelTitle}>What you pay</h2>
+      <ol className="mt-4">
+        <li className="relative flex gap-3 pb-5">
+          <span aria-hidden="true" className="absolute left-[7px] top-3 h-full w-0.5 bg-[#d3dce9]" />
+          <span aria-hidden="true" className="relative mt-1 h-4 w-4 flex-none rounded-full border-[3px] border-orange bg-white" />
+          <div className="min-w-0 flex-1">
+            <p className="flex justify-between gap-3 text-[15px] font-bold leading-snug">
+              <span>Now: booking fee</span>
+              <span className="whitespace-nowrap">{feeTotal !== null ? formatMwk(feeTotal) : "…"}</span>
+            </p>
+            <p className="mt-0.5 text-sm leading-snug text-slate-text">{seats}. This holds and confirms your place.</p>
+          </div>
+        </li>
+        <li className="flex gap-3">
+          <span aria-hidden="true" className="relative mt-1 h-4 w-4 flex-none rounded-full border-[3px] border-[#9fb2ce] bg-white" />
+          <div className="min-w-0 flex-1">
+            <p className="flex justify-between gap-3 text-[15px] font-bold leading-snug">
+              <span>Later: bus fare</span>
+              <span className="whitespace-nowrap">{fareTotal > 0 ? formatMwk(fareTotal) : "By SMS"}</span>
+            </p>
+            <p className="mt-0.5 text-sm leading-snug text-slate-text">
+              {count > 1 && fareTotal > 0 ? `${seats} at ${formatMwk(fareTotal / count)}. ` : ""}Online, or in cash when you board.
+            </p>
+          </div>
+        </li>
+      </ol>
+      {fareTotal > 0 && feeTotal !== null && (
+        <p className="mt-4 flex justify-between gap-3 border-t border-slate-200 pt-3 text-[15px] font-bold">
+          <span>Whole trip</span>
+          <span>{formatMwk(fareTotal + feeTotal)}</span>
+        </p>
+      )}
+      <p className="mt-3 text-sm leading-relaxed text-slate-text">
+        Cancel at least {FREE_CANCEL_HOURS} hours before departure and you get back the fare you paid. The booking fee comes back only if the bus company cancels.{" "}
+        <Link href="/refunds" target="_blank" className="font-semibold text-navy underline underline-offset-2">Refund rules</Link>
+      </p>
+    </section>
   );
 }
 
@@ -743,87 +768,70 @@ function PayStep({ booked, seats }: { booked: Booked; seats: number }) {
     : null;
 
   return (
-    <section className="grid gap-5">
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex items-center gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-green-700 text-white">
-            <IconCheck className="h-5 w-5" />
-          </span>
-          <div>
-            <h2 className="text-lg font-bold">Booking received</h2>
-            <p className="text-sm text-slate-text">We&apos;ve sent the details to {booked.phone} by SMS.</p>
-          </div>
-        </div>
-        <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3">
-          <div>
-            <p className="text-xs text-slate-text">Booking ID</p>
-            <p className="font-mono text-base font-bold tracking-wide">{booked.bookingId}</p>
-          </div>
-          <button type="button" onClick={copyId} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold hover:border-navy">
-            <IconClipboard className="h-4 w-4" />
-            {copied ? "Copied" : "Copy"}
-          </button>
-        </div>
-      </div>
-
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="text-base font-bold">Pay the booking fee</h2>
-        <p className="mt-1 text-sm text-slate-text">
-          This confirms your seat{holdUntil ? `. We hold it until ${holdUntil}` : ""}. Once it&apos;s paid, we text you your ticket with a QR code to show when you board.
+    <div className="grid gap-4">
+      <section className={`${panel} ${styles.arrive}`}>
+        <p className="flex items-center gap-2 text-[15px] font-bold text-[#0f6b38]">
+          <span className={`grid h-6 w-6 place-items-center rounded-full bg-[#168C4B] text-white ${styles.tick}`}><IconCheck className="h-3.5 w-3.5" /></span>
+          Booking received
         </p>
-        <ol className="mt-4 grid gap-3 text-sm">
-          <li className="flex items-center justify-between gap-3 rounded-xl border border-navy bg-sky-50 p-3">
-            <span>
-              <span className="block font-semibold">1. Booking fee{seats > 1 ? ` for ${seats} seats` : ""}, now</span>
-              <span className="block text-xs text-slate-text">Airtel Money, TNM Mpamba or card</span>
-            </span>
-            <span className="whitespace-nowrap font-bold">{formatMwk(fee)}</span>
-          </li>
-          <li className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3">
-            <span>
-              <span className="block font-semibold">2. Fare{seats > 1 ? ` for ${seats} seats` : ""}, next</span>
-              <span className="block text-xs text-slate-text">Online after the fee, or cash when you board</span>
-            </span>
-            <span className="whitespace-nowrap text-right font-bold">{booked.fare && booked.fare > 0 ? formatMwk(booked.fare * seats) : "Confirmed by SMS"}</span>
-          </li>
-        </ol>
-
-        {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700" role="alert">{error}</p>}
 
         {fee > 0 ? (
-          <button
-            type="button"
-            onClick={payFee}
-            disabled={paying}
-            className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-orange px-6 text-base font-bold text-navy transition hover:bg-orange-bright disabled:opacity-60"
-          >
-            {paying ? "Opening payment…" : `Pay ${formatMwk(fee)}`}
-          </button>
+          <>
+            <p className="mt-5 text-sm text-slate-text">Booking fee{seats > 1 ? ` for ${seats} seats` : ""}</p>
+            <p className="text-[40px] font-extrabold leading-none tracking-[-0.035em] text-navy">{formatMwk(fee)}</p>
+            {holdUntil && (
+              <p className="mt-4 flex items-center gap-2.5 rounded-xl bg-orange-soft px-3.5 py-3 text-[15px] font-semibold leading-snug text-orange-text">
+                <IconClock className="h-5 w-5 flex-none" />
+                <span>We hold your seat until {holdUntil}</span>
+              </p>
+            )}
+            {error && <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm font-semibold text-red-700" role="alert">{error}</p>}
+            <button type="button" onClick={payFee} disabled={paying} className={`${primaryButton} mt-5 w-full`}>
+              {paying ? "Opening payment…" : `Pay ${formatMwk(fee)}`}
+            </button>
+            <PaymentMethods />
+          </>
         ) : (
-          <Link
-            href={manageHref}
-            className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-orange px-6 text-base font-bold text-navy transition hover:bg-orange-bright"
-          >
+          <Link href={manageHref} className={`${primaryButton} mt-5 w-full`}>
             Choose how to pay the fare
           </Link>
         )}
-        <Link href={manageHref} className="mt-3 block text-center text-sm font-semibold text-navy underline">
+        <Link href={manageHref} className="mt-1 grid min-h-11 place-items-center text-sm font-semibold text-navy underline underline-offset-4">
           Pay later from Find my booking
         </Link>
-      </div>
+      </section>
 
-      <a
-        href={buildWhatsAppLink(`Hello Travel With Hawkins, I need help with booking ${booked.bookingId}.`)}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm shadow-sm hover:border-navy"
-      >
-        <IconWhatsApp className="h-6 w-6 shrink-0 text-[#168C4B]" />
-        <span>
-          Questions about this booking? <span className="font-semibold text-navy underline">Ask us on WhatsApp</span>
-        </span>
-      </a>
-    </section>
+      <section className={panel}>
+        <h2 className={panelTitle}>What happens next</h2>
+        <ol className="mt-3 grid gap-3 text-[15px] leading-snug">
+          {["Pay on the secure PayChangu page, by mobile money or card.", `We text your ticket with a QR code to ${booked.phone}.`, "Pay the bus fare online, or in cash when you board."].map((text, index) => (
+            <li key={text} className="flex gap-3">
+              <span aria-hidden="true" className="grid h-6 w-6 flex-none place-items-center rounded-full bg-[#e4ecf7] text-[13px] font-extrabold text-navy">{index + 1}</span>
+              <span className="pt-0.5">{text}</span>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-200 pt-4">
+          <div className="min-w-0">
+            <p className="text-[13px] text-slate-text">Booking ID</p>
+            <p className="break-all text-base font-extrabold tracking-wide">{booked.bookingId}</p>
+          </div>
+          <button type="button" onClick={copyId} className="inline-flex min-h-11 flex-none items-center gap-1.5 rounded-xl bg-[#eef3fa] px-3.5 text-sm font-bold text-navy hover:bg-[#e4ecf7]">
+            <IconClipboard className="h-4 w-4" />
+            <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+          </button>
+        </div>
+        <a
+          href={buildWhatsAppLink(`Hello Travel With Hawkins, I need help with booking ${booked.bookingId}.`)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-3 inline-flex min-h-11 items-center gap-2.5 text-sm font-semibold text-navy underline underline-offset-4"
+        >
+          <IconWhatsApp className="h-5 w-5 flex-none text-[#168C4B]" />
+          Get help on WhatsApp
+        </a>
+      </section>
+    </div>
   );
 }
 
@@ -837,23 +845,17 @@ function ChooseTrip({ universities, today }: { universities: ActiveUniversity[];
   const ready = resolveTrip(from, to, universities) !== null;
 
   return (
-    <main className="min-h-screen bg-off-white px-4 py-10 text-slate-900 sm:px-8">
-      <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-2xl font-extrabold text-navy">Book a bus</h1>
-        <p className="mt-1 text-sm text-slate-text">Choose your trip to see buses and prices.</p>
+    <main className="min-h-screen bg-off-white pb-16 text-navy-midnight">
+      <JourneyBand step={1} title="Where are you going?" subtitle="Choose your trip to see buses and prices." />
+      <div className="mx-auto max-w-xl px-4 pt-4 sm:px-8 lg:pt-8">
         <form
-          className="mt-5 grid gap-4"
+          className={`grid gap-4 ${panel}`}
           onSubmit={(event) => {
             event.preventDefault();
             if (ready) router.push(buildTripsHref({ from, to, date, seats }));
           }}
         >
-          <Field label="From">
-            <PlaceSelect required value={from} onChange={setFrom} universities={names} placeholder="Leaving from" />
-          </Field>
-          <Field label="To">
-            <PlaceSelect required value={to} onChange={setTo} universities={names} placeholder="Going to" exclude={from} />
-          </Field>
+          <PlacesPair from={from} to={to} onFrom={setFrom} onTo={setTo} universities={names} />
           <div className="grid grid-cols-2 gap-4">
             <Field label="Date">
               <input className="template-input" type="date" min={today} value={date} onChange={(event) => setDate(event.target.value)} />
@@ -869,7 +871,7 @@ function ChooseTrip({ universities, today }: { universities: ActiveUniversity[];
           <button
             type="submit"
             disabled={!ready}
-            className="min-h-12 rounded-lg bg-orange px-6 text-base font-bold text-navy transition hover:bg-orange-bright disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+            className={`${primaryButton} disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:opacity-100`}
           >
             Search buses
           </button>

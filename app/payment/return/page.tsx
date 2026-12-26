@@ -5,6 +5,13 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { generateReceiptPdfBlob, type PaymentReceiptRecord } from "@/lib/receiptGenerator";
 import { formatMwk } from "@/lib/currency";
+import { formatTripDate } from "@/lib/tripSearch";
+import { buildWhatsAppLink } from "@/lib/whatsappLink";
+import JourneyBand from "../../components/booking/JourneyBand";
+import TripTicket, { TicketField, TripLine } from "../../components/booking/TripTicket";
+import styles from "../../components/booking/booking.module.css";
+import { panel, panelTitle, primaryButton, secondaryButton } from "../../components/booking/styles";
+import { IconCheck, IconDownload, IconWhatsApp } from "../../components/Icon";
 
 type StatusOutcome = "checking" | "paid" | "pending" | "failed" | "error";
 
@@ -118,146 +125,99 @@ function ReturnContent() {
     };
   }, [receiptUrl]);
 
+  const paidFee = summary?.paymentType === "booking_fee";
+  const bookingHref = bookingId ? `/payment?bookingId=${encodeURIComponent(bookingId)}` : "/payment";
+  const [from, to] = String(summary?.destination ?? "").split(" - ");
+  const heading = {
+    checking: ["Checking your payment", "This takes a few seconds. Please keep this page open."],
+    paid: [paidFee ? "Your seat is confirmed" : "Your fare is paid", paidFee ? "Your ticket is on its way by SMS." : "Nothing left to pay. See you on board."],
+    pending: ["Still being confirmed", "Your payment is taking longer than usual."],
+    failed: ["Payment not completed", "We could not confirm this payment."],
+    error: ["Payment not completed", "We could not confirm this payment."],
+  }[outcome];
+  const help = (
+    <a href={buildWhatsAppLink(`Hello Travel With Hawkins, I need help with a payment.${bookingId ? ` Booking ${bookingId}.` : ""}`)} target="_blank" rel="noopener noreferrer" className={`${secondaryButton} mt-2.5 w-full`}>
+      <IconWhatsApp className="h-5 w-5 text-[#168C4B]" />
+      Get help on WhatsApp
+    </a>
+  );
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-xl">
+    <main className="min-h-screen bg-off-white pb-16 text-navy-midnight">
+      <JourneyBand step={outcome === "paid" ? 4 : 3} title={heading[0]} subtitle={heading[1]} />
+      <div className="mx-auto grid max-w-xl gap-4 px-4 pt-4 sm:px-8 lg:pt-8">
         {outcome === "checking" && (
-          <>
-            <div className="mx-auto mb-5 h-12 w-12 animate-spin rounded-full border-4 border-blue-100 border-t-navy" />
-            <h1 className="text-xl font-black text-slate-900">Confirming your payment...</h1>
-            <p className="mt-2 text-sm text-slate-600">Please wait while we verify this with our payment provider. Don&apos;t close this page.</p>
-          </>
+          <section className={`${panel} flex items-center gap-4`} role="status">
+            <span className="h-9 w-9 flex-none animate-spin rounded-full border-4 border-[#dce4f1] border-t-orange" />
+            <p className="text-[15px] leading-relaxed">We are checking with PayChangu, our payment provider.</p>
+          </section>
         )}
 
         {outcome === "paid" && (
           <>
-            <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-full bg-green-100 text-3xl text-green-600">✓</div>
-            <h1 className="text-xl font-black text-slate-900">Payment confirmed</h1>
-            <p className="mt-2 text-sm text-slate-600">Thank you for booking with Travel With Hawkins — see you on board!</p>
+            <div className={styles.arrive}>
+              <TripTicket
+                corner={
+                  <p className="flex items-center gap-2 text-[15px] font-bold text-[#0f6b38]">
+                    <span className={`grid h-7 w-7 place-items-center rounded-full bg-[#168C4B] text-white ${styles.tick}`}><IconCheck className="h-4 w-4" /></span>
+                    Payment received
+                  </p>
+                }
+                top={summary?.destination ? <TripLine from={from || summary.destination} to={to || from} departs={null} /> : <p className="text-2xl font-extrabold text-navy">Thank you</p>}
+              >
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+                  {summary?.amount != null && <TicketField label={paidFee ? "Booking fee paid" : "Fare paid"} value={formatMwk(summary.amount)} />}
+                  {summary?.travelDate && <TicketField label="Date" value={formatTripDate(summary.travelDate.slice(0, 10)) || summary.travelDate} />}
+                  {bookingId && <TicketField label="Booking ID" value={bookingId} />}
+                  {summary?.receiptNumber && <TicketField label="Receipt" value={summary.receiptNumber} />}
+                </dl>
+              </TripTicket>
+            </div>
 
-            {(summary || bookingId) && (
-              <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-left text-sm">
-                {summary?.paymentType && (
-                  <div className="flex justify-between py-1">
-                    <span className="text-slate-500">Payment</span>
-                    <span className="font-bold text-slate-900">{summary.paymentType === "booking_fee" ? "Booking Fee" : "Transport Fare"}</span>
-                  </div>
-                )}
-                {summary?.amount != null && (
-                  <div className="flex justify-between py-1">
-                    <span className="text-slate-500">Amount paid</span>
-                    <span className="font-bold text-slate-900">{formatMwk(summary.amount)}</span>
-                  </div>
-                )}
-                {bookingId && (
-                  <div className="flex justify-between py-1">
-                    <span className="text-slate-500">Booking ID</span>
-                    <span className="font-bold text-slate-900">{bookingId}</span>
-                  </div>
-                )}
-                {summary?.destination && (
-                  <div className="flex justify-between py-1">
-                    <span className="text-slate-500">Destination</span>
-                    <span className="font-bold text-slate-900">{summary.destination}</span>
-                  </div>
-                )}
-                {summary?.travelDate && (
-                  <div className="flex justify-between py-1">
-                    <span className="text-slate-500">Travel date</span>
-                    <span className="font-bold text-slate-900">{summary.travelDate}</span>
-                  </div>
-                )}
-                {summary?.receiptNumber && (
-                  <div className="flex justify-between py-1">
-                    <span className="text-slate-500">Receipt No.</span>
-                    <span className="font-bold text-slate-900">{summary.receiptNumber}</span>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {bookingId && summary?.paymentType === "booking_fee" ? (
-              <>
-                <p className="mt-5 text-left text-sm text-slate-600">
-                  Your seat is confirmed. Next, pay the fare online now, or choose to pay it in cash when you board.
-                </p>
-                <Link
-                  href={`/payment?bookingId=${encodeURIComponent(bookingId)}`}
-                  className="mt-3 inline-block w-full rounded-xl bg-orange px-6 py-3 text-sm font-black text-navy transition hover:bg-orange-bright"
-                >
-                  Pay the fare or choose cash
-                </Link>
-                <Link href="/" className="mt-3 inline-block w-full rounded-xl border-2 border-navy px-6 py-3 text-sm font-black text-navy transition hover:bg-slate-50">
-                  Back to Home
-                </Link>
-              </>
-            ) : (
-              <>
-                <Link href="/" className="mt-5 inline-block w-full rounded-xl bg-navy px-6 py-3 text-sm font-black text-white transition hover:bg-navy-midnight">
-                  Back to Home
-                </Link>
-
-                {bookingId && (
-                  <Link
-                    href={`/payment?bookingId=${encodeURIComponent(bookingId)}`}
-                    className="mt-3 inline-block w-full rounded-xl border-2 border-navy px-6 py-3 text-sm font-black text-navy transition hover:bg-slate-50"
-                  >
-                    Track This Booking
-                  </Link>
-                )}
-              </>
-            )}
-
-            {receiptUrl ? (
-              <>
-                <p className="mt-4 text-xs text-slate-500">Your receipt is ready.</p>
-                <div className="mt-4 overflow-hidden rounded-lg border border-slate-200">
-                  <iframe src={receiptUrl} title="Payment receipt" className="h-72 w-full" />
-                </div>
-                <a
-                  href={receiptUrl}
-                  download={receiptName}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 inline-block w-full rounded-xl border-2 border-slate-300 px-6 py-3 text-sm font-black text-slate-700 transition hover:bg-slate-50"
-                >
-                  Download Receipt
+            <section className={panel}>
+              {bookingId && paidFee ? (
+                <>
+                  <h2 className={panelTitle}>One thing left: the bus fare</h2>
+                  <p className="mt-1.5 text-[15px] leading-relaxed text-slate-text">Pay it online now, or give it to the conductor in cash when you board.</p>
+                  <Link href={bookingHref} className={`${primaryButton} mt-5 w-full`}>See my ticket and fare</Link>
+                </>
+              ) : (
+                <>
+                  <h2 className={panelTitle}>You are ready to travel</h2>
+                  <p className="mt-1.5 text-[15px] leading-relaxed text-slate-text">Show the QR code on your ticket to the conductor when you board.</p>
+                  <Link href={bookingHref} className={`${primaryButton} mt-5 w-full`}>Open my booking</Link>
+                </>
+              )}
+              {receiptUrl && (
+                <a href={receiptUrl} download={receiptName} target="_blank" rel="noopener noreferrer" className={`${secondaryButton} mt-2.5 w-full`}>
+                  <IconDownload className="h-5 w-5" />
+                  Download receipt
                 </a>
-              </>
-            ) : null}
+              )}
+            </section>
           </>
         )}
 
         {outcome === "pending" && (
-          <>
-            <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-full bg-amber-100 text-3xl text-amber-600">…</div>
-            <h1 className="text-xl font-black text-slate-900">Still processing</h1>
-            <p className="mt-2 text-sm text-slate-600">
-              Your payment is taking longer than usual to confirm. Use the Track Booking page in a few minutes to check its status.
-            </p>
-            <p className="mt-3 text-xs text-slate-500">Need help now? Tap the WhatsApp button to chat with our support team.</p>
-            <Link href="/" className="mt-6 inline-block w-full rounded-xl bg-navy px-6 py-3 text-sm font-black text-white transition hover:bg-navy-midnight">
-              Back to homepage
-            </Link>
-          </>
+          <section className={panel}>
+            <p className="text-[15px] leading-relaxed">You do not need to pay again. Wait a few minutes, then open Find my booking to see if it went through.</p>
+            <Link href="/payment" className={`${primaryButton} mt-5 w-full`}>Find my booking</Link>
+            {help}
+          </section>
         )}
 
         {(outcome === "failed" || outcome === "error") && (
-          <>
-            <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-full bg-red-100 text-3xl text-red-600">×</div>
-            <h1 className="text-xl font-black text-slate-900">Payment not completed</h1>
-            <p className="mt-2 text-sm text-slate-600">
-              We couldn&apos;t confirm this payment. If money left your account, please contact support with your booking ID before trying again.
+          <section className={panel}>
+            <p className="text-[15px] leading-relaxed">
+              <b>Did money leave your account?</b> Message us with your booking ID before you try again, so you do not pay twice.
             </p>
-            <p className="mt-3 text-xs text-slate-500">Tap the WhatsApp button to reach our support team directly.</p>
-            <Link href="/" className="mt-6 inline-block w-full rounded-xl bg-navy px-6 py-3 text-sm font-black text-white transition hover:bg-navy-midnight">
-              Back to homepage
-            </Link>
-          </>
+            <p className="mt-2 text-[15px] leading-relaxed">If no money left, you can try again from Find my booking.</p>
+            <Link href="/payment" className={`${primaryButton} mt-5 w-full`}>Find my booking</Link>
+            {help}
+          </section>
         )}
       </div>
-
-    </div>
+    </main>
   );
 }
 

@@ -7,21 +7,23 @@ import { useSearchParams } from "next/navigation";
 import { formatMwk } from "@/lib/currency";
 import { generateReceiptPdfBlob } from "@/lib/receiptGenerator";
 import type { BookingRecord } from "@/lib/bookingTypes";
-import { LAST_BOOKING_KEY } from "@/lib/tripSearch";
+import { formatTripDate, LAST_BOOKING_KEY } from "@/lib/tripSearch";
+import JourneyBand from "../components/booking/JourneyBand";
+import PaymentMethods from "../components/booking/PaymentMethods";
+import TripTicket, { TicketField, TripLine } from "../components/booking/TripTicket";
+import { panel, panelTitle, primaryButton, secondaryButton } from "../components/booking/styles";
+import { IconCheck, IconChevronRight, IconClock, IconDownload, IconShield, IconTicket } from "../components/Icon";
 
-function StatusBadge({ status }: { status: string }) {
-  const s = status || "Booked";
-  const colors: Record<string, string> = {
-    Booked: "bg-amber-50 text-amber-700 border-amber-200",
-    Confirmed: "bg-blue-50 text-blue-700 border-blue-200",
-    Boarding: "bg-sky-50 text-sky-700 border-sky-200",
-    Departed: "bg-sky-50 text-sky-700 border-sky-200",
-    Arrived: "bg-cyan-50 text-cyan-700 border-cyan-200",
-    Completed: "bg-blue-50 text-blue-700 border-blue-200",
-    Cancelled: "bg-red-50 text-red-700 border-red-200",
-  };
-  return <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${colors[s] ?? colors.Booked}`}>{s}</span>;
-}
+const TONES: Record<string, string> = {
+  Cancelled: "bg-red-50 text-red-800",
+  Expired: "bg-red-50 text-red-800",
+  Completed: "bg-[#e4ecf7] text-navy",
+};
+
+const when = (iso: string | undefined) =>
+  iso && !Number.isNaN(Date.parse(iso))
+    ? new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Blantyre" })
+    : null;
 
 function PaymentContent() {
   const searchParams = useSearchParams();
@@ -184,152 +186,160 @@ function PaymentContent() {
   const fareStatus = String(result?.fareStatus || "unpaid");
   const fareSettled = fareStatus === "paid" || fareStatus === "cash_collected";
 
-  return (
-    <main className="min-h-screen bg-slate-50 px-4 py-10">
-      <div className="mx-auto max-w-xl">
-        <div className="mb-6 text-center">
-          <h1 className="text-3xl font-black text-navy">Make a Payment</h1>
-          <p className="mt-2 text-sm text-slate-600">Pay your booking fee or bus fare — no account needed.</p>
-        </div>
+  const over = ["Cancelled", "Expired"].includes(String(result?.status));
+  const feeDue = Boolean(result && !over && !feeSettled && result.bookingFeeAmount != null && result.bookingFeeAmount > 0);
+  const [from, to] = String(result?.destination ?? "").split(" - ");
+  const seatCount = Math.max(1, Number(result?.seats) || 1);
+  const holdUntil = feeDue ? when(result?.bookingExpiresAt) : null;
+  const statusText = over ? String(result?.status) : feeDue ? "Not paid yet" : fareSettled ? "All paid" : feeSettled ? "Seat confirmed" : String(result?.status || "Booked");
 
-        <div className="rounded-lg bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-black">Already booked? Find your booking</h2>
-          <p className="mt-1 text-sm text-slate-600">Enter your Booking ID and the email or phone number you booked with.</p>
+  const alert = (message: string) => message && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm font-semibold text-red-700">{message}</p>;
 
-          {error && <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
-
-          <input
-            className="template-input mt-3"
-            placeholder="Enter Booking ID"
-            value={bookingId}
-            onChange={(e) => setBookingId(e.target.value)}
-          />
-          <input
-            className="template-input mt-3"
-            placeholder="Email or phone number used when booking"
-            value={contact}
-            onChange={(e) => setContact(e.target.value)}
-          />
-          <button
-            onClick={handleSearch}
-            disabled={loading}
-            className="mt-3 w-full rounded-md bg-navy py-3.5 font-black text-white disabled:bg-slate-300"
+  if (!result) {
+    return (
+      <main className="min-h-screen bg-off-white pb-16 text-navy-midnight">
+        <JourneyBand title="Find my booking" subtitle="See your ticket, or pay. No account needed." />
+        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 px-4 pt-4 sm:px-8 lg:grid-cols-[1fr_340px] lg:items-start lg:gap-8 lg:pt-8">
+          <form
+            className={panel}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void handleSearch();
+            }}
           >
-            {loading ? "Searching..." : "Find My Booking"}
-          </button>
+            <label className="block text-sm font-semibold text-slate-700">
+              <span className="mb-1.5 block">Booking ID</span>
+              <input className="template-input uppercase placeholder:normal-case" autoComplete="off" autoCapitalize="characters" placeholder="Starts with BK or TWH" value={bookingId} onChange={(e) => setBookingId(e.target.value)} />
+            </label>
+            <p className="mt-1.5 text-sm text-slate-text">It is in the SMS we sent when you booked.</p>
+            <label className="mt-4 block text-sm font-semibold text-slate-700">
+              <span className="mb-1.5 block">Phone number or email you booked with</span>
+              <input className="template-input" autoComplete="tel" placeholder="0991 234 567" value={contact} onChange={(e) => setContact(e.target.value)} />
+            </label>
+            {alert(error)}
+            <button type="submit" disabled={loading} className={`${primaryButton} mt-5 w-full`}>
+              {loading ? "Looking…" : "Find my booking"}
+            </button>
+          </form>
 
-          {result && (
-            <div className="mt-5 border-t border-slate-100 pt-5">
-              <div className="mb-3 flex flex-wrap items-center gap-2">
-                <StatusBadge status={result.status || "Booked"} />
-                <span className="text-sm font-bold text-slate-700">{result.destination}</span>
+          <div className="grid gap-4">
+            <section className={panel}>
+              <h2 className={panelTitle}>Not booked yet?</h2>
+              <p className="mt-1 text-[15px] leading-relaxed text-slate-text">Choose a bus and a seat, then pay a small fee to hold it.</p>
+              <Link href="/trips" className={`${secondaryButton} mt-4 w-full`}>Find a bus</Link>
+            </section>
+            <p className="flex gap-2 px-1 text-sm leading-relaxed text-slate-text">
+              <IconShield className="mt-0.5 h-4 w-4 flex-none text-navy" />
+              <span>
+                {NEVER_ASK_RULE} <Link href="/refunds" className="font-semibold text-navy underline underline-offset-2">Refunds and safety</Link>
+              </span>
+            </p>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-off-white pb-16 text-navy-midnight">
+      <JourneyBand
+        step={over ? undefined : feeDue ? 3 : 4}
+        title={over ? (result.status === "Expired" ? "This booking has expired" : "This booking was cancelled") : feeDue ? "Pay to confirm your seat" : "You have a seat"}
+        subtitle={`Booking ${result.bookingId}`}
+      />
+      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 px-4 pt-4 sm:px-8 lg:grid-cols-[1fr_390px] lg:items-start lg:gap-8 lg:pt-8">
+        <div className="grid gap-4">
+          {result.ticketCode && !over && (
+            <Link href={`/t/${result.ticketCode}`} className="flex min-h-20 items-center gap-4 rounded-[20px] bg-navy px-5 py-4 text-white transition hover:bg-navy-midnight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange">
+              <span className="grid h-12 w-12 flex-none place-items-center rounded-xl bg-orange text-navy-midnight"><IconTicket className="h-6 w-6" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-lg font-extrabold leading-tight">Open my ticket</span>
+                <span className="mt-0.5 block text-sm leading-snug text-white/85">Show its QR code to the conductor when you board.</span>
+              </span>
+              <IconChevronRight className="h-5 w-5 flex-none" />
+            </Link>
+          )}
+
+          {feeDue && (
+            <section className={panel}>
+              <p className="text-sm text-slate-text">Booking fee{seatCount > 1 ? ` for ${seatCount} seats` : ""}</p>
+              <p className="text-[40px] font-extrabold leading-none tracking-[-0.035em] text-navy">{formatMwk(result.bookingFeeAmount!)}</p>
+              {holdUntil && (
+                <p className="mt-4 flex items-center gap-2.5 rounded-xl bg-orange-soft px-3.5 py-3 text-[15px] font-semibold leading-snug text-orange-text">
+                  <IconClock className="h-5 w-5 flex-none" />
+                  <span>We hold your seat until {holdUntil}</span>
+                </p>
+              )}
+              {alert(payError)}
+              <button type="button" onClick={handlePayBookingFee} disabled={payingFee} className={`${primaryButton} mt-5 w-full`}>
+                {payingFee ? "Opening payment…" : `Pay ${formatMwk(result.bookingFeeAmount!)}`}
+              </button>
+              <PaymentMethods />
+            </section>
+          )}
+
+          {!over && feeSettled && !fareSettled && (
+            <section className={panel}>
+              <p className="text-sm text-slate-text">Bus fare{seatCount > 1 ? ` for ${seatCount} seats` : ""}</p>
+              <p className="text-[40px] font-extrabold leading-none tracking-[-0.035em] text-navy">{displayFare != null ? formatMwk(displayFare) : "By SMS"}</p>
+              <p className="mt-3 text-[15px] leading-relaxed text-slate-text">
+                {fareStatus === "cash_selected" ? "You chose to pay the conductor in cash when you board. You can still pay online instead." : "Pay online now, or give it to the conductor in cash when you board."}
+              </p>
+              {alert(fareError || cashError)}
+              <button type="button" onClick={handlePayFareOnline} disabled={payingFare || selectingCash} className={`${fareStatus === "cash_selected" ? secondaryButton : primaryButton} mt-5 w-full`}>
+                {payingFare ? "Opening payment…" : "Pay the fare online"}
+              </button>
+              {fareStatus !== "cash_selected" && (
+                <button type="button" onClick={handleSelectCashFare} disabled={payingFare || selectingCash} className={`${secondaryButton} mt-2.5 w-full`}>
+                  {selectingCash ? "Saving…" : "I will pay in cash"}
+                </button>
+              )}
+              <PaymentMethods />
+            </section>
+          )}
+
+          {fareSettled && (
+            <section className={`${panel} flex flex-wrap items-center justify-between gap-4`}>
+              <div>
+                <p className="flex items-center gap-2 text-[15px] font-bold text-[#0f6b38]">
+                  <span className="grid h-6 w-6 place-items-center rounded-full bg-[#168C4B] text-white"><IconCheck className="h-3.5 w-3.5" /></span>
+                  Bus fare paid
+                </p>
+                <p className="mt-2 text-2xl font-extrabold leading-none tracking-[-0.02em]">{displayFare != null ? formatMwk(displayFare) : ""}</p>
               </div>
+              <button type="button" onClick={() => handleDownloadReceipt("transport_fare")} className={`${secondaryButton} w-full sm:w-auto`}>
+                <IconDownload className="h-5 w-5" />
+                Download receipt
+              </button>
+            </section>
+          )}
 
-              {result.ticketCode && (
-                <Link
-                  href={`/t/${result.ticketCode}`}
-                  className="mb-3 flex items-center justify-between rounded-md border-2 border-navy bg-sky-50 p-4 text-navy"
-                >
-                  <span>
-                    <span className="block text-xs font-black uppercase tracking-wide">Your ticket</span>
-                    <span className="block text-sm">Show its QR code to the conductor when you board.</span>
-                  </span>
-                  <span className="text-sm font-black">Open →</span>
-                </Link>
-              )}
-
-              {result.bookingFeeAmount != null && result.bookingFeeAmount > 0 && !feeSettled && (
-                <div className="mb-3 rounded-md border-2 border-amber-300 bg-amber-50 p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-black uppercase tracking-wide text-amber-800">Booking fee due</p>
-                    <p className="text-lg font-black text-amber-950">{formatMwk(result.bookingFeeAmount)}</p>
-                  </div>
-                  {payError && <p className="mt-2 text-xs font-semibold text-red-700">{payError}</p>}
-                  <button
-                    onClick={handlePayBookingFee}
-                    disabled={payingFee}
-                    className="mt-3 w-full rounded-md bg-amber-500 py-3 text-sm font-black text-amber-950 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {payingFee ? "Starting payment..." : "Pay Booking Fee Now"}
-                  </button>
-                </div>
-              )}
-
-              {feeSettled && !fareSettled && fareStatus !== "cash_selected" && (
-                <div className="mb-3 rounded-md border-2 border-sky-300 bg-sky-50 p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-black uppercase tracking-wide text-sky-800">Transport fare due</p>
-                    <p className="text-lg font-black text-sky-950">{displayFare != null ? formatMwk(displayFare) : "Pending"}</p>
-                  </div>
-                  <p className="mt-1 text-xs text-sky-700">Pay online now, or wait and pay in cash on your travel day.</p>
-                  {fareError && <p className="mt-2 text-xs font-semibold text-red-700">{fareError}</p>}
-                  {cashError && <p className="mt-2 text-xs font-semibold text-red-700">{cashError}</p>}
-                  <button
-                    onClick={handlePayFareOnline}
-                    disabled={payingFare || selectingCash}
-                    className="mt-3 w-full rounded-md bg-sky-600 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {payingFare ? "Starting payment..." : "Pay Fare Online Now"}
-                  </button>
-                  <button
-                    onClick={handleSelectCashFare}
-                    disabled={payingFare || selectingCash}
-                    className="mt-2 w-full rounded-md border-2 border-sky-600 bg-white py-3 text-sm font-black text-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {selectingCash ? "Saving..." : "Pay in Cash on Boarding Day"}
-                  </button>
-                </div>
-              )}
-
-              {feeSettled && !fareSettled && fareStatus === "cash_selected" && (
-                <div className="mb-3 rounded-md border-2 border-sky-300 bg-sky-50 p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-black uppercase tracking-wide text-sky-800">Fare: pay on boarding day</p>
-                    <p className="text-lg font-black text-sky-950">{displayFare != null ? formatMwk(displayFare) : "Pending"}</p>
-                  </div>
-                  <p className="mt-1 text-xs text-sky-700">You&apos;ve chosen to pay this in cash when you board. Changed your mind?</p>
-                  {fareError && <p className="mt-2 text-xs font-semibold text-red-700">{fareError}</p>}
-                  <button
-                    onClick={handlePayFareOnline}
-                    disabled={payingFare}
-                    className="mt-3 w-full rounded-md bg-sky-600 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {payingFare ? "Starting payment..." : "Pay Fare Online Instead"}
-                  </button>
-                </div>
-              )}
-
-              {fareSettled && (
-                <div className="mb-3 rounded-md border-2 border-green-300 bg-green-50 p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-black uppercase tracking-wide text-green-800">Transport fare paid</p>
-                    <p className="text-lg font-black text-green-950">{displayFare != null ? formatMwk(displayFare) : "-"}</p>
-                  </div>
-                  <button
-                    onClick={() => handleDownloadReceipt("transport_fare")}
-                    className="mt-3 w-full rounded-md bg-green-700 py-3 text-sm font-black text-white"
-                  >
-                    Download Receipt
-                  </button>
-                </div>
-              )}
-            </div>
+          {over && (
+            <section className={panel}>
+              <p className="text-[15px] leading-relaxed">
+                {result.status === "Expired" ? "The booking fee was not paid in time, so the seat was given back. You can book again if there are seats left." : "This booking can no longer be used to travel. If you paid the fare, our refund rules explain what you get back."}
+              </p>
+              <Link href="/trips" className={`${primaryButton} mt-5 w-full`}>Find another bus</Link>
+              <Link href="/refunds" className="mt-1 grid min-h-11 place-items-center text-sm font-semibold text-navy underline underline-offset-4">Refund rules</Link>
+            </section>
           )}
         </div>
 
-        <p className="mt-4 px-1 text-center text-sm leading-relaxed text-slate-600">
-          {NEVER_ASK_RULE} <Link href="/refunds" className="font-semibold text-navy underline underline-offset-2">Refunds and safe booking</Link>
-        </p>
-
-        <div className="mt-6 rounded-lg bg-white p-6 text-center shadow-sm">
-          <h2 className="text-lg font-black">Haven&apos;t booked yet?</h2>
-          <p className="mt-1 text-sm text-slate-600">Start a new booking and pay your fee once it&apos;s confirmed.</p>
-          <Link
-            href="/trips"
-            className="mt-4 inline-flex w-full items-center justify-center rounded-md bg-navy py-3.5 text-sm font-black text-white"
+        <div className="grid gap-3">
+          <TripTicket
+            corner={<span className={`rounded-full px-3 py-1 text-[13px] font-bold ${TONES[String(result.status)] ?? (feeDue ? "bg-orange-soft text-orange-text" : "bg-[#e6f4ec] text-[#0f6b38]")}`}>{statusText}</span>}
+            top={<TripLine from={from || "Start"} to={to || from || "Destination"} departs={null} />}
           >
-            Book a Trip
-          </Link>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+              <TicketField label="Date" value={result.travelDate ? formatTripDate(result.travelDate.slice(0, 10)) || result.travelDate : null} />
+              <TicketField label={seatCount === 1 ? "Seat" : "Seats"} value={`${seatCount} seat${seatCount === 1 ? "" : "s"}`} />
+              <TicketField label="Passenger" value={result.name} />
+              <TicketField label="Gets on at" value={result.pickup} empty="Confirmed by SMS" />
+            </dl>
+          </TripTicket>
+          <button type="button" onClick={() => setResult(null)} className="min-h-11 text-sm font-semibold text-navy underline underline-offset-4">
+            Find another booking
+          </button>
         </div>
       </div>
     </main>

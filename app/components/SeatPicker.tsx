@@ -64,21 +64,19 @@ export default function SeatPicker({
   const remaining = seats - free.length;
 
   return (
-    <div className="mt-5 border-t border-slate-100 pt-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-base font-bold">Choose your seat{seats === 1 ? "" : "s"}</h3>
-        <p className={`text-sm ${remaining > 0 ? "text-slate-text" : "font-semibold text-navy"}`} aria-live="polite">
-          {free.length ? `Seat${free.length === 1 ? "" : "s"} ${free.join(", ")}` : ""}
-          {remaining > 0 ? `${free.length ? " · " : ""}tap ${remaining} more` : ""}
-        </p>
-      </div>
-      <div className="mt-3 flex flex-col items-center gap-3 sm:flex-row sm:items-start sm:gap-6">
+    <div>
+      <p className={`text-[15px] leading-snug ${remaining > 0 ? "text-slate-text" : "font-bold text-navy"}`} aria-live="polite">
+        {remaining > 0
+          ? `Tap ${free.length ? `${remaining} more` : remaining === 1 ? "the seat you want" : `the ${remaining} seats you want`}${free.length ? `. You have ${free.join(", ")}` : ""}.`
+          : `You chose ${free.length === 1 ? "seat" : "seats"} ${free.join(", ")}.`}
+      </p>
+      <div className="mt-4 flex flex-col items-center gap-4 sm:flex-row sm:items-start sm:gap-8">
         <div className="max-w-full overflow-x-auto">
           <SeatMap layout={map.layout} mode="pick" taken={map.taken} selected={free} onSeat={(label) => onChange(nextSeatChoice(free, label, seats))} />
         </div>
-        <div className="space-y-3 text-sm text-slate-text sm:pt-8">
+        <div className="space-y-3 text-sm leading-snug text-slate-text sm:max-w-[13rem] sm:pt-16">
           <SeatLegend />
-          <p>The front of the bus is at the top. Seat numbers are on your SMS and the conductor&apos;s list.</p>
+          <p className="text-center sm:text-left">Your seat number is on your ticket and the conductor&apos;s list.</p>
         </div>
       </div>
     </div>
