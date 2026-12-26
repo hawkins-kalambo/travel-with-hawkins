@@ -1,9 +1,9 @@
-// The places a bus can stop at in Malawi: the cities, every district boma and
-// the main trading centres, with the roads that join them.
+// The places a bus can stop at in Malawi: the cities, every district boma, and
+// the familiar trading centres and turn-offs on the main (M) roads. Places on
+// smaller roads are left out on purpose; add one here when buses serve it.
 //
-// Names were checked against the Roads Authority's list of main (M) and
-// secondary (S) roads, the post office list, the list of health centres and
-// news reports.
+// The order along each road was checked on the map in December 2026, against
+// the health facility list and the Roads Authority's list of main roads.
 // Positions are close enough to draw a map and find what is along the way;
 // they are not for navigation.
 
@@ -26,65 +26,43 @@ const CITIES = ["Lilongwe", "Blantyre", "Mzuzu City", "Zomba"];
 
 // By district; the district's own boma comes first where it has the same name.
 const BY_DISTRICT: Record<string, readonly Row[]> = {
-  Chitipa: [["Chitipa", -9.7, 33.27], ["Kameme", -9.57, 33.08], ["Kapoka", -9.8, 33.5], ["Misuku", -9.68, 33.53], ["Wenya", -10.1, 33.57], ["Nthalire", -10.33, 33.63]],
+  Chitipa: [["Chitipa", -9.7, 33.27]],
   Karonga: [
-    ["Karonga", -9.93, 33.93, ["Kalonga"]], ["Songwe Border", -9.58, 33.77, ["Songwe", "Kasumulu"]], ["Kaporo", -9.74, 33.88], ["Ngara", -10.21, 34.08],
-    ["Nyungwe", -10.28, 34.12], ["Uliwa", -10.4, 34.2, ["Wuliwa"]], ["Chilumba", -10.45, 34.24],
+    ["Karonga", -9.94, 33.92, ["Kalonga"]], ["Songwe Border", -9.59, 33.78, ["Songwe", "Kasumulu"]], ["Kaporo", -9.77, 33.88], ["Ngara", -10.23, 34.1],
+    ["Nyungwe", -10.29, 34.11], ["Uliwa", -10.45, 34.21, ["Wuliwa"]], ["Chilumba", -10.44, 34.25],
   ],
-  Rumphi: [
-    ["Rumphi", -11.02, 33.86, ["Rumpi"]], ["Chitimba", -10.58, 34.17], ["Livingstonia", -10.61, 34.11, ["Khondowe"]], ["Chiweta", -10.69, 34.18], ["Phwezi", -10.9, 33.98],
-    ["Bolero", -10.97, 33.73], ["Katowo", -10.83, 33.55, ["Hewe", "Katumbi"]],
-  ],
+  Rumphi: [["Rumphi", -11.02, 33.86, ["Rumpi"]], ["Chitimba", -10.6, 34.17], ["Chiweta", -10.7, 34.19], ["Phwezi", -10.89, 34.04]],
   Mzimba: [
-    ["Mzuzu City", -11.46, 34.02, ["Mzuzu"]], ["Mzimba", -11.9, 33.6], ["Bwengu", -11.06, 33.91], ["Enukweni", -11.2, 33.9], ["Ekwendeni", -11.37, 33.88], ["Chikangawa", -11.85, 33.8],
-    ["Mzimba Turn-off", -11.98, 33.72, ["Mtangatanga"]], ["Champhira", -12.2, 33.63], ["Jenda", -12.36, 33.57], ["Embangweni", -12.17, 33.37, ["Loudon"]], ["Edingeni", -12.0, 33.42],
-    ["Mzalangwe", -11.72, 33.65], ["Kafukule", -11.57, 33.73], ["Euthini", -11.53, 33.42], ["Mbalachanda", -11.42, 33.5], ["Mpherembe", -11.28, 33.6, ["Mperembe"]],
+    ["Mzuzu City", -11.46, 34.02, ["Mzuzu"]], ["Mzimba", -11.9, 33.59], ["Bwengu", -11.06, 33.92], ["Enukweni", -11.18, 33.89], ["Ekwendeni", -11.37, 33.88], ["Chikangawa", -11.84, 33.79],
+    ["Mzimba Turn-off", -11.98, 33.72, ["Mtangatanga"]], ["Champhira", -12.33, 33.61], ["Jenda", -12.35, 33.55],
   ],
-  "Nkhata Bay": [["Nkhata Bay", -11.61, 34.29, ["Nkhatabay", "Nkhata"]], ["Mpamba", -11.56, 34.2], ["Chintheche", -11.83, 34.17, ["Chinteche"]], ["Kande", -11.95, 34.13]],
+  "Nkhata Bay": [["Nkhata Bay", -11.61, 34.29, ["Nkhatabay", "Nkhata"]], ["Mpamba", -11.55, 34.2], ["Chintheche", -11.83, 34.17, ["Chinteche"]], ["Kande", -11.94, 34.11]],
   Likoma: [["Likoma", -12.07, 34.73]],
-  Kasungu: [
-    ["Kasungu", -13.03, 33.48], ["Nkhamenya", -12.52, 33.55, ["Khamenya"]], ["Kaluluma", -12.6, 33.52], ["Chatoloma", -12.78, 33.48], ["Chinkhoma", -13.18, 33.55],
-    ["Mtunthama", -13.05, 33.63], ["Wimbe", -12.98, 33.7], ["Chamama", -12.93, 33.78], ["Santhe", -13.47, 33.35],
-  ],
-  Nkhotakota: [
-    ["Nkhotakota", -12.93, 34.29, ["Kotakota", "Nkhota Kota"]], ["Dwambazi", -12.27, 34.05], ["Dwangwa", -12.52, 34.13], ["Nkhunga", -12.6, 34.17], ["Liwaladzi", -12.72, 34.2],
-    ["Sani", -13.02, 34.3], ["Mkaika", -13.12, 34.3], ["Benga", -13.33, 34.27], ["Mwansambo", -13.31, 34.12],
-  ],
-  Ntchisi: [["Ntchisi", -13.37, 34.0, ["Nchisi"]], ["Malomo", -13.15, 33.85]],
-  Dowa: [["Dowa", -13.65, 33.94], ["Madisi", -13.42, 33.6], ["Mponela", -13.53, 33.74, ["Ponela"]], ["Mtengowanthenga", -13.71, 33.81, ["Mtengo wa Nthenga"]], ["Mvera", -13.72, 34.12], ["Chezi", -13.79, 34.0], ["Bowe", -13.2, 33.8]],
-  Salima: [["Salima", -13.78, 34.46], ["Kaphatenga", -13.73, 34.4], ["Chinguluwe", -13.7, 34.25], ["Khombedza", -13.58, 34.3], ["Senga Bay", -13.73, 34.62, ["Senga"]], ["Chipoka", -13.99, 34.52]],
-  Lilongwe: [
-    ["Lilongwe", -13.97, 33.79], ["Lumbadzi", -13.78, 33.79], ["Kanengo", -13.89, 33.78], ["Nathenje", -14.1, 33.92], ["Likuni", -14.02, 33.7], ["Mitundu", -14.23, 33.77], ["Nkhoma", -14.05, 34.1],
-    ["Namitete", -13.98, 33.35], ["Nsalu", -13.93, 33.45, ["Nsaru"]], ["Kabudula", -13.67, 33.42], ["Nambuma", -13.72, 33.58],
-  ],
-  Mchinji: [["Mchinji", -13.8, 32.88], ["Kamwendo", -13.88, 33.08], ["Kapiri", -13.66, 33.2], ["Mkanda", -13.51, 32.96]],
-  Dedza: [
-    ["Dedza", -14.38, 34.33, ["Deza"]], ["Linthipe", -14.21, 34.1], ["Chimbiya", -14.29, 34.2], ["Bembeke Turn-off", -14.35, 34.4, ["Bembeke"]], ["Lobi", -14.38, 34.05], ["Mayani", -14.17, 34.28], ["Thete", -14.12, 34.02],
-    ["Mua", -14.27, 34.52], ["Mtakataka", -14.32, 34.53], ["Golomoti", -14.43, 34.6],
-  ],
+  Kasungu: [["Kasungu", -13.04, 33.48], ["Nkhamenya", -12.57, 33.5, ["Khamenya"]], ["Chatoloma", -12.7, 33.49], ["Chinkhoma", -13.23, 33.51], ["Santhe", -13.47, 33.39]],
+  Nkhotakota: [["Nkhotakota", -12.92, 34.28, ["Kotakota", "Nkhota Kota"]], ["Dwangwa", -12.51, 34.11], ["Mkaika", -13.23, 34.3], ["Benga", -13.37, 34.27]],
+  Ntchisi: [["Ntchisi", -13.36, 33.91, ["Nchisi"]]],
+  Dowa: [["Dowa", -13.65, 33.94], ["Madisi", -13.41, 33.61], ["Mponela", -13.53, 33.74, ["Ponela"]], ["Mtengowanthenga", -13.67, 33.78, ["Mtengo wa Nthenga"]], ["Chezi", -13.72, 34.03], ["Mvera", -13.74, 34.13]],
+  Salima: [["Salima", -13.78, 34.46], ["Kaphatenga", -13.76, 34.38], ["Chipoka", -13.99, 34.52]],
+  Lilongwe: [["Lilongwe", -13.97, 33.79], ["Lumbadzi", -13.77, 33.8], ["Kanengo", -13.89, 33.79], ["Nathenje", -14.09, 33.91], ["Namitete", -14.02, 33.36]],
+  Mchinji: [["Mchinji", -13.8, 32.89], ["Kamwendo", -13.83, 33.05]],
+  Dedza: [["Dedza", -14.38, 34.33, ["Deza"]], ["Linthipe", -14.18, 34.13], ["Chimbiya", -14.29, 34.16], ["Mtakataka", -14.22, 34.51], ["Mua", -14.28, 34.51], ["Golomoti", -14.41, 34.6]],
   Ntcheu: [
-    ["Ntcheu", -14.82, 34.64, ["Cheo", "Ncheu"]], ["Masasa", -14.45, 34.43], ["Lizulu", -14.52, 34.47], ["Tsangano Turn-off", -14.68, 34.56, ["Biriwiri", "Tsangano"]], ["Kampepuza", -14.89, 34.68], ["Nsipe", -14.95, 34.74], ["Manjawira", -15.0, 34.8],
-    ["Senzani", -15.05, 34.83], ["Kasinje", -14.6, 34.72], ["Sharpevale", -14.7, 34.76, ["Sharpe Vale", "Sharpevaley"]], ["Bilira", -14.8, 34.83],
+    ["Ntcheu", -14.82, 34.64, ["Cheo", "Ncheu"]], ["Lizulu", -14.52, 34.46], ["Tsangano Turn-off", -14.77, 34.57, ["Biriwiri", "Tsangano"]], ["Kampepuza", -14.87, 34.73], ["Nsipe", -14.87, 34.75],
+    ["Salima Turn-off", -14.92, 34.87], ["Manjawira", -15.0, 34.85], ["Senzani", -15.08, 34.86], ["Kasinje", -14.52, 34.68], ["Sharpevale", -14.61, 34.73, ["Sharpe Vale", "Sharpevaley"]],
   ],
-  Balaka: [["Balaka", -14.98, 34.96], ["Chingeni", -15.1, 34.86], ["Phalula", -15.22, 34.89], ["Ulongwe", -14.87, 35.18]],
-  Mangochi: [
-    ["Mangochi", -14.48, 35.26, ["Mangoche"]], ["Monkey Bay", -14.08, 34.92], ["Cape Maclear", -14.02, 34.84, ["Chembe"]], ["Nankumba", -14.3, 34.85], ["Malindi", -14.37, 35.24], ["Lungwena", -14.2, 35.22], ["Makanjira", -13.71, 35.04, ["Makanjila"]],
-    ["Namwera", -14.36, 35.48], ["Chiponde", -14.4, 35.63],
-  ],
-  Machinga: [["Machinga", -15.17, 35.3], ["Liwonde", -15.07, 35.22], ["Nsanama", -14.97, 35.52], ["Ntaja", -14.87, 35.53], ["Nayuchi", -14.83, 35.8]],
-  Zomba: [
-    ["Zomba", -15.39, 35.32], ["Malosa", -15.23, 35.33], ["Domasi", -15.28, 35.38], ["Songani", -15.32, 35.38], ["Thondwe", -15.47, 35.25], ["Chingale", -15.35, 35.2], ["Jali", -15.48, 35.47],
-    ["Mayaka", -15.58, 35.45],
-  ],
-  Chiradzulu: [["Chiradzulu", -15.68, 35.14], ["Namadzi", -15.54, 35.19], ["Njuli", -15.7, 35.12]],
-  Blantyre: [["Blantyre", -15.79, 35.0, ["Blantire"]], ["Limbe", -15.81, 35.06], ["Lunzu", -15.66, 35.01], ["Lirangwe", -15.54, 34.98, ["Lilangwe"]], ["Mdeka", -15.45, 34.93], ["Chileka", -15.68, 34.96]],
-  Neno: [["Neno", -15.4, 34.65], ["Zalewa", -15.34, 34.89, ["Zaleya", "Sarewa"]], ["Lisungwi", -15.4, 34.78]],
-  Mwanza: [["Mwanza", -15.6, 34.52], ["Kunenekude", -15.52, 34.65]],
-  Phalombe: [["Phalombe", -15.81, 35.65], ["Misewu Folo", -15.68, 35.5, ["Misewufolo"]], ["Migowi", -15.72, 35.6]],
-  Mulanje: [["Mulanje", -16.03, 35.52], ["Chonde", -16.02, 35.4], ["Chitakale", -16.02, 35.48], ["Nkando", -15.93, 35.36], ["Muloza", -16.06, 35.75]],
-  Thyolo: [["Thyolo", -16.07, 35.14, ["Cholo"]], ["Bvumbwe", -15.92, 35.07], ["Luchenza", -16.01, 35.31], ["Mikolongwe", -15.87, 35.22], ["Thekerani", -16.28, 35.2]],
-  Chikwawa: [["Chikwawa", -16.03, 34.8, ["Chikhwawa"]], ["Thabwa", -15.97, 34.87], ["Nchalo", -16.27, 34.92], ["Ngabu", -16.46, 34.9], ["Livunzu", -16.08, 34.9]],
-  Nsanje: [["Nsanje", -16.92, 35.26], ["Bangula", -16.58, 35.12], ["Tengani", -16.73, 35.2], ["Marka", -17.1, 35.28], ["Fatima", -16.47, 35.15], ["Makhanga", -16.52, 35.2]],
+  Balaka: [["Balaka", -14.98, 34.96], ["Chingeni", -14.95, 34.89], ["Phalula", -15.22, 34.89], ["Ulongwe", -14.84, 35.17]],
+  Mangochi: [["Mangochi", -14.48, 35.26, ["Mangoche"]], ["Monkey Bay", -14.08, 34.91], ["Namwera", -14.36, 35.5], ["Chiponde", -14.37, 35.6]],
+  Machinga: [["Machinga", -15.18, 35.3], ["Liwonde", -15.07, 35.23]],
+  Zomba: [["Zomba", -15.39, 35.32], ["Malosa", -15.21, 35.35], ["Domasi", -15.28, 35.4], ["Songani", -15.32, 35.39], ["Thondwe", -15.49, 35.24]],
+  Chiradzulu: [["Chiradzulu", -15.7, 35.18], ["Namadzi", -15.55, 35.19], ["Njuli", -15.71, 35.12]],
+  Blantyre: [["Blantyre", -15.79, 35.0, ["Blantire"]], ["Limbe", -15.81, 35.06], ["Lunzu", -15.63, 35.02], ["Lirangwe", -15.53, 35.02, ["Lilangwe"]], ["Mdeka", -15.46, 34.94]],
+  Neno: [["Neno", -15.4, 34.65], ["Zalewa", -15.34, 34.89, ["Zaleya", "Sarewa"]]],
+  Mwanza: [["Mwanza", -15.6, 34.51]],
+  Phalombe: [["Phalombe", -15.8, 35.65]],
+  Mulanje: [["Mulanje", -16.03, 35.51], ["Chitakale", -16.03, 35.5], ["Muloza", -16.08, 35.74]],
+  Thyolo: [["Thyolo", -16.07, 35.14, ["Cholo"]], ["Bvumbwe", -15.93, 35.08], ["Luchenza", -16.01, 35.31]],
+  Chikwawa: [["Chikwawa", -16.04, 34.8, ["Chikhwawa"]], ["Thabwa", -16.04, 34.86], ["Nchalo", -16.26, 34.89], ["Ngabu", -16.46, 34.89]],
+  Nsanje: [["Nsanje", -16.93, 35.26], ["Bangula", -16.57, 35.11], ["Marka", -17.12, 35.23]],
 };
 
 export const MALAWI_PLACES: readonly MalawiPlace[] = Object.entries(BY_DISTRICT).flatMap(([district, rows]) =>
@@ -107,69 +85,47 @@ export type MalawiRoad = { id: string; name: string; places: readonly string[] }
 
 // How slow a road is next to the M1, so a long journey stays on the main roads
 // as buses do. Roads not named here are smaller ones.
-const SLOWER: Record<string, number> = { m1: 1, m3: 1, m8: 1, m2: 1, m12: 1, m14: 1, m26: 1, m22: 1, m6: 1, m5: 1.1, m18: 1.2, m10: 1.1, "monkey-bay": 1.1, s144: 1.2 };
+const SLOWER: Record<string, number> = { m1: 1, m2: 1, m3: 1, m6: 1, m8: 1, m12: 1, m14: 1, m22: 1, m24: 1, m26: 1, m5: 1.1, m10: 1.1, m18: 1.2, "m18-east": 1.5 };
 const SMALL_ROAD = 1.7;
 
 /** The main roads, each with its stops in order. */
 export const MALAWI_ROADS: readonly MalawiRoad[] = [
   {
     id: "m1",
-    name: "M1, Songwe border to Nsanje",
+    name: "M1, Songwe border to Marka",
     places: [
-      "Songwe Border", "Kaporo", "Karonga", "Ngara", "Nyungwe", "Uliwa", "Chilumba", "Chitimba", "Chiweta", "Phwezi", "Bwengu", "Enukweni", "Ekwendeni", "Mzuzu City", "Chikangawa",
-      "Mzimba Turn-off", "Champhira", "Jenda", "Nkhamenya", "Kaluluma", "Chatoloma", "Kasungu", "Chinkhoma", "Madisi", "Mponela", "Mtengowanthenga", "Lumbadzi", "Kanengo", "Lilongwe",
-      "Nathenje", "Linthipe", "Chimbiya", "Dedza", "Bembeke Turn-off", "Masasa", "Lizulu", "Tsangano Turn-off", "Ntcheu", "Kampepuza", "Nsipe", "Manjawira", "Senzani", "Chingeni", "Phalula", "Zalewa",
-      "Mdeka", "Lirangwe", "Lunzu", "Blantyre", "Thabwa", "Chikwawa", "Nchalo", "Ngabu", "Bangula", "Tengani", "Nsanje", "Marka",
+      "Songwe Border", "Kaporo", "Karonga", "Ngara", "Nyungwe", "Uliwa", "Chitimba", "Chiweta", "Phwezi", "Bwengu", "Enukweni", "Ekwendeni", "Mzuzu City", "Chikangawa", "Mzimba Turn-off", "Champhira",
+      "Jenda", "Nkhamenya", "Chatoloma", "Kasungu", "Chinkhoma", "Madisi", "Mponela", "Mtengowanthenga", "Lumbadzi", "Kanengo", "Lilongwe", "Nathenje", "Linthipe", "Chimbiya", "Dedza", "Lizulu",
+      "Tsangano Turn-off", "Ntcheu", "Kampepuza", "Nsipe", "Salima Turn-off", "Chingeni", "Manjawira", "Senzani", "Phalula", "Zalewa", "Mdeka", "Lirangwe", "Lunzu", "Blantyre", "Thabwa", "Chikwawa",
+      "Nchalo", "Ngabu", "Bangula", "Nsanje", "Marka",
     ],
   },
   {
     id: "m5",
-    name: "Lakeshore road (M5), Mzuzu to Balaka",
+    name: "M5, the lakeshore road",
     places: [
-      "Mzuzu City", "Mpamba", "Nkhata Bay", "Chintheche", "Kande", "Dwambazi", "Dwangwa", "Nkhunga", "Liwaladzi", "Nkhotakota", "Sani", "Mkaika", "Benga", "Khombedza", "Kaphatenga", "Salima", "Chipoka", "Mua", "Mtakataka",
-      "Golomoti", "Kasinje", "Sharpevale", "Bilira", "Balaka",
+      "Mzuzu City", "Mpamba", "Nkhata Bay", "Chintheche", "Kande", "Dwangwa", "Nkhotakota", "Mkaika", "Benga", "Kaphatenga", "Salima", "Chipoka", "Mtakataka", "Mua", "Golomoti", "Kasinje", "Sharpevale",
+      "Salima Turn-off",
     ],
   },
-  { id: "m3", name: "Blantyre to Zomba, Mangochi and Chiponde (M3)", places: ["Blantyre", "Limbe", "Njuli", "Namadzi", "Thondwe", "Zomba", "Songani", "Domasi", "Malosa", "Machinga", "Liwonde", "Ulongwe", "Mangochi", "Namwera", "Chiponde"] },
-  { id: "m8", name: "Zalewa road to Zomba (M8)", places: ["Chingeni", "Balaka", "Liwonde"] },
-  { id: "s127", name: "Masasa to Golomoti", places: ["Masasa", "Golomoti"] },
-  { id: "m10", name: "Golomoti to Monkey Bay", places: ["Golomoti", "Nankumba", "Monkey Bay"] },
-  { id: "monkey-bay", name: "Mangochi to Cape Maclear", places: ["Mangochi", "Nankumba", "Monkey Bay", "Cape Maclear"] },
-  { id: "s129", name: "Mangochi to Makanjira", places: ["Mangochi", "Malindi", "Lungwena", "Makanjira"] },
-  { id: "s131", name: "Liwonde to Nayuchi", places: ["Liwonde", "Nsanama", "Ntaja", "Nayuchi"] },
-  { id: "m2", name: "Blantyre to Thyolo, Mulanje and Muloza (M2)", places: ["Limbe", "Bvumbwe", "Thyolo", "Luchenza", "Chonde", "Chitakale", "Mulanje", "Muloza"] },
-  { id: "m4", name: "Midima road (M4)", places: ["Limbe", "Mikolongwe", "Nkando", "Chitakale"] },
-  { id: "s144", name: "Zomba to Phalombe and Mulanje", places: ["Zomba", "Jali", "Mayaka", "Misewu Folo", "Migowi", "Phalombe", "Chitakale"] },
-  { id: "chiradzulu", name: "Njuli to Chiradzulu", places: ["Njuli", "Chiradzulu"] },
-  { id: "s139", name: "Lirangwe to Chingale and Machinga", places: ["Lirangwe", "Chingale", "Machinga"] },
-  { id: "s151", name: "Thyolo to Bangula", places: ["Thyolo", "Thekerani", "Makhanga", "Bangula"] },
-  { id: "s152", name: "Thabwa to Fatima", places: ["Thabwa", "Livunzu", "Fatima", "Makhanga"] },
-  { id: "m6", name: "Zalewa to Mwanza (M6)", places: ["Zalewa", "Kunenekude", "Mwanza"] },
-  { id: "neno", name: "Zalewa to Neno", places: ["Zalewa", "Lisungwi", "Neno"] },
-  { id: "chileka", name: "Blantyre to Chileka", places: ["Blantyre", "Chileka"] },
-  { id: "m12", name: "Lilongwe to Mchinji (M12)", places: ["Lilongwe", "Namitete", "Kamwendo", "Mchinji"] },
-  { id: "m14", name: "Lilongwe to Salima (M14)", places: ["Kanengo", "Chezi", "Mvera", "Chinguluwe", "Kaphatenga", "Salima", "Senga Bay"] },
-  { id: "m18", name: "Mchinji to Kasungu and Nkhotakota (M18)", places: ["Kamwendo", "Kapiri", "Santhe", "Kasungu", "Mtunthama", "Wimbe", "Chamama", "Nkhotakota"] },
-  { id: "m7", name: "Dowa, Ntchisi and Mwansambo road", places: ["Mtengowanthenga", "Dowa", "Ntchisi", "Mwansambo", "Benga"] },
-  { id: "malomo", name: "Ntchisi to Malomo", places: ["Ntchisi", "Malomo", "Bowe", "Mponela"] },
-  { id: "lilongwe-west", name: "Lilongwe to Nambuma, Kabudula and Santhe", places: ["Lilongwe", "Nambuma", "Kabudula", "Santhe"] },
-  { id: "nsalu", name: "Lilongwe to Nsalu", places: ["Lilongwe", "Likuni", "Nsalu"] },
-  { id: "mitundu", name: "Lilongwe to Mitundu", places: ["Lilongwe", "Mitundu"] },
-  { id: "nkhoma", name: "Nathenje to Nkhoma", places: ["Nathenje", "Nkhoma"] },
-  { id: "lobi", name: "Linthipe to Lobi", places: ["Linthipe", "Lobi"] },
-  { id: "thete", name: "Linthipe to Thete", places: ["Linthipe", "Thete"] },
-  { id: "mayani", name: "Dedza to Mayani", places: ["Dedza", "Mayani"] },
-  { id: "s134", name: "Ntcheu to Kasinje", places: ["Ntcheu", "Kasinje"] },
-  { id: "mkanda", name: "Mchinji to Mkanda", places: ["Mchinji", "Mkanda"] },
-  { id: "m22", name: "Mzimba turn-off to Mzimba (M22)", places: ["Mzimba Turn-off", "Mzimba"] },
-  { id: "m9", name: "Jenda to Embangweni, Edingeni and Mzimba", places: ["Jenda", "Embangweni", "Edingeni", "Mzimba"] },
-  { id: "old-m1", name: "Old M1, Mzimba to Mzuzu", places: ["Mzimba", "Mzalangwe", "Kafukule", "Mzuzu City"] },
-  { id: "mzimba-west", name: "Mzimba to Euthini and Mpherembe", places: ["Mzimba", "Euthini", "Mbalachanda", "Mpherembe"] },
-  { id: "livingstonia", name: "Chitimba to Livingstonia", places: ["Chitimba", "Livingstonia"] },
-  { id: "m24", name: "Rumphi to Nthalire and Chitipa (M24)", places: ["Bwengu", "Rumphi", "Bolero", "Katowo", "Nthalire", "Wenya", "Chitipa"] },
-  { id: "m26", name: "Karonga to Chitipa (M26)", places: ["Karonga", "Kapoka", "Chitipa"] },
-  { id: "misuku", name: "Kapoka to Misuku", places: ["Kapoka", "Misuku"] },
-  { id: "kameme", name: "Chitipa to Kameme", places: ["Chitipa", "Kameme"] },
+  { id: "m3", name: "M3, Blantyre to Zomba, Mangochi and Chiponde", places: ["Blantyre", "Limbe", "Njuli", "Namadzi", "Thondwe", "Zomba", "Songani", "Domasi", "Malosa", "Machinga", "Liwonde", "Ulongwe", "Mangochi", "Namwera", "Chiponde"] },
+  { id: "m8", name: "M8, Chingeni to Liwonde", places: ["Chingeni", "Balaka", "Liwonde"] },
+  { id: "m2", name: "M2, Blantyre to Mulanje and Muloza", places: ["Limbe", "Bvumbwe", "Thyolo", "Luchenza", "Chitakale", "Mulanje", "Muloza"] },
+  { id: "m6", name: "M6, Zalewa to Mwanza", places: ["Zalewa", "Mwanza"] },
+  { id: "m10", name: "M10, Golomoti to Monkey Bay and Mangochi", places: ["Golomoti", "Monkey Bay", "Mangochi"] },
+  { id: "m12", name: "M12, Lilongwe to Mchinji", places: ["Lilongwe", "Namitete", "Kamwendo", "Mchinji"] },
+  { id: "m14", name: "M14, Lilongwe to Salima", places: ["Kanengo", "Chezi", "Mvera", "Kaphatenga", "Salima"] },
+  { id: "m18", name: "M18, Mchinji to Kasungu", places: ["Kamwendo", "Santhe", "Chinkhoma"] },
+  { id: "m18-east", name: "M18, Kasungu to Nkhotakota", places: ["Kasungu", "Nkhotakota"] },
+  { id: "m26", name: "M26, Karonga to Chitipa", places: ["Karonga", "Chitipa"] },
+  // Short roads from a main road to a boma or town just off it.
+  { id: "m24", name: "To Rumphi", places: ["Bwengu", "Rumphi"] },
+  { id: "m22", name: "To Mzimba", places: ["Mzimba Turn-off", "Mzimba"] },
+  { id: "chilumba", name: "To Chilumba", places: ["Uliwa", "Chilumba"] },
+  { id: "dowa", name: "To Dowa and Ntchisi", places: ["Mtengowanthenga", "Dowa", "Ntchisi"] },
+  { id: "neno", name: "To Neno", places: ["Zalewa", "Neno"] },
+  { id: "chiradzulu", name: "To Chiradzulu", places: ["Njuli", "Chiradzulu"] },
+  { id: "phalombe", name: "Zomba to Phalombe and Mulanje", places: ["Zomba", "Phalombe", "Chitakale"] },
 ];
 
 /** Kilometres in a straight line, for choosing the quicker road. */

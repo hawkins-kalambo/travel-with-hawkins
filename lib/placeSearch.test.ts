@@ -31,6 +31,7 @@ test("trading centres are found, with their district", () => {
   assert.equal(values("jen")[0], "Jenda");
   assert.equal(searchPlaces("jenda", UNIS)[0].detail, "Mzimba");
   assert.equal(values("mpon")[0], "Mponela");
+  assert.equal(values("salima")[0], "Salima");
   assert.equal(searchPlaces("Dedza", UNIS)[0].detail, undefined);
 });
 

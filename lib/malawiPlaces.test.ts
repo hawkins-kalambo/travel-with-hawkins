@@ -22,7 +22,7 @@ test("the M1 passes the trading centres between Lilongwe and Blantyre", () => {
   const road = placesAlong("Lilongwe", "Blantyre");
   assert.equal(road[0], "Lilongwe");
   assert.equal(road.at(-1), "Blantyre");
-  for (const stop of ["Nathenje", "Dedza", "Lizulu", "Ntcheu", "Kampepuza", "Zalewa", "Lunzu"]) assert.ok(road.includes(stop), stop);
+  for (const stop of ["Nathenje", "Dedza", "Lizulu", "Ntcheu", "Kampepuza", "Chingeni", "Zalewa", "Lunzu"]) assert.ok(road.includes(stop), stop);
 });
 
 test("the lakeshore road is used where it is the way to go", () => {
@@ -41,6 +41,14 @@ test("a long journey stays on the main road", () => {
   assert.deepEqual(placesAlong("Songwe Border", "Marka"), [...m1]);
   const zomba = placesAlong("Lilongwe", "Zomba");
   assert.ok(zomba.includes("Ntcheu") && zomba.includes("Balaka") && zomba.includes("Liwonde"));
+});
+
+test("stops are in the order the map shows", () => {
+  const inOrder = (from: string, to: string, stops: string[]) => assert.deepEqual(placesAlong(from, to).filter((place) => stops.includes(place)), stops);
+  inOrder("Karonga", "Mzuzu City", ["Ngara", "Nyungwe", "Uliwa", "Chitimba", "Chiweta", "Phwezi"]);
+  inOrder("Lilongwe", "Blantyre", ["Kampepuza", "Nsipe", "Salima Turn-off", "Chingeni", "Manjawira", "Senzani", "Phalula", "Zalewa"]);
+  inOrder("Salima", "Golomoti", ["Chipoka", "Mtakataka", "Mua"]);
+  inOrder("Zomba", "Liwonde", ["Songani", "Domasi", "Malosa", "Machinga"]);
 });
 
 test("the island and unknown places have no road", () => {
