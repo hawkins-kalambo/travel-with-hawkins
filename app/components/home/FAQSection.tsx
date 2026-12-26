@@ -13,20 +13,20 @@ const faqItems = (fee: string) => [
 export default function FAQSection({ bookingFee }: { bookingFee: number | null }) {
   const items = faqItems(bookingFee ? `the ${formatMwk(bookingFee)} booking fee` : "the booking fee");
   return (
-    <section id="help-center" aria-labelledby="questions-heading" className="mx-auto grid max-w-[1168px] scroll-mt-24 gap-x-[72px] px-5 pb-14 pt-14 sm:px-6 md:grid-cols-[1fr_2fr] md:grid-rows-[auto_1fr] lg:pb-[92px] lg:pt-[84px]">
-      <h2 id="questions-heading" className="text-[25px] font-extrabold leading-tight tracking-[-0.02em] text-navy lg:text-[34px]">Questions</h2>
+    <section id="help-center" aria-labelledby="questions-heading" className="mx-auto grid max-w-[1168px] scroll-mt-24 gap-x-[72px] px-5 pb-9 pt-9 sm:px-6 md:grid-cols-[1fr_2fr] md:grid-rows-[auto_1fr] lg:pb-[92px] lg:pt-[84px]">
+      <h2 id="questions-heading" className="text-[21px] font-extrabold leading-tight tracking-[-0.02em] text-navy lg:text-[34px]">Questions</h2>
       <div className="mt-1.5 md:row-span-2 md:mt-0">
         {items.map((item, index) => (
           <details key={item.q} open={index === 0} className="group border-b border-border-light">
-            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-2 text-base font-bold leading-snug text-navy-midnight focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/50 lg:min-h-[62px] lg:text-lg [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-1.5 text-[15px] font-bold leading-snug text-navy-midnight focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/50 lg:min-h-[62px] lg:text-lg [&::-webkit-details-marker]:hidden">
               {item.q}
               <IconChevronDown className="h-5 w-5 shrink-0 text-orange-text transition group-open:rotate-180" />
             </summary>
-            <p className="pb-[18px] text-[15px] leading-relaxed text-[#33435c] lg:text-base">{item.a}</p>
+            <p className="pb-3.5 text-sm leading-relaxed text-[#33435c] lg:text-base">{item.a}</p>
           </details>
         ))}
       </div>
-      <p className="mt-[18px] text-base text-slate-text md:mt-2">
+      <p className="mt-3.5 text-sm text-slate-text lg:text-base md:mt-2">
         Still need help?{" "}
         <Link href="/contact" className="font-bold text-orange-text underline underline-offset-2">
           Contact us

@@ -16,9 +16,9 @@ const MIN_PER_ROW = 12;
 
 function Logo({ partner, hidden = false }: { partner: Partner; hidden?: boolean }) {
   return (
-    <li aria-hidden={hidden || undefined} className="flex h-20 w-40 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 sm:h-24 sm:w-48">
+    <li aria-hidden={hidden || undefined} className="flex h-14 w-28 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 sm:h-24 sm:w-48">
       {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed link from storage */}
-      <img src={partner.logoUrl} alt={hidden ? "" : partner.name} title={partner.name} loading="lazy" className="max-h-12 max-w-full object-contain sm:max-h-14" />
+      <img src={partner.logoUrl} alt={hidden ? "" : partner.name} title={partner.name} loading="lazy" className="max-h-9 max-w-full object-contain sm:max-h-14" />
     </li>
   );
 }
@@ -70,19 +70,19 @@ export default function OperatorPartnersSection() {
   ];
 
   return (
-    <section aria-labelledby="partners-heading" className="bg-white px-4 py-14 sm:px-8 sm:py-16">
+    <section aria-labelledby="partners-heading" className="bg-white px-4 py-9 sm:px-8 sm:py-16">
       <div className="mx-auto max-w-6xl">
         <div className="mx-auto max-w-2xl text-center">
-          <h2 id="partners-heading" className="text-2xl font-black text-navy sm:text-3xl">On the road with our partners</h2>
-          <p className="mt-2 text-slate-text">Trusted bus companies and transport operators sell their seats on Travel With Hawkins.</p>
+          <h2 id="partners-heading" className="text-[21px] font-extrabold tracking-[-0.02em] text-navy sm:text-3xl">On the road with our partners</h2>
+          <p className="mt-1 text-sm text-slate-text sm:text-base">Trusted bus companies and transport operators sell their seats on Travel With Hawkins.</p>
         </div>
 
-        <dl className="mx-auto mt-8 grid max-w-3xl grid-cols-3 gap-4 text-center">
+        <dl className="mx-auto mt-5 grid max-w-3xl grid-cols-3 gap-4 text-center">
           {stats.map((s) => (
             <div key={s.label}>
               <dt className="sr-only">{s.label}</dt>
               <dd>
-                <span className="block text-3xl font-black text-orange-text sm:text-4xl">{s.value}</span>
+                <span className="block text-2xl font-black text-orange-text sm:text-4xl">{s.value}</span>
                 <span className="mt-1 block text-xs font-semibold text-slate-text sm:text-sm">{s.label}</span>
               </dd>
             </div>
@@ -91,14 +91,14 @@ export default function OperatorPartnersSection() {
 
         {scrolls ? (
           <div
-            className="twh-marquee-wrap relative mt-10 space-y-4 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
+            className="twh-marquee-wrap relative mt-6 space-y-3 sm:mt-10 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
           >
             {rows.map((row, i) => (
               <Row key={i} partners={row} reverse={i === 1} labelled={partners.length >= SPLIT_FROM || i === 0} />
             ))}
           </div>
         ) : (
-          <ul className="mt-10 flex flex-wrap justify-center gap-4" aria-label="Partner operators">
+          <ul className="mt-6 flex flex-wrap justify-center gap-3 sm:mt-10" aria-label="Partner operators">
             {partners.map((p) => <Logo key={p.id} partner={p} />)}
           </ul>
         )}

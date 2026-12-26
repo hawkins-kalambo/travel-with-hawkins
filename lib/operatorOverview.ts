@@ -33,7 +33,7 @@ export async function buildOperatorOverview(operatorId: string, operatorStatus: 
     supabaseAdmin.from("vehicles").select("id, status, service_type, seat_layout").eq("operator_id", operatorId),
     supabaseAdmin
       .from("routes")
-      .select("id, origin_district, destination_district, status, review_status, pending_fare")
+      .select("id, origin_district, destination_district, status, review_status, pending_fare, pending_stops")
       .eq("operator_id", operatorId)
       .eq("route_type", "general"),
   ]);
@@ -97,7 +97,7 @@ export async function buildOperatorOverview(operatorId: string, operatorStatus: 
       routesSubmitted: count("submitted"),
       routesToFix: count("changes_requested"),
       routesDraft: count("draft"),
-      fareChangesWaiting: routes.filter((r) => r.pending_fare !== null).length,
+      fareChangesWaiting: routes.filter((r) => r.pending_fare !== null || Boolean(r.pending_stops)).length,
       upcomingTrips: upcomingCount,
     },
     upcoming,

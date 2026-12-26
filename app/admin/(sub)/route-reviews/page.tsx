@@ -7,7 +7,7 @@ import { formatDuration } from "@/lib/routeStops";
 import type { OperatorRoute } from "@/app/operator/_components/portal/types";
 import { buttonPrimary, buttonSecondary, inputClass, Notice, Pill } from "@/app/operator/_components/portal/ui";
 
-type Review = OperatorRoute & { operator: { id: string; name: string } | null; kind: "route" | "fare" };
+type Review = OperatorRoute & { operator: { id: string; name: string } | null; kind: "route" | "stops" | "fare" };
 
 function when(iso: string | null): string {
   if (!iso) return "";
@@ -19,6 +19,8 @@ function ReviewCard({ review, onDone }: { review: Review; onDone: (message: stri
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState<"approve" | "changes" | null>(null);
   const [error, setError] = useState("");
+  // On a live route, what the operator asks for is in pendingStops.
+  const asked = review.kind === "stops" && review.pendingStops ? review.pendingStops : { fare: review.fare, arrivalMinutes: review.arrivalMinutes, stops: review.stops };
   const label = `${review.origin} → ${review.destination}`;
 
   const decide = async (decision: "approve" | "changes") => {
@@ -39,6 +41,8 @@ function ReviewCard({ review, onDone }: { review: Review; onDone: (message: stri
         decision === "approve"
           ? review.kind === "fare"
             ? `New fare approved for ${label}.`
+            : review.kind === "stops"
+            ? `New stops and prices for ${label} are on sale.`
             : `${label} approved and on sale. The operator can now add trips.`
           : `Sent back to ${review.operator?.name ?? "the operator"} with your note.`
       );
@@ -57,7 +61,7 @@ function ReviewCard({ review, onDone }: { review: Review; onDone: (message: stri
           <h2 className="mt-1 text-base font-semibold text-slate-900">{label}</h2>
           <p className="mt-1 text-sm text-slate-600">Sent {when(review.submittedAt)}</p>
         </div>
-        <Pill tone={review.kind === "fare" ? "orange" : "blue"}>{review.kind === "fare" ? "Fare change" : "New or changed route"}</Pill>
+        <Pill tone={review.kind === "route" ? "blue" : "orange"}>{review.kind === "fare" ? "Fare change" : review.kind === "stops" ? "New stops and prices" : "New or changed route"}</Pill>
       </div>
 
       {review.kind === "fare" ? (
@@ -72,24 +76,28 @@ function ReviewCard({ review, onDone }: { review: Review; onDone: (message: stri
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
           <div>
             <dt className="text-slate-500">Fare per seat</dt>
-            <dd className="font-semibold text-slate-900">{formatMwk(review.fare)}</dd>
+            <dd className="font-semibold text-slate-900">
+              {asked.fare !== review.fare && <span className="mr-1 font-normal text-slate-500 line-through">{formatMwk(review.fare)}</span>}
+              {formatMwk(asked.fare)}
+            </dd>
           </div>
           <div>
             <dt className="text-slate-500">Journey</dt>
-            <dd className="font-semibold text-slate-900">{review.arrivalMinutes ? formatDuration(review.arrivalMinutes) : "Not given"}</dd>
+            <dd className="font-semibold text-slate-900">{asked.arrivalMinutes ? formatDuration(asked.arrivalMinutes) : "Not given"}</dd>
           </div>
           <div className="sm:col-span-3">
-            <dt className="text-slate-500">Boarding points</dt>
+            <dt className="text-slate-500">Stops, with the price from {review.origin}</dt>
             <dd>
-              {review.stops.length === 0 ? (
+              {asked.stops.length === 0 ? (
                 <span className="font-semibold text-red-700">None. Ask the operator to add at least where the bus leaves from.</span>
               ) : (
                 <ol className="mt-1 space-y-1">
-                  {review.stops.map((stop, i) => (
-                    <li key={stop.id} className="flex gap-2 text-slate-900">
+                  {asked.stops.map((stop, i) => (
+                    <li key={`${i}-${stop.label}`} className="flex gap-2 text-slate-900">
                       <span className="w-5 text-right text-slate-400">{i + 1}.</span>
-                      <span className="font-semibold">{stop.label}</span>
+                      <span className="font-semibold">{stop.label}{stop.place && stop.place !== stop.label && i > 0 ? ` (${stop.place})` : ""}</span>
                       <span className="text-slate-500">{i === 0 ? "departure" : `+${formatDuration(stop.minutesAfterStart)}`}</span>
+                      {i > 0 && <span className="ml-auto whitespace-nowrap text-slate-900">{stop.fareFromStart === null ? "Pick-up only" : formatMwk(stop.fareFromStart)}</span>}
                     </li>
                   ))}
                 </ol>
@@ -132,7 +140,7 @@ function ReviewCard({ review, onDone }: { review: Review; onDone: (message: stri
               disabled={busy !== null || (review.kind === "route" && review.stops.length === 0)}
               className={buttonPrimary}
             >
-              {busy === "approve" ? "Approving…" : review.kind === "fare" ? "Approve new fare" : "Approve and put on sale"}
+              {busy === "approve" ? "Approving…" : review.kind === "fare" ? "Approve new fare" : review.kind === "stops" ? "Approve stops and prices" : "Approve and put on sale"}
             </button>
             <button type="button" onClick={() => setAsking(true)} disabled={busy !== null} className={buttonSecondary}>Ask for changes</button>
           </>
@@ -177,7 +185,7 @@ export default function RouteReviewsPage() {
     <div className="mx-auto max-w-4xl space-y-5">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">Route reviews</h1>
-        <p className="mt-1 text-sm text-slate-600">New routes and fare changes from operators. Approving a route puts it on sale so the operator can add trips.</p>
+        <p className="mt-1 text-sm text-slate-600">New routes, stops and fare changes from operators. Approving a route puts it on sale so the operator can add trips.</p>
       </div>
       {message && <Notice tone="success">{message}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}

@@ -14,7 +14,21 @@ export type ActiveRoute = {
   destinationDistrict: string | null;
   // Who runs it — several operators can run the same towns.
   operatorName: string | null;
+  /** Set when the trip is only part of the route: where to get on and off. */
+  segment: { boardingStopId: string | null; boardingLabel: string; dropoffStopId: string | null; routeFrom: string; routeTo: string } | null;
 };
+
+function parseSegment(value: unknown): ActiveRoute["segment"] {
+  const row = value as Record<string, unknown> | null | undefined;
+  if (!row) return null;
+  return {
+    boardingStopId: row.boardingStopId ? String(row.boardingStopId) : null,
+    boardingLabel: String(row.boardingLabel ?? ""),
+    dropoffStopId: row.dropoffStopId ? String(row.dropoffStopId) : null,
+    routeFrom: String(row.routeFrom ?? ""),
+    routeTo: String(row.routeTo ?? ""),
+  };
+}
 
 function parseRoutesResponse(data: unknown): ActiveRoute[] {
   const record = data as { success?: boolean; routes?: unknown } | null;
@@ -41,6 +55,7 @@ function parseRoutesResponse(data: unknown): ActiveRoute[] {
         operatorName: (row.operator as Record<string, unknown> | null | undefined)?.display_name
           ? String((row.operator as Record<string, unknown>).display_name)
           : null,
+        segment: parseSegment(row.segment),
       };
     })
     .filter((r) => r.id);
@@ -77,6 +92,17 @@ export async function fetchGeneralRoutes(origin: string, destination: string): P
   try {
     const params = new URLSearchParams({ originDistrict: origin, destinationDistrict: destination, type: "general", status: "active" });
     const res = await fetch(`/api/routes?${params.toString()}`, { cache: "no-store" });
+    if (!res.ok) return [];
+    return parseRoutesResponse(await res.json());
+  } catch {
+    return [];
+  }
+}
+
+/** Every route that takes people between two places, including longer ones that stop at both. */
+export async function fetchRoutesBetween(from: string, to: string): Promise<ActiveRoute[]> {
+  try {
+    const res = await fetch(`/api/routes/between?${new URLSearchParams({ from, to }).toString()}`, { cache: "no-store" });
     if (!res.ok) return [];
     return parseRoutesResponse(await res.json());
   } catch {

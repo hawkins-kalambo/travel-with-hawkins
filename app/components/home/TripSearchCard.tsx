@@ -64,13 +64,13 @@ export default function TripSearchCard({
   };
 
   const day = (active: boolean) =>
-    `relative flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-xl border-[1.5px] px-2 text-[15px] font-bold text-navy transition lg:flex-none lg:px-[18px] ${
+    `relative flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-xl border-[1.5px] px-2 text-sm font-bold text-navy transition lg:flex-none lg:text-[15px] lg:px-[18px] ${
       active ? "border-navy bg-[#e4ecf7]" : "border-[#b9c5d8] bg-white hover:border-navy"
     }`;
 
   return (
     <form id="trip-search" ref={formRef} onSubmit={submit} noValidate className="scroll-mt-24 text-navy-midnight">
-      <div className="grid gap-3 lg:grid-cols-[1fr_190px_210px]">
+      <div className="grid gap-2.5 lg:grid-cols-[1fr_190px_210px] lg:gap-3">
         <div className={`${box} relative grid lg:grid-cols-[1fr_74px_1fr]`}>
           <PlaceField label="From" inputRef={fromRef} value={from} onChange={onFromChange} universities={universities} exclude={to} invalid={tried && !from} className="pr-16 lg:pr-0" />
           <div className="mx-4 h-px bg-border-light lg:hidden" />
@@ -78,15 +78,15 @@ export default function TripSearchCard({
             type="button"
             onClick={onSwap}
             aria-label="Swap From and To"
-            className="absolute right-3.5 top-1/2 z-10 -mt-[23px] grid h-[46px] w-[46px] place-items-center rounded-full border-[1.5px] border-[#b9c5d8] bg-white text-navy transition hover:border-navy lg:static lg:m-auto"
+            className="absolute right-3.5 top-1/2 z-10 -mt-[22px] grid h-11 w-11 place-items-center rounded-full border-[1.5px] border-[#b9c5d8] bg-white text-navy transition hover:border-navy lg:static lg:m-auto"
           >
-            <IconArrowLeftRight className="h-5 w-5 rotate-90 lg:rotate-0" />
+            <IconArrowLeftRight className="h-[18px] w-[18px] rotate-90 lg:h-5 lg:w-5 lg:rotate-0" />
           </button>
           <PlaceField label="To" value={to} onChange={onToChange} universities={universities} exclude={from} invalid={tried && !to} className="pr-16 lg:pr-0" />
         </div>
 
         <fieldset className="min-w-0 lg:order-last lg:col-span-3 lg:flex lg:items-center lg:gap-4">
-          <legend className="mb-2 text-[13px] font-semibold text-slate-text lg:float-left lg:mb-0 lg:text-[15px]">Travel date</legend>
+          <legend className="mb-1.5 text-xs font-semibold text-slate-text lg:float-left lg:mb-0 lg:text-[15px]">Travel date</legend>
           <div className="flex gap-2 lg:flex-1 lg:items-center lg:gap-2.5">
             <button type="button" className={day(Boolean(today) && travelDate === today)} aria-pressed={travelDate === today} onClick={() => onDateChange(today)}>
               Today
@@ -116,10 +116,10 @@ export default function TripSearchCard({
           </div>
         </fieldset>
 
-        <div className={`${box} flex items-center justify-between py-2 pl-4 pr-1.5`} role="group" aria-label="Passengers">
-          <div>
-            <p className="text-[13px] font-semibold text-slate-text">Passengers</p>
-            <p className="text-lg font-semibold leading-tight" aria-live="polite">{seats}</p>
+        <div className={`${box} flex items-center justify-between py-0.5 pl-4 pr-1 lg:py-2 lg:pr-1.5`} role="group" aria-label="Passengers">
+          <div className="flex items-baseline gap-2 lg:block">
+            <p className="text-sm font-semibold text-slate-text lg:text-[13px]">Passengers</p>
+            <p className="text-base font-bold leading-tight lg:text-lg lg:font-semibold" aria-live="polite">{seats}</p>
           </div>
           <div className="flex">
             <button type="button" className={stepper} aria-label="One passenger less" disabled={seats <= 1} onClick={() => onSeatsChange(seats - 1)}>
@@ -134,7 +134,7 @@ export default function TripSearchCard({
         <button
           type="submit"
           aria-busy={searching}
-          className="relative min-h-[58px] overflow-hidden rounded-2xl bg-orange px-5 text-lg font-extrabold text-navy-midnight transition hover:bg-orange-bright focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/40"
+          className="relative min-h-[50px] overflow-hidden rounded-xl bg-orange px-5 text-base lg:min-h-[58px] lg:rounded-2xl lg:text-lg font-extrabold text-navy-midnight transition hover:bg-orange-bright focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/40"
         >
           <span className={`inline-flex items-center gap-2.5 transition-opacity ${searching ? "opacity-0" : ""}`}>
             <IconSearch className="h-5 w-5" />
@@ -151,7 +151,7 @@ export default function TripSearchCard({
       <p className="mt-3 text-sm font-semibold text-red-700 empty:hidden" role="alert">
         {tried && problem ? problem : ""}
       </p>
-      <p className="mt-3 text-sm leading-normal text-slate-text lg:hidden">Pay with Airtel Money, TNM Mpamba or card. Ticket by SMS.</p>
+      <p className="mt-2.5 text-center text-xs leading-normal text-slate-text lg:hidden">Pay by Airtel Money, Mpamba or card. Ticket by SMS.</p>
     </form>
   );
 }

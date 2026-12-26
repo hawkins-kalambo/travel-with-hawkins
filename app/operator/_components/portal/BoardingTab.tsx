@@ -312,6 +312,7 @@ export default function BoardingTab() {
             <p className="mt-1 text-base font-semibold text-slate-900">
               {resultPassenger.name} · {seatText(resultPassenger)}
               {resultPassenger.boardingStop ? <span className="block text-sm font-normal text-slate-600">{resultPassenger.boardingStop}</span> : null}
+              {resultPassenger.getsOff ? <span className="block text-base font-bold">Gets off at {resultPassenger.getsOff}</span> : null}
             </p>
           )}
           {"note" in result && result.note && <p className="mt-1 text-sm text-slate-700">{result.note}</p>}
@@ -359,7 +360,7 @@ export default function BoardingTab() {
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-slate-900">{p.name}</p>
                     <p className="text-xs text-slate-600">
-                      {[seatText(p), p.boardingStop, p.bookingId].filter(Boolean).join(" · ")}
+                      {[seatText(p), p.boardingStop, p.getsOff && `off at ${p.getsOff}`, p.bookingId].filter(Boolean).join(" · ")}
                     </p>
                     {!check.ok && <p className="text-xs font-semibold text-red-700">{p.status === "Cancelled" || p.status === "Expired" ? p.status : "Not confirmed"}</p>}
                   </div>

@@ -73,6 +73,39 @@ function FareChange({ route, onDone }: { route: OperatorRoute; onDone: (message:
   );
 }
 
+/** New stops and prices on a live route, waiting for approval. */
+function StopsInReview({ route, onDone }: { route: OperatorRoute; onDone: (message: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const withdraw = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await authFetch(`/api/operators/routes/${route.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pendingStops: null }),
+      });
+      const result = await response.json();
+      if (result.success) onDone("Change withdrawn.");
+      else setError(result.error || "Couldn't withdraw the change");
+    } catch {
+      setError("Couldn't reach the server. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+      <span>New stops and prices in review</span>
+      <button type="button" onClick={() => void withdraw()} disabled={busy} className="font-semibold text-navy underline-offset-2 hover:underline disabled:opacity-50">
+        {busy ? "Withdrawing…" : "Withdraw"}
+      </button>
+      {error && <span className="text-red-700">{error}</span>}
+    </div>
+  );
+}
+
 export default function RoutesTab({ canManage, onChanged }: { canManage: boolean; onChanged: () => void }) {
   const [routes, setRoutes] = useState<OperatorRoute[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -140,7 +173,7 @@ export default function RoutesTab({ canManage, onChanged }: { canManage: boolean
       <div className="space-y-5">
         <PageHeading
           title={existing ? `${existing.origin} → ${existing.destination}` : prefill ? "Return trip" : "New route"}
-          subtitle={existing ? "Changes go back to Travel with Hawkins for review." : "Choose the towns, fare and boarding points. We check every new route before it goes on sale, usually within a day."}
+          subtitle={existing ? existing.live ? "Your current stops and prices keep selling until we approve the change." : "Changes go back to Travel with Hawkins for review." : "Choose the towns, your stops and the prices. We check every new route before it goes on sale, usually within a day."}
         />
         <RouteEditor route={existing} prefill={prefill} onDone={done} onCancel={() => setEditing(null)} />
       </div>
@@ -197,8 +230,8 @@ export default function RoutesTab({ canManage, onChanged }: { canManage: boolean
 
                   {route.stops.length > 0 && (
                     <p className="mt-3 text-sm text-slate-700">
-                      <span className="font-semibold">Boards at: </span>
-                      {route.stops.map((s, i) => (i === 0 ? s.label : `${s.label} (+${formatDuration(s.minutesAfterStart)})`)).join(" · ")}
+                      <span className="font-semibold">{route.stops.some((s) => s.fareFromStart !== null) ? "Stops: " : "Boards at: "}</span>
+                      {route.stops.map((s, i) => (i === 0 ? s.label : `${s.label} (${[`+${formatDuration(s.minutesAfterStart)}`, s.fareFromStart !== null && formatMwk(s.fareFromStart)].filter(Boolean).join(", ")})`)).join(" · ")}
                     </p>
                   )}
 
@@ -224,7 +257,18 @@ export default function RoutesTab({ canManage, onChanged }: { canManage: boolean
                           {deleting === route.id ? "Deleting…" : "Delete draft"}
                         </button>
                       )}
-                      {canManage && route.reviewStatus === "approved" && route.live && <FareChange route={route} onDone={done} />}
+                      {canManage && route.reviewStatus === "approved" && route.live && (
+                        route.pendingStops ? (
+                          <StopsInReview route={route} onDone={done} />
+                        ) : (
+                          <>
+                            <button type="button" onClick={() => { setMessage(""); setEditing(route); }} className={buttonSecondary}>
+                              {route.stops.some((s) => s.fareFromStart !== null) ? "Change stops and prices" : "Add stops and prices"}
+                            </button>
+                            <FareChange route={route} onDone={done} />
+                          </>
+                        )
+                      )}
                       <button type="button" onClick={() => askAbout({ kind: "route", id: route.id, label: `${route.origin} → ${route.destination}` })} className={`${askButtonClass} ml-auto`}>
                         Ask about this
                       </button>

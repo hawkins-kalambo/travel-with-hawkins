@@ -67,7 +67,7 @@ export default function ServiceSearch({ tab, onTabChange: setTab, busForm, onBoo
                 tabIndex={active ? 0 : -1}
                 onClick={() => setTab(id)}
                 onKeyDown={onTabKey}
-                className={`flex min-h-16 flex-col items-center justify-center gap-1 px-1 py-2.5 text-[13px] font-bold transition first:rounded-tl-[22px] last:rounded-tr-[22px] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-orange/40 sm:flex-row sm:gap-2.5 sm:text-base ${
+                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 py-2 text-xs sm:text-[13px] font-bold transition first:rounded-tl-[22px] last:rounded-tr-[22px] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-orange/40 sm:flex-row sm:gap-2.5 sm:text-base ${
                   active ? "text-navy shadow-[inset_0_-3px_0_var(--orange)]" : "text-slate-text hover:text-navy"
                 }`}
               >
@@ -78,7 +78,7 @@ export default function ServiceSearch({ tab, onTabChange: setTab, busForm, onBoo
           })}
         </div>
 
-        <div className="p-4 sm:px-7 sm:pb-6 sm:pt-6">
+        <div className="p-3.5 sm:px-7 sm:pb-6 sm:pt-6">
           <div role="tabpanel" id="service-panel-bus" aria-labelledby="service-tab-bus" hidden={tab !== "bus"}>
             {busForm}
           </div>

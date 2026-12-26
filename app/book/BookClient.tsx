@@ -16,6 +16,7 @@ import type { ActiveRoute } from "@/lib/routesClient";
 import type { ActiveUniversity } from "@/lib/universitiesClient";
 import { lookupBuses, lookupRoutes, malawiToday, resolveTrip } from "@/lib/tripLookup";
 import {
+  addDays,
   buildBookingPayload,
   buildTripsHref,
   formatTripDate,
@@ -117,8 +118,8 @@ export default function BookClient({
 
     fetch("/api/settings", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
-      .then((settings) => {
-        const fee = Number((settings as { booking_fee?: unknown } | null)?.booking_fee);
+      .then((result) => {
+        const fee = Number((result as { settings?: { booking_fee?: unknown } } | null)?.settings?.booking_fee);
         if (Number.isFinite(fee) && fee >= 0) setBookingFee(fee);
       })
       .catch(() => {});
@@ -143,9 +144,9 @@ export default function BookClient({
   const busKey = routes ? `${tripKey}|${travelDate}` : "";
   const [busResult, setBusResult] = useState<{ key: string; buses: BusOption[] } | null>(null);
   useEffect(() => {
-    if (!routes) return;
+    if (!routes || !trip) return;
     let cancelled = false;
-    lookupBuses(routes.map((route) => route.id), travelDate).then((buses) => {
+    lookupBuses(routes.map((route) => route.id), travelDate, trip).then((buses) => {
       if (!cancelled) setBusResult({ key: busKey, buses: sortBuses(buses, "earliest") });
     });
     return () => {
@@ -169,8 +170,15 @@ export default function BookClient({
   const maxSeats = chosenBus ? Math.max(1, Math.min(10, chosenBus.seatsLeft)) : 10;
   const farePerSeat = chosenBus?.fare || routeChoice?.fare || 0;
   // The bus's own stops, when its operator listed them; the first is the default.
-  const busStops = chosenBus?.stops ?? [];
+  const segment = routeChoice?.segment ?? null;
+  const busStops = chosenBus
+    ? chosenBus.stops
+    : segment?.boardingStopId
+      ? [{ id: segment.boardingStopId, label: segment.boardingLabel, time: "" }]
+      : [];
   const boardingStop = busStops.find((stop) => stop.id === stopId) ?? busStops[0] ?? null;
+  const pickupText = boardingStop ? [boardingStop.label, boardingStop.time].filter(Boolean).join(", ") : null;
+  const nextDay = chosenBus?.journey?.day ?? 0;
   const isCampus = trip?.kind === "campus";
 
   const changeDate = (value: string) => {
@@ -259,6 +267,8 @@ export default function BookClient({
             departureId: chosenBus?.departureId,
             referralCode: code,
             boardingStop,
+            dropoffStopId: chosenBus ? chosenBus.journey?.dropoffStopId : segment?.dropoffStopId,
+            partOfRoute: Boolean(segment),
             seatLabels: chosenBus && hasSeatMap ? seatLabels : undefined,
           })
         ),
@@ -385,12 +395,15 @@ export default function BookClient({
                             if (seats > bus.seatsLeft) setSeats(Math.max(1, bus.seatsLeft));
                           }}
                         />
-                        <span className="w-11 shrink-0 text-base font-extrabold text-navy sm:w-14 sm:text-lg">{bus.departureTime}</span>
+                        <span className="w-12 shrink-0 text-base font-extrabold tracking-[-0.02em] text-navy sm:w-14 sm:text-lg">{bus.departureTime}</span>
                         <span className="min-w-0 flex-1">
-                          <span className="flex flex-wrap items-center gap-x-2 font-semibold leading-snug">
+                          <span className="flex flex-wrap items-center gap-x-2 text-sm font-semibold leading-snug sm:text-base">
                             {bus.operator.name}
                             <OperatorStars rating={bus.operator.rating} />
                           </span>
+                          {bus.journey && bus.journey.day > 0 && (
+                            <span className="block text-xs font-semibold text-orange-text">Next day, {formatTripDate(addDays(travelDate, bus.journey.day))}</span>
+                          )}
                           <span className={`block text-xs ${bus.available && bus.seatsLeft <= 5 ? "font-semibold text-amber-700" : "text-slate-text"}`}>
                             {seatsLeftLabel(bus)}
                           </span>
@@ -478,7 +491,7 @@ export default function BookClient({
                 <Field label="Email (optional)">
                   <input className="template-input" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
                 </Field>
-                {busStops.length > 1 && (
+                {chosenBus && busStops.length > 1 && (
                   <Field label="Where will you board?">
                     <select className="template-input" value={boardingStop?.id ?? ""} onChange={(event) => setStopId(event.target.value)}>
                       {busStops.map((stop) => (
@@ -566,7 +579,8 @@ export default function BookClient({
           seats={booked ? seats : Math.min(seats, maxSeats)}
           bus={chosenBus}
           operator={booked?.operator || chosenBus?.operator.name || routeChoice?.operatorName || null}
-          pickup={boardingStop ? `${boardingStop.label}, ${boardingStop.time}` : routeChoice?.pickupLabel || null}
+          pickup={pickupText ?? (routeChoice?.pickupLabel || null)}
+          boardingDate={nextDay > 0 ? addDays(travelDate, nextDay) : null}
           farePerSeat={booked?.fare ?? farePerSeat}
           bookingFee={booked?.bookingFeeAmount ?? bookingFee}
           seatNumbers={booked ? booked.seatNumbers ?? [] : hasSeatMap ? seatLabels : []}
@@ -612,6 +626,7 @@ function Summary({
   bus,
   operator,
   pickup,
+  boardingDate,
   farePerSeat,
   bookingFee,
   seatNumbers = [],
@@ -623,6 +638,8 @@ function Summary({
   bus: BusOption | null;
   operator: string | null;
   pickup: string | null;
+  /** When the bus reaches the traveller's stop on the day after it sets off. */
+  boardingDate: string | null;
   farePerSeat: number;
   bookingFee: number | null;
   seatNumbers?: string[];
@@ -637,6 +654,7 @@ function Summary({
         <Row label="Date" value={`${formatTripDate(date)}${bus ? `, ${bus.departureTime}` : ""}`} />
         {operator && <Row label="Bus" value={operator} />}
         {pickup && <Row label="Pickup" value={pickup} />}
+        {boardingDate && <Row label="Get on" value={`${formatTripDate(boardingDate)} (next day)`} />}
         <Row label="Passengers" value={passengersLabel(seats)} />
         {seatNumbers.length > 0 && <Row label={seatNumbers.length === 1 ? "Seat" : "Seats"} value={[...seatNumbers].sort((a, b) => Number(a) - Number(b)).join(", ")} />}
       </dl>

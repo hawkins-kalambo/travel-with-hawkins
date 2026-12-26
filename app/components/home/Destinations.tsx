@@ -16,18 +16,18 @@ const DESTINATIONS = [
 ];
 
 const shade = "absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-b from-navy-midnight/0 to-navy-midnight/90";
-const tile = "relative overflow-hidden rounded-3xl bg-navy text-left text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange";
+const tile = "relative overflow-hidden rounded-2xl bg-navy text-left lg:rounded-3xl text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange";
 
 /** Popular destinations: picking one fills in the search and changes the view at the top. */
 export default function Destinations({ onPick }: { onPick: (place: string) => void }) {
   const [open, setOpen] = useState(0);
 
   return (
-    <section aria-labelledby="destinations-heading" className="pt-14 lg:pt-[84px]">
-      <div className="mx-auto mb-[18px] flex max-w-[1168px] flex-wrap items-end justify-between gap-x-6 gap-y-2 px-5 sm:px-6 lg:mb-6">
+    <section aria-labelledby="destinations-heading" className="pt-9 lg:pt-[84px]">
+      <div className="mx-auto mb-3 flex max-w-[1168px] flex-wrap items-end justify-between gap-x-6 gap-y-2 px-5 sm:px-6 lg:mb-6">
         <div>
-          <h2 id="destinations-heading" className="text-[25px] font-extrabold leading-tight tracking-[-0.02em] text-navy lg:text-[34px]">Popular destinations</h2>
-          <p className="mt-1.5 text-[15px] leading-normal text-slate-text lg:text-[17px]">Choose a place and watch the road change.</p>
+          <h2 id="destinations-heading" className="text-[21px] font-extrabold leading-tight tracking-[-0.02em] text-navy lg:text-[34px]">Popular destinations</h2>
+          <p className="mt-1 text-sm leading-normal text-slate-text lg:text-[17px]">Choose a place and watch the road change.</p>
         </div>
         <Link href="/routes" className="hidden min-h-11 items-center gap-1.5 text-base font-bold text-navy hover:text-orange-text lg:inline-flex">
           See all routes
@@ -36,22 +36,22 @@ export default function Destinations({ onPick }: { onPick: (place: string) => vo
       </div>
 
       {/* Phones and tablets: swipe through the towns. */}
-      <div className={`${styles.swipe} flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1.5 sm:px-6 lg:hidden`}>
+      <div className={`${styles.swipe} flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-5 pb-1.5 sm:px-6 lg:hidden`}>
         {DESTINATIONS.map((place) => (
-          <button key={place.value} type="button" onClick={() => onPick(place.value)} className={`${tile} h-[366px] w-[278px] flex-none snap-center`}>
-            <Image src={place.photo} alt="" fill sizes="278px" className="object-cover" style={{ objectPosition: place.position }} />
+          <button key={place.value} type="button" onClick={() => onPick(place.value)} className={`${tile} h-[176px] w-[138px] flex-none snap-start scroll-ml-5`}>
+            <Image src={place.photo} alt="" fill sizes="138px" className="object-cover" style={{ objectPosition: place.position }} />
             <span className={shade} />
-            <span className="absolute bottom-5 left-5">
-              <span className="block text-3xl font-extrabold leading-none tracking-[-0.02em]">{place.name}</span>
-              <span className="mt-2 inline-flex items-center gap-1.5 text-[15px] font-bold">
+            <span className="absolute bottom-3 left-3">
+              <span className="block text-lg font-extrabold leading-none tracking-[-0.02em]">{place.name}</span>
+              <span className="mt-1 inline-flex items-center gap-1 text-xs font-bold">
                 Find buses
-                <IconChevronRight className="h-[17px] w-[17px]" />
+                <IconChevronRight className="h-3 w-3" />
               </span>
             </span>
           </button>
         ))}
       </div>
-      <Link href="/routes" className="mx-5 mt-2 inline-flex min-h-11 items-center gap-1.5 text-base font-bold text-navy sm:mx-6 lg:hidden">
+      <Link href="/routes" className="mx-5 mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-navy sm:mx-6 lg:hidden">
         See all routes
         <IconChevronRight className="h-[18px] w-[18px]" />
       </Link>

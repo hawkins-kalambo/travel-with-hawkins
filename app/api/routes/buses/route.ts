@@ -4,6 +4,7 @@ import { jsonError } from "@/lib/apiResponse";
 import { isRateLimited } from "@/lib/rateLimit";
 import { getClientIp } from "@/lib/clientIp";
 import { loadBuses } from "@/lib/busesServer";
+import { isTown } from "@/lib/places";
 
 // Bus choice part 3: the scheduled buses a traveller can pick for their
 // route options on one date. Public; lib/busesServer.ts decides what it shows.
@@ -22,7 +23,12 @@ export async function GET(request: NextRequest) {
   if (!routeIds.length) return jsonError("routeIds is required", 400);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(travelDate)) return jsonError("travelDate must be YYYY-MM-DD", 400);
 
-  const buses = await loadBuses(routeIds, travelDate);
+  // Only part of the route: times and fares are for the traveller's stops.
+  const from = params.get("from")?.trim() ?? "";
+  const to = params.get("to")?.trim() ?? "";
+  const between = isTown(from) && isTown(to) && from !== to ? { from, to } : undefined;
+
+  const buses = await loadBuses(routeIds, travelDate, between);
   if (!buses) return jsonError("Unable to load buses right now", 500);
   return NextResponse.json({ success: true, buses });
 }

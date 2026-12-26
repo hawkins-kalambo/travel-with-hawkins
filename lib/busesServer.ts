@@ -4,8 +4,9 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { countReservedSeats, seatsLeft } from "@/lib/seatAvailability";
 import { isDepartureInPast } from "@/lib/departureSchedule";
 import { signOperatorImages } from "@/lib/operatorMedia";
-import { loadStops } from "@/lib/operatorRoutes";
-import { addMinutesToTime } from "@/lib/routeStops";
+import { loadStops, toSegmentStops } from "@/lib/operatorRoutes";
+import { addMinutesToTime, dayOffset } from "@/lib/routeStops";
+import { boardingChoices, routePoints, segmentBetween } from "@/lib/routeSegments";
 import { featureLabel } from "@/lib/vehicleFeatures";
 import { loadRatingSummaries } from "@/lib/tripReviewsServer";
 import { publicRating } from "@/lib/tripReviews";
@@ -24,15 +25,22 @@ type RouteRow = {
   fare: number | null;
   status: string;
   arrival_minutes: number | null;
+  origin_district?: string | null;
+  destination_district?: string | null;
   operator?: { id?: string; display_name?: string | null; status?: string | null; logo_path?: string | null } | null;
 };
 
-/** Buses for these routes on one date, earliest first; null when they can't be loaded. */
-export async function loadBuses(routeIds: string[], travelDate: string) {
+/**
+ * Buses for these routes on one date, earliest first; null when they can't be
+ * loaded. With `between`, times and fares are for that part of each route, and
+ * buses that don't sell it are left out. The date is the day the bus leaves
+ * its first stop; `journey.day` says when a later stop falls on the next day.
+ */
+export async function loadBuses(routeIds: string[], travelDate: string, between?: { from: string; to: string }) {
   if (!routeIds.length) return [];
   const { data: routeRows, error: routeError } = await supabaseAdmin
     .from("routes")
-    .select("id, fare, status, arrival_minutes, operator:operators(id, display_name, status, logo_path)")
+    .select("id, fare, status, arrival_minutes, origin_district, destination_district, operator:operators(id, display_name, status, logo_path)")
     .in("id", routeIds);
   if (routeError) return null;
 
@@ -111,17 +119,37 @@ export async function loadBuses(routeIds: string[], travelDate: string) {
       const left = seatsLeft(capacity, held);
       const logoPath = route.operator?.logo_path;
 
-      const departureTime = String(row.departure_time).slice(0, 5);
+      const startTime = String(row.departure_time).slice(0, 5);
+      const stops = toSegmentStops(stopRows, route.id);
+      const at = (minutes: number) => ({ time: addMinutesToTime(startTime, minutes), day: dayOffset(startTime, minutes) });
+
+      // The traveller's part of a town-to-town route.
+      const towns = { origin: route.origin_district ?? "", destination: route.destination_district ?? "", fare: route.fare, arrivalMinutes: route.arrival_minutes };
+      const points = towns.destination ? routePoints(towns, stops) : [];
+      const segment = between && towns.destination ? segmentBetween(points, between.from, between.to) : null;
+      const whole = !between || !towns.destination || (towns.origin === between.from && towns.destination === between.to);
+      if (!segment && !whole) return null;
+
+      const departureTime = segment ? at(segment.from.minutes ?? 0).time : startTime;
+      const arrivalMinutes = segment ? segment.to.minutes : route.arrival_minutes;
       return {
         departureId: row.id,
         routeId: route.id,
         departureTime,
-        stops: stopRows
-          .filter((stop) => stop.route_id === route.id)
-          .sort((a, b) => a.position - b.position)
-          .map((stop) => ({ id: stop.id, label: stop.label, time: addMinutesToTime(departureTime, stop.minutes_after_start) })),
-        arrivalTime: route.arrival_minutes ? addMinutesToTime(departureTime, route.arrival_minutes) : null,
-        fare: route.fare,
+        stops: (segment ? boardingChoices(points, stops, segment.from) : stops)
+          .map((stop) => ({ id: stop.id, label: stop.label, time: at(stop.minutesAfterStart).time })),
+        arrivalTime: arrivalMinutes ? at(arrivalMinutes).time : null,
+        fare: segment?.fare || route.fare,
+        journey: segment
+          ? {
+              whole: segment.whole,
+              dropoffStopId: segment.to.stopId,
+              day: at(segment.from.minutes ?? 0).day,
+              minutes: arrivalMinutes ? arrivalMinutes - (segment.from.minutes ?? 0) : null,
+              // Every place people can get on or off, with its price from the start.
+              points: points.map((point) => ({ place: point.place, fare: point.fare, ...(point.minutes === null ? { time: null, day: 0 } : at(point.minutes)) })),
+            }
+          : null,
         capacity,
         seatsLeft: left,
         available: left > 0,
@@ -143,5 +171,5 @@ export async function loadBuses(routeIds: string[], travelDate: string) {
       };
     })
     .filter((bus): bus is NonNullable<typeof bus> => bus !== null)
-    .sort((a, b) => a.departureTime.localeCompare(b.departureTime));
+    .sort((a, b) => (a.journey?.day ?? 0) - (b.journey?.day ?? 0) || a.departureTime.localeCompare(b.departureTime));
 }

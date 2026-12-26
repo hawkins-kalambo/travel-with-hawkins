@@ -104,3 +104,25 @@ test("shows the bus's public details, approved photos, logo and seats left — n
   assert.deepEqual(photoStatusFilter, ["approved"]);
   assert.doesNotMatch(JSON.stringify(body), /MZ 1234|registration/);
 });
+
+test("between two stops: the part's times and fare, and nothing for a town the bus doesn't sell", async () => {
+  Object.assign(tables.routes[0], { origin_district: "Karonga", destination_district: "Mzuzu City", arrival_minutes: 210 });
+  tables.route_departures[0].departure_time = "23:00:00";
+  tables.route_stops = [
+    { id: "s1", route_id: R1, position: 1, label: "Depot", place: "Karonga", minutes_after_start: 0, fare_from_start: null },
+    { id: "s2", route_id: R1, position: 2, label: "Uliwa market", place: "Uliwa", minutes_after_start: 80, fare_from_start: 10000 },
+    { id: "s3", route_id: R1, position: 3, label: "Chiweta", place: "Chiweta", minutes_after_start: 120, fare_from_start: 24000 },
+  ];
+  const find = async (from: string, to: string) => (await (await GET(req(new URLSearchParams({ routeIds: R1, travelDate: DATE, from, to }).toString()))).json()).buses;
+  const [bus] = await find("Uliwa", "Mzuzu City");
+  assert.equal(bus.fare, 35000);
+  assert.equal(bus.departureTime, "00:20");
+  assert.equal(bus.arrivalTime, "02:30");
+  assert.equal(bus.journey.day, 1);
+  assert.equal(bus.journey.minutes, 130);
+  assert.deepEqual(bus.stops, [{ id: "s2", label: "Uliwa market", time: "00:20" }]);
+  assert.deepEqual(bus.journey.points.map((p: { place: string }) => p.place), ["Karonga", "Uliwa", "Chiweta", "Mzuzu City"]);
+  assert.equal((await find("Karonga", "Mzuzu City"))[0].fare, 45000);
+  assert.equal((await find("Mzuzu City", "Uliwa")).length, 0);
+  assert.equal((await find("Uliwa", "Rumphi")).length, 0);
+});

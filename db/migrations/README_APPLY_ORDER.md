@@ -241,3 +241,4 @@ are correct even before this is applied; this makes the database agree.
 - `2026_12_22d_service_requests.sql` — service_requests (taxi, airport, car hire, tour requests from the website and WhatsApp)
 - `2026_12_23_close_direct_table_access.sql` — bookings, settings, admins and payout_requests are server-only (applied 23 Dec 2026)
 - `2026_12_23b_operator_email_codes_and_table_grants.sql` — operator_email_codes, and no table rights for anon/authenticated (apply before deploying the code)
+- `2026_12_27_stop_prices.sql` — route_stops.place / fare_from_start, routes.pending_stops, bookings.dropoff_stop_id, save_route_stops() (NOT applied yet; apply before deploying the code, which reads the new columns)

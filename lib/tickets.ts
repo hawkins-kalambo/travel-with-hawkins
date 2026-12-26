@@ -33,6 +33,8 @@ export type BoardingPassenger = {
   seats: number;
   seatNumbers: string[];
   boardingStop: string | null;
+  /** Where they get off, when it is before the end of the route. */
+  getsOff?: string | null;
   status: string;
   bookingFeeStatus: string;
   paymentMode: string | null;

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { canonicalBusTown } from "@/lib/tripSearchData";
 import { jsonError } from "@/lib/apiResponse";
 import { requireOperatorUser } from "@/lib/operatorAuth";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
@@ -9,6 +10,8 @@ import { loadStops, replaceStops, routeFields, ROUTE_COLUMNS, toOperatorRoute, t
 // Edit, send for review, or (on a live route) propose a new fare.
 //   { ...route, submit?: boolean }  -> edit a draft or sent-back route
 //   { pendingFare: number }          -> ask to change a live route's fare
+//   { stops, fare, arrivalMinutes }  -> ask to change a live route's stops and prices
+//   { pendingStops: null }           -> withdraw that change
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -34,15 +37,34 @@ export async function PATCH(request: NextRequest, context: Context) {
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const now = new Date().toISOString();
 
-  // A live route: only its fare can change, and only through a review.
+  // A live route: its fare, stops and prices can change, and only through a review.
   if (!operatorCanEditRoute(existing.review_status, existing.status === "active")) {
-    if (body.pendingFare === null) {
+    if (body.pendingStops === null) {
+      const { error } = await supabaseAdmin.from("routes").update({ pending_stops: null }).eq("id", id);
+      if (error) return jsonError("Unable to withdraw the change", 500);
+    } else if (Array.isArray(body.stops)) {
+      // The towns the route runs between stay as they are.
+      const moved = ([["origin", existing.origin_district], ["destination", existing.destination_district]] as const)
+        .some(([key, town]) => body[key] !== undefined && canonicalBusTown(body[key]) !== canonicalBusTown(town));
+      if (moved) return jsonError("The towns of a route on sale can't change. Add a new route instead.", 400);
+      const parsed = parseOperatorRoute({ ...body, origin: existing.origin_district, destination: existing.destination_district });
+      if (!parsed.ok) return jsonError(parsed.error, 400);
+      const { fare, arrivalMinutes, stops } = parsed.route;
+      const { error } = await supabaseAdmin
+        .from("routes")
+        .update({ pending_stops: { fare, arrivalMinutes, stops }, pending_fare: null, submitted_at: now })
+        .eq("id", id);
+      if (error) return jsonError("Unable to send the change", 500);
+    } else if (body.pendingFare === null) {
       const { error } = await supabaseAdmin.from("routes").update({ pending_fare: null }).eq("id", id);
       if (error) return jsonError("Unable to withdraw the fare change", 500);
     } else {
       const fare = Number(body.pendingFare);
       if (!Number.isInteger(fare) || fare < 100 || fare > 5_000_000) return jsonError("Enter the new fare per seat in MWK", 400);
       if (fare === existing.fare) return jsonError("That is already the fare", 400);
+      if (existing.pending_stops) return jsonError("Your new stops and prices are being reviewed. Withdraw them first to change only the fare.", 409);
+      const highest = Math.max(0, ...(await loadStops([id])).map((stop) => Number(stop.fare_from_start) || 0));
+      if (fare <= highest) return jsonError(`The fare must be more than your price to the last stop (MWK ${highest.toLocaleString("en-US")}). Change your stops and prices instead.`, 400);
       const { error } = await supabaseAdmin.from("routes").update({ pending_fare: fare, submitted_at: now }).eq("id", id);
       if (error) return jsonError("Unable to send the fare change", 500);
     }

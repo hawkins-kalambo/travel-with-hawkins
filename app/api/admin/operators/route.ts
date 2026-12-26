@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
     ? await Promise.all([
         supabaseAdmin.from("service_approvals").select("operator_id, service_type, status").in("operator_id", ids),
         supabaseAdmin.from("vehicles").select("operator_id, status").in("operator_id", ids),
-        supabaseAdmin.from("routes").select("operator_id, status, review_status, pending_fare").in("operator_id", ids),
+        supabaseAdmin.from("routes").select("operator_id, status, review_status, pending_fare, pending_stops").in("operator_id", ids),
         supabaseAdmin.from("operator_documents").select("operator_id, status").in("operator_id", ids).eq("status", "pending"),
       ])
     : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
@@ -76,7 +76,7 @@ export async function GET(request: NextRequest) {
     success: true,
     operators: rows.map((o) => {
       const v = of(vehicles.data as { operator_id: string; status: string }[], o.id);
-      const r = of(routes.data as { operator_id: string; status: string; review_status: string; pending_fare: number | null }[], o.id);
+      const r = of(routes.data as { operator_id: string; status: string; review_status: string; pending_fare: number | null; pending_stops: unknown }[], o.id);
       const pendingDocs = of(documents.data as { operator_id: string }[], o.id).length;
       return {
         ...o,
@@ -87,7 +87,7 @@ export async function GET(request: NextRequest) {
         routesLive: r.filter((x) => x.status === "active").length,
         waiting:
           v.filter((x) => x.status === "pending").length +
-          r.filter((x) => x.review_status === "submitted" || x.pending_fare !== null).length +
+          r.filter((x) => x.review_status === "submitted" || x.pending_fare !== null || Boolean(x.pending_stops)).length +
           pendingDocs +
           (o.logo_status === "pending" ? 1 : 0),
       };

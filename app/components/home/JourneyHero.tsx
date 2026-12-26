@@ -89,8 +89,8 @@ export default function JourneyHero({ destination }: { destination: string }) {
         </div>
       </div>
 
-      <div className="pointer-events-none relative mx-auto max-w-[1168px] px-5 pt-[82px] sm:px-6 lg:pt-[124px]">
-        <h1 className="max-w-[640px] text-[clamp(2.3rem,10.8vw,2.75rem)] font-extrabold leading-none tracking-[-0.038em] lg:text-[76px]">
+      <div className="pointer-events-none relative mx-auto max-w-[1168px] px-5 pt-[72px] sm:px-6 lg:pt-[124px]">
+        <h1 className="max-w-[640px] text-[clamp(1.9rem,8.8vw,2.25rem)] font-extrabold leading-none tracking-[-0.038em] lg:text-[76px]">
           Travel Malawi, <span className={`whitespace-nowrap ${styles.accent}`}>the easy way</span>
         </h1>
         <p className="mt-5 hidden max-w-[460px] text-[19px] leading-normal lg:block">Bus tickets, car hire, airport pickups and tours, booked in one place.</p>

@@ -16,6 +16,8 @@ type Booking = {
   name?: string;
   phone?: string;
   destination?: string;
+  /** The whole route the bus runs. */
+  routeName?: string | null;
   travelDate?: string;
   seats?: number;
   seatNumbers?: string[];
@@ -23,6 +25,7 @@ type Booking = {
   status?: string;
   paymentStatus?: string;
   pickup?: string;
+  journeyDestination?: string;
 };
 
 type DepartureGroup = {
@@ -76,7 +79,7 @@ export default function ManifestPanel({
         } else {
           byDeparture.set(booking.departureId, {
             departureId: booking.departureId,
-            destination: booking.destination || "Destination",
+            destination: booking.routeName || booking.destination || "Destination",
             travelDate: booking.travelDate || "",
             passengerCount: 1,
           });
@@ -323,6 +326,7 @@ export default function ManifestPanel({
                   <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-400">
                     <th className="pb-2 pr-4">Passenger</th>
                     <th className="pb-2 pr-4">Boards at</th>
+                    <th className="pb-2 pr-4">Gets off</th>
                     <th className="pb-2 pr-4">Phone</th>
                     <th className="pb-2 pr-4">Seats</th>
                     <th className="pb-2 pr-4">Status</th>
@@ -346,6 +350,7 @@ export default function ManifestPanel({
                         )}
                       </td>
                       <td className="py-3 pr-4 text-slate-700">{passenger.pickup || "—"}</td>
+                      <td className="py-3 pr-4 text-slate-700">{passenger.journeyDestination || "—"}</td>
                       <td className="py-3 pr-4 text-slate-700">{passenger.phone}</td>
                       <td className="py-3 pr-4 text-slate-700">
                         {passenger.seatNumbers?.length ? (

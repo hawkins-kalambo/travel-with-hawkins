@@ -66,10 +66,11 @@ export function PageHeading({ title, subtitle, actions }: { title: string; subti
 }
 
 /** How a route's review state reads to the operator. */
-export function routeStatus(route: { live: boolean; reviewStatus: string; pendingFare: number | null }): { label: string; tone: keyof typeof PILL_TONES } {
+export function routeStatus(route: { live: boolean; reviewStatus: string; pendingFare: number | null; pendingStops?: unknown }): { label: string; tone: keyof typeof PILL_TONES } {
   if (route.reviewStatus === "changes_requested") return { label: "To fix", tone: "orange" };
   if (route.reviewStatus === "submitted") return { label: "In review", tone: "blue" };
   if (route.reviewStatus === "draft") return { label: "Draft", tone: "grey" };
+  if (route.live && route.pendingStops) return { label: "Live · new stops in review", tone: "green" };
   if (route.live && route.pendingFare !== null) return { label: "Live · new fare in review", tone: "green" };
   if (route.live) return { label: "Live", tone: "green" };
   return { label: "Approved, not on sale", tone: "grey" };

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test, { beforeEach, mock } from "node:test";
-import { createFakeDb, type FakeDb } from "../../../../test/support/fakeSupabase.ts";
+import { createFakeDb, saveRouteStops, type FakeDb } from "../../../../test/support/fakeSupabase.ts";
 
 // The whole operator route flow against an in-memory database: create and
 // send a route, admin approves it, operator adds a weekly timetable.
@@ -10,7 +10,7 @@ let operatorAuth: Record<string, unknown>;
 let adminAuth: Record<string, unknown>;
 const emails: unknown[] = [];
 
-mock.module("@/lib/supabaseAdmin", { exports: { supabaseAdmin: { from: (t: string) => db.from(t) } } });
+mock.module("@/lib/supabaseAdmin", { exports: { supabaseAdmin: { from: (t: string) => db.from(t), rpc: async (_name: string, args: Record<string, unknown>) => saveRouteStops(db, args) } } });
 mock.module("@/lib/operatorAuth", { exports: { requireOperatorUser: async () => operatorAuth } });
 mock.module("@/lib/supabaseServer", { exports: { requireAdminUser: async () => adminAuth } });
 mock.module("@/lib/operatorNotifications", { exports: { notifyOperatorOfRouteReview: async (...args: unknown[]) => { emails.push(args); } } });
@@ -173,11 +173,66 @@ test("an older approved route that isn't on sale gets stops and goes back throug
   assert.equal(db.tables.routes[0].status, "inactive");
 });
 
-test("a route on sale only takes a fare change", async () => {
+test("a route on sale keeps its towns", async () => {
   const live = await (await routes.POST(req({ ...karonga, submit: true }))).json();
   await reviews.PATCH(req({ routeId: live.route.id, decision: "approve" }, "PATCH"));
   const params = { params: Promise.resolve({ id: live.route.id }) };
   const res = await routeById.PATCH(req({ ...karonga, origin: "Chitipa" }, "PATCH"), params);
   assert.equal(res.status, 400);
   assert.equal(db.tables.routes[0].origin_district, "Karonga");
+});
+
+test("a route on sale gets stops with prices only once the admin approves them", async () => {
+  const live = await (await routes.POST(req({ ...karonga, submit: true }))).json();
+  await reviews.PATCH(req({ routeId: live.route.id, decision: "approve" }, "PATCH"));
+  const params = { params: Promise.resolve({ id: live.route.id }) };
+  const uliwaId = db.tables.route_stops.find((s) => s.label === "Uliwa")?.id;
+  const change = {
+    fare: 46000,
+    arrivalMinutes: 220,
+    stops: [{ label: "Karonga bus depot" }, { label: "Uliwa", place: "Uliwa", minutesAfterStart: 40, fareFromStart: 12000 }, { label: "Chiweta", place: "Chiweta", minutesAfterStart: 90, fareFromStart: 25000 }],
+  };
+
+  assert.equal((await routeById.PATCH(req(change, "PATCH"), params)).status, 200);
+  assert.equal(db.tables.routes[0].fare, 45000, "still selling at the old fare");
+  assert.ok(db.tables.route_stops.every((s) => s.fare_from_start === null), "no stop is sold yet");
+  // The two kinds of change can't cross.
+  assert.equal((await routeById.PATCH(req({ pendingFare: 50000 }, "PATCH"), params)).status, 409);
+
+  const queue = await (await reviews.GET(req(undefined, "GET"))).json();
+  assert.equal(queue.reviews[0].kind, "stops");
+  assert.equal(queue.reviews[0].pendingStops.fare, 46000);
+
+  assert.equal((await reviews.PATCH(req({ routeId: live.route.id, decision: "approve" }, "PATCH"))).status, 200);
+  assert.equal(db.tables.routes[0].fare, 46000);
+  assert.equal(db.tables.routes[0].status, "active");
+  assert.equal(db.tables.routes[0].pending_stops, null);
+  assert.deepEqual(db.tables.route_stops.map((s) => s.fare_from_start), [null, 12000, 25000]);
+  assert.equal(db.tables.route_stops.find((s) => s.label === "Uliwa")?.id, uliwaId, "bookings still point at the same stop");
+
+  // A fare at or below the last stop's price would break the price list.
+  assert.equal((await routeById.PATCH(req({ pendingFare: 25000 }, "PATCH"), params)).status, 400);
+});
+
+test("prices that don't rise along the road are refused, and a change can be withdrawn or sent back", async () => {
+  const live = await (await routes.POST(req({ ...karonga, submit: true }))).json();
+  await reviews.PATCH(req({ routeId: live.route.id, decision: "approve" }, "PATCH"));
+  const params = { params: Promise.resolve({ id: live.route.id }) };
+  const priced = (uliwa: number, chiweta: number) => ({
+    fare: 45000,
+    arrivalMinutes: 210,
+    stops: [{ label: "Karonga bus depot" }, { label: "Uliwa", place: "Uliwa", minutesAfterStart: 40, fareFromStart: uliwa }, { label: "Chiweta", place: "Chiweta", minutesAfterStart: 90, fareFromStart: chiweta }],
+  });
+  const falling = await routeById.PATCH(req(priced(25000, 12000), "PATCH"), params);
+  assert.equal(falling.status, 400);
+  assert.match((await falling.json()).error, /must be more than the price to Uliwa/);
+
+  await routeById.PATCH(req(priced(12000, 25000), "PATCH"), params);
+  assert.equal((await routeById.PATCH(req({ pendingStops: null }, "PATCH"), params)).status, 200);
+  assert.equal(db.tables.routes[0].pending_stops, null);
+
+  await routeById.PATCH(req(priced(12000, 25000), "PATCH"), params);
+  await reviews.PATCH(req({ routeId: live.route.id, decision: "changes", note: "Uliwa looks high" }, "PATCH"));
+  assert.equal(db.tables.routes[0].pending_stops, null);
+  assert.equal(db.tables.routes[0].status, "active", "the route stays on sale");
 });
