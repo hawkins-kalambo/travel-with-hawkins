@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { jsonError } from "@/lib/apiResponse";
 import { requireOperatorUser } from "@/lib/operatorAuth";
+import { keepDefaultSeats } from "@/lib/officeSeatsServer";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { malawiToday } from "@/lib/documentExpiry";
 import { MAX_DAYS_AHEAD, parseDepartureTime, validateTravelDate } from "@/lib/departureSchedule";
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest) {
 
   const [{ data: route }, { data: vehicle }] = await Promise.all([
     supabaseAdmin.from("routes").select("id, status").eq("id", routeId).eq("operator_id", auth.operatorId).maybeSingle(),
-    supabaseAdmin.from("vehicles").select("id, status, capacity, service_type").eq("id", vehicleId).eq("operator_id", auth.operatorId).maybeSingle(),
+    supabaseAdmin.from("vehicles").select("id, status, capacity, service_type, seat_layout, office_seats").eq("id", vehicleId).eq("operator_id", auth.operatorId).maybeSingle(),
   ]);
   if (!route) return jsonError("Route not found", 404);
   if (!vehicle) return jsonError("Bus not found", 404);
@@ -81,6 +82,11 @@ export async function POST(request: NextRequest) {
     .insert(inserted.map((row) => ({ departure_id: row.id, vehicle_id: vehicleId, operator_id: auth.operatorId, created_by: auth.user.id })));
   if (linkError) {
     // Never leave trips without their bus.
+    await supabaseAdmin.from("route_departures").delete().in("id", inserted.map((row) => row.id));
+    return jsonError("Unable to add the trips", 500);
+  }
+
+  if (!(await keepDefaultSeats({ departureIds: inserted.map((row) => String(row.id)), vehicle, operatorId: auth.operatorId, userId: auth.user.id }))) {
     await supabaseAdmin.from("route_departures").delete().in("id", inserted.map((row) => row.id));
     return jsonError("Unable to add the trips", 500);
   }

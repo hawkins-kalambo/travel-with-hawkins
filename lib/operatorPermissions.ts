@@ -78,3 +78,8 @@ export function getOperatorRolePermissions(role: unknown): OperatorPermissionKey
 export function hasOperatorPermission(role: unknown, permission: OperatorPermissionKey): boolean {
   return getOperatorRolePermissions(role).includes(permission);
 }
+
+/** Who may sell or keep seats at the company's own office. */
+export function mayUseOfficeSeats(role: unknown): boolean {
+  return hasOperatorPermission(role, "manageBookings") || hasOperatorPermission(role, "manageTrips") || hasOperatorPermission(role, "manageBoarding");
+}

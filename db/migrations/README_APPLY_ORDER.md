@@ -246,3 +246,4 @@ are correct even before this is applied; this makes the database agree.
 - `2026_12_29_automatic_messages.sql` — automatic_messages (trip reminders and bus company alerts), its five switches in feature_flags (all off) and the 5-minute automatic-messages job (applied 26 Dec 2026)
 - `2026_12_30_board_portal.sql` — the Board of Advisors portal: nine server-only board_* tables, the private board-papers bucket, operators.is_test and bookings.is_test (applied 26 Dec 2026)
 - `2026_12_31_board_reports.sql` — monthly reports for the board: board_reports, board_report_reads and the board-reports job (applied 26 Dec 2026)
+- `2027_01_01_office_seats.sql` — office_seats (seats a bus company sells or keeps at its own office), vehicles.office_seats, hold_office_seats(); the seat map and booking functions count them (apply before deploying the code)

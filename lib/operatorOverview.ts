@@ -3,6 +3,7 @@ import "server-only";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { malawiToday } from "@/lib/documentExpiry";
 import { countReservedSeats } from "@/lib/seatAvailability";
+import { countOfficeSeats, NO_OFFICE_SEATS } from "@/lib/officeSeatsServer";
 import { routeLabel, type NamedRoute } from "@/lib/routeNames";
 
 // An operator's setup checklist (who each step waits on) and their next
@@ -23,7 +24,7 @@ export type OperatorOverview = {
     fareChangesWaiting: number;
     upcomingTrips: number;
   };
-  upcoming: { id: unknown; label: string; travelDate: unknown; departureTime: string | null; capacity: unknown; seatsSold: number; seatsOnBoard: number }[];
+  upcoming: { id: unknown; label: string; travelDate: unknown; departureTime: string | null; capacity: unknown; seatsSold: number; seatsOnBoard: number; seatsKept: number }[];
   /** The last day with a trip on sale, so the operator knows when to add more. */
   lastTripDate: string | null;
   /** Papers of the company, its buses and drivers that have run out or soon will. */
@@ -89,6 +90,7 @@ export async function buildOperatorOverview(operatorId: string, operatorStatus: 
     const { data: bookings } = ids.length
       ? await supabaseAdmin.from("bookings").select("departure_id, seats, status, booking_fee_status, booking_expires_at, boarded_at").in("departure_id", ids)
       : { data: [] as Record<string, unknown>[] };
+    const office = await countOfficeSeats(ids.map(String));
     const routeById = new Map(allRoutes.map((r) => [r.id, r]));
     upcoming = (deps ?? []).map((d) => {
       const route = routeById.get(d.route_id);
@@ -108,7 +110,8 @@ export async function buildOperatorOverview(operatorId: string, operatorStatus: 
         travelDate: d.travel_date,
         departureTime: d.departure_time ? String(d.departure_time).slice(0, 5) : null,
         capacity: d.capacity,
-        seatsSold: sold,
+        seatsSold: sold + (office.get(String(d.id)) ?? NO_OFFICE_SEATS).sold,
+        seatsKept: (office.get(String(d.id)) ?? NO_OFFICE_SEATS).kept,
         seatsOnBoard: (bookings ?? [])
           .filter((b) => b.departure_id === d.id && b.boarded_at && b.status !== "Cancelled" && b.status !== "Expired")
           .reduce((total, b) => total + (Number(b.seats) || 1), 0),

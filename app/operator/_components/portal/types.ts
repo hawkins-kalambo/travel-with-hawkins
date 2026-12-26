@@ -31,10 +31,10 @@ export type Overview = {
     fareChangesWaiting: number;
     upcomingTrips: number;
   };
-  upcoming: { id: string; label: string; travelDate: string; departureTime: string | null; capacity: number; seatsSold: number; seatsOnBoard?: number }[];
+  upcoming: { id: string; label: string; travelDate: string; departureTime: string | null; capacity: number; seatsSold: number; seatsOnBoard?: number; seatsKept?: number }[];
   lastTripDate?: string | null;
   papers?: { expired: number; expiring: number };
   transfersWaiting?: number;
 };
 
-export type PortalTab = "home" | "messages" | "routes" | "timetable" | "boarding" | "buses" | "bookings" | "earnings" | "services" | "company" | "add-trips" | "trip" | "more";
+export type PortalTab = "home" | "messages" | "routes" | "timetable" | "boarding" | "buses" | "bookings" | "earnings" | "services" | "company" | "add-trips" | "trip" | "seats" | "more";

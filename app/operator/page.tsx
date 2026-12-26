@@ -21,6 +21,7 @@ import RoutesTab from "./_components/portal/RoutesTab";
 import ServicesTab from "./_components/portal/ServicesTab";
 import { setupSteps, type Step } from "./_components/portal/setupSteps";
 import TodayTab from "./_components/portal/TodayTab";
+import OfficeSeats from "./_components/portal/OfficeSeats";
 import TripPage from "./_components/portal/TripPage";
 import TripsTab from "./_components/portal/TripsTab";
 import type { Overview, PortalTab } from "./_components/portal/types";
@@ -33,7 +34,7 @@ type OperatorMe = {
   permissions: string[];
 };
 
-const TABS: PortalTab[] = [...(Object.keys(PAGES) as Page[]), "add-trips", "trip", "more"];
+const TABS: PortalTab[] = [...(Object.keys(PAGES) as Page[]), "add-trips", "trip", "seats", "more"];
 
 /** Where the address points: "#timetable", or something on a page, like "#trip/<id>" or "#routes/new". */
 function placeFromHash(): { tab: PortalTab; id: string | null } {
@@ -177,7 +178,7 @@ export default function OperatorDashboardPage() {
 
   const allowed: (FrameLink | false)[] = [
     { tab: "home" },
-    hasIntercity && can("manageTrips") && { tab: "timetable" },
+    hasIntercity && (can("manageTrips") || can("manageBookings")) && { tab: "timetable" },
     hasIntercity && can("manageBoarding") && { tab: "boarding" },
     can("viewBookings") && { tab: "bookings" },
     { tab: "messages", badge: unread },
@@ -192,12 +193,14 @@ export default function OperatorDashboardPage() {
 
   const { tab, id } = place;
   const showTrip = tab === "trip" && id !== null && mayOpen("bookings");
-  const showAdd = tab === "add-trips" && mayOpen("timetable");
-  const page: Page | "more" = tab === "more" ? "more" : showTrip || showAdd ? (mayOpen("timetable") ? "timetable" : "bookings") : mayOpen(tab) ? (tab as Page) : "home";
+  const maySell = can("manageTrips") || can("manageBoarding") || can("manageBookings");
+  const showSeats = tab === "seats" && id !== null && mayOpen("bookings") && maySell;
+  const showAdd = tab === "add-trips" && can("manageTrips") && mayOpen("timetable");
+  const page: Page | "more" = tab === "more" ? "more" : showTrip || showSeats || showAdd ? (mayOpen("timetable") ? "timetable" : "bookings") : mayOpen(tab) ? (tab as Page) : "home";
 
   const steps = overview ? setupSteps(overview, hasIntercity) : [];
   const settingUp = steps.some((step) => !step.done);
-  const band = showTrip ? undefined : showAdd ? (
+  const band = showTrip || showSeats ? undefined : showAdd ? (
     <JourneyBand title="Add trips" subtitle="Choose the days and time your bus runs" back={{ href: "#timetable", label: "Back to trips", onClick: (event) => { event.preventDefault(); go("timetable"); } }} />
   ) : page === "more" ? (
     <PlainBand title="More" note="Everything else in your portal" />
@@ -217,14 +220,16 @@ export default function OperatorDashboardPage() {
   return (
     <OperatorFrame logoUrl={data.operator.logo?.url ?? null} name={data.operator.displayName} role={data.staffRole} links={links} current={page} onGo={open} band={band}>
       {showTrip ? (
-        <TripPage key={id} id={id} can={can} onBack={() => go(mayOpen("timetable") ? "timetable" : "bookings")} onBoard={() => go("boarding", id)} onChanged={refresh} />
+        <TripPage key={id} id={id} can={can} onBack={() => go(mayOpen("timetable") ? "timetable" : "bookings")} onBoard={() => go("boarding", id)} onSeats={maySell ? () => go("seats", id) : undefined} onChanged={refresh} />
+      ) : showSeats ? (
+        <OfficeSeats key={id} id={id} onBack={() => go("trip", id)} onChanged={refresh} />
       ) : showAdd ? (
         <AddTrips onChanged={refresh} onDone={() => go("timetable")} />
       ) : (
         <>
           {page === "home" && <TodayTab overview={overview} steps={steps} unread={unread} hasBuses={hasIntercity} can={mayOpen} onGo={open} onOpenTrip={openTrip} />}
           {page === "more" && <MoreTab links={links} person={data.staffRole.replace(/_/g, " ")} onGo={open} />}
-          {page === "timetable" && <TripsTab onGo={open} onOpenTrip={openTrip} />}
+          {page === "timetable" && <TripsTab onGo={open} onOpenTrip={openTrip} mayAdd={can("manageTrips")} />}
           {page === "boarding" && <BoardingTab key={id ?? "all"} startWith={id} />}
           {page === "bookings" && <PassengersTab onOpenTrip={openTrip} />}
           {page === "earnings" && <MoneyTab />}

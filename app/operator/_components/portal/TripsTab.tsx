@@ -16,13 +16,15 @@ type Trip = {
   capacity: number;
   status: string;
   seatsHeld: number;
+  officeSold?: number;
+  officeKept?: number;
   vehicle: { registrationNumber: string; displayName: string | null } | null;
 };
 
 const DAYS_AT_ONCE = 10;
 
 /** Every coming trip, day by day. Tapping one opens its passengers and actions. */
-export default function TripsTab({ onGo, onOpenTrip }: { onGo: (tab: PortalTab) => void; onOpenTrip: (id: string) => void }) {
+export default function TripsTab({ onGo, onOpenTrip, mayAdd = true }: { onGo: (tab: PortalTab) => void; onOpenTrip: (id: string) => void; /** False for staff who only sell seats. */ mayAdd?: boolean }) {
   const [trips, setTrips] = useState<Trip[] | null>(null);
   const [canAdd, setCanAdd] = useState({ route: true, bus: true });
   const [error, setError] = useState("");
@@ -51,7 +53,7 @@ export default function TripsTab({ onGo, onOpenTrip }: { onGo: (tab: PortalTab) 
   if (error) return <Say tone="bad">{error}</Say>;
   if (!trips) return <Panel><Waiting>Loading your trips</Waiting></Panel>;
 
-  if (!canAdd.route || !canAdd.bus) {
+  if (mayAdd && (!canAdd.route || !canAdd.bus)) {
     return (
       <Panel title="Almost ready for trips" note="Before you can sell seats, you need:">
         <ul className="mt-3 grid gap-3">
@@ -76,10 +78,10 @@ export default function TripsTab({ onGo, onOpenTrip }: { onGo: (tab: PortalTab) 
         ) : (
           <p className="text-base font-bold">{count(shown.length, "trip")} coming</p>
         )}
-        <button type="button" onClick={() => onGo("add-trips")} className={`${primaryButton} w-full sm:w-auto`}><Plus size={20} aria-hidden="true" /> Add trips</button>
+        {mayAdd && <button type="button" onClick={() => onGo("add-trips")} className={`${primaryButton} w-full sm:w-auto`}><Plus size={20} aria-hidden="true" /> Add trips</button>}
       </div>
 
-      {days.length === 0 && <Panel title="No trips yet" note="Add the days and time your bus runs. Travellers can book as soon as you do." />}
+      {days.length === 0 && <Panel title="No trips yet" note={mayAdd ? "Add the days and time your bus runs. Travellers can book as soon as you do." : "Trips show here when your manager adds them."} />}
 
       {days.slice(0, showDays).map((day) => (
         <section key={day} aria-label={dayName(day, true)}>
@@ -87,7 +89,8 @@ export default function TripsTab({ onGo, onOpenTrip }: { onGo: (tab: PortalTab) 
           <ul className="overflow-hidden rounded-[20px] bg-white shadow-[0_4px_14px_rgba(11,25,49,0.07)]">
             {shown.filter((trip) => trip.travelDate === day).map((trip) => {
               const gone = trip.status === "cancelled";
-              const share = trip.capacity > 0 ? Math.min(1, trip.seatsHeld / trip.capacity) : 0;
+              const taken = trip.seatsHeld + (trip.officeSold ?? 0);
+              const share = trip.capacity > 0 ? Math.min(1, taken / trip.capacity) : 0;
               return (
                 <li key={trip.id} className="border-t border-[#e6ebf3] first:border-0">
                   <button type="button" onClick={() => onOpenTrip(trip.id)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-[#f4f8fd] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-orange sm:gap-5 sm:px-6">
@@ -102,7 +105,7 @@ export default function TripsTab({ onGo, onOpenTrip }: { onGo: (tab: PortalTab) 
                       ) : (
                         <span className="flex items-center gap-3">
                           <span aria-hidden="true" className="h-2 max-w-32 flex-1 overflow-hidden rounded-full bg-[#dfe7f2]"><span className="block h-full rounded-full bg-orange" style={{ width: `${share * 100}%` }} /></span>
-                          <span className="text-[15px] font-bold tabular-nums">{trip.seatsHeld} of {trip.capacity}</span>
+                          <span className="text-[15px] font-bold tabular-nums">{taken} of {trip.capacity}{trip.officeKept ? <span className="block text-sm font-normal leading-snug text-slate-text">{trip.officeKept} kept for you</span> : null}</span>
                         </span>
                       )}
                     </span>

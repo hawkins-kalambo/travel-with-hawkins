@@ -332,7 +332,7 @@ export default function BoardingTab({ startWith = null }: { startWith?: string |
                   <div className="flex flex-1 items-start justify-between gap-3 sm:items-center">
                     <div className="min-w-0">
                       <p className="text-base font-bold leading-snug [overflow-wrap:anywhere]">{p.name}</p>
-                      <p className="text-[15px] leading-snug text-slate-text">{[seatText(p), p.boardingStop, p.getsOff && `gets off at ${p.getsOff}`].filter(Boolean).join(", ")}</p>
+                      <p className="text-[15px] leading-snug text-slate-text">{[seatText(p), p.boardingStop, p.getsOff && `gets off at ${p.getsOff}`, p.office && "bought at your office"].filter(Boolean).join(", ")}</p>
                       {check.ok && !farePaid(p) && <p className="text-[15px] font-bold leading-snug text-orange-text">Collect {formatMwk(fareDue(p))}</p>}
                     </div>
                     {!check.ok ? <Tag tone="bad">{p.status === "Cancelled" ? "Cancelled" : "Seat not paid"}</Tag> : p.boardedAt ? <Tag tone="good">On board</Tag> : farePaid(p) ? <Tag tone="good">{p.fareStatus === "paid" ? "Fare paid" : "Paid in cash"}</Tag> : null}

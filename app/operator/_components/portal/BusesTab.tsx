@@ -5,8 +5,10 @@ import { ArrowLeft, Camera, ChevronRight, Phone, Plus, X } from "lucide-react";
 import { authFetch } from "@/lib/auth";
 import { fieldInput, fieldLabel, primaryButton } from "@/app/components/booking/styles";
 import { featureLabel, MAX_VEHICLE_PHOTOS, VEHICLE_FEATURES } from "@/lib/vehicleFeatures";
+import type { SeatLayout } from "@/lib/seatLayout";
 import SeatLayoutEditor from "../SeatLayoutEditor";
 import { askAbout } from "./ask";
+import KeptSeats from "./KeptSeats";
 import { readFileAsDataUrl } from "./files";
 import { takePortalIntent } from "./intent";
 import { Ask, BusFill, Choice, count, Panel, Say, smallNavy, smallPlain, smallRed, Tag, Waiting, type Tone } from "./look";
@@ -24,6 +26,8 @@ type Vehicle = {
   display_name: string | null;
   features: string[] | null;
   hasSeatLayout?: boolean;
+  layout?: SeatLayout | null;
+  officeSeats?: string[];
   photos?: Photo[];
 };
 type Driver = { id: string; full_name: string; phone: string; license_number: string; status: string };
@@ -203,6 +207,7 @@ function VehiclePage({ vehicle, onChanged, onBack }: { vehicle: Vehicle; onChang
         </div>
 
         {isBus && vehicle.status !== "retired" && <SeatLayoutEditor vehicleId={vehicle.id} busName={nameOf(vehicle)} onSaved={() => void onChanged()} />}
+        {isBus && vehicle.status !== "retired" && vehicle.layout && <KeptSeats key={JSON.stringify(vehicle.layout)} vehicleId={vehicle.id} layout={vehicle.layout} kept={vehicle.officeSeats ?? []} onSaved={() => void onChanged()} />}
 
         <Panel title="This vehicle" note={[USED_FOR[vehicle.service_type] ?? vehicle.service_type, `number plate ${vehicle.registration_number}`, [vehicle.make, vehicle.model].filter(Boolean).join(" ")].filter(Boolean).join(", ")}>
           <div className="mt-4 flex flex-wrap items-center gap-2">

@@ -72,7 +72,7 @@ export function Choice<T extends string>({ label, value, options, onChange }: { 
  * the seats fill from the front: green once people are on board, orange while
  * booked, white while free. It shows how full the bus is, not who sits where.
  */
-export function BusFill({ capacity, booked, onBoard = 0, className = "" }: { capacity: number; booked: number; onBoard?: number; className?: string }) {
+export function BusFill({ capacity, booked, onBoard = 0, kept = 0, className = "" }: { capacity: number; booked: number; onBoard?: number; /** Seats the company keeps for its own office. */ kept?: number; className?: string }) {
   const seats = Math.max(1, Math.min(80, Math.round(capacity) || 1));
   const columns = Math.ceil(seats / 4);
   const width = columns * 11 + 26;
@@ -85,17 +85,19 @@ export function BusFill({ capacity, booked, onBoard = 0, className = "" }: { cap
         const x = width - 24 - Math.floor(i / 4) * 11;
         const on = i < onBoard;
         const taken = i < booked;
-        return <rect key={i} x={x} y={y[i % 4] + 0.75} width="8.5" height="7.5" rx="2" fill={on ? "#168c4b" : taken ? "#f56600" : "#fff"} stroke={on ? "#168c4b" : taken ? "#f56600" : "#a9b8cf"} strokeWidth="1" />;
+        const own = !taken && i < booked + kept;
+        return <rect key={i} x={x} y={y[i % 4] + 0.75} width="8.5" height="7.5" rx="2" fill={on ? "#168c4b" : taken ? "#f56600" : own ? "#8da2c2" : "#fff"} stroke={on ? "#168c4b" : taken ? "#f56600" : own ? "#8da2c2" : "#a9b8cf"} strokeWidth="1" />;
       })}
     </svg>
   );
 }
 
 /** What the seat colours mean, with their numbers. */
-export function BusKey({ booked, onBoard, free, left = false }: { booked: number; onBoard: number; free: number; /** The bus has gone, so nobody is still to come. */ left?: boolean }) {
+export function BusKey({ booked, onBoard, free, kept = 0, left = false }: { booked: number; onBoard: number; free: number; kept?: number; /** The bus has gone, so nobody is still to come. */ left?: boolean }) {
   const parts = [
     onBoard > 0 && { colour: "bg-[#168c4b]", text: `${onBoard} on board` },
     booked - onBoard > 0 && { colour: "bg-orange", text: onBoard ? `${booked - onBoard} ${left ? "did not get on" : "still to come"}` : `${booked} booked` },
+    kept > 0 && { colour: "bg-[#8da2c2]", text: `${kept} kept for your office` },
     { colour: "border-[1.5px] border-[#a9b8cf] bg-white", text: free ? `${free} free` : "Bus full" },
   ].filter((part): part is { colour: string; text: string } => Boolean(part));
   return (

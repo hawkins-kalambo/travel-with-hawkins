@@ -3,6 +3,8 @@ import type { NextRequest } from "next/server";
 import { jsonError } from "@/lib/apiResponse";
 import { requireOperatorUser } from "@/lib/operatorAuth";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { defaultOfficeSeats } from "@/lib/officeSeats";
+import { asSeatLayout, seatLabels } from "@/lib/seatLayout";
 import { parseVehicleFeatures } from "@/lib/vehicleFeatures";
 import { signOperatorImages } from "@/lib/operatorMedia";
 
@@ -15,7 +17,7 @@ export async function GET(request: NextRequest) {
 
   const { data, error } = await supabaseAdmin
     .from("vehicles")
-    .select("id, service_type, registration_number, make, model, capacity, status, display_name, features, created_at, seat_layout")
+    .select("id, service_type, registration_number, make, model, capacity, status, display_name, features, created_at, seat_layout, office_seats")
     .eq("operator_id", auth.operatorId)
     .order("created_at", { ascending: false });
 
@@ -31,8 +33,10 @@ export async function GET(request: NextRequest) {
     .order("created_at", { ascending: true });
   const urls = await signOperatorImages((photoRows ?? []).map((row) => String(row.file_path)));
 
-  const vehicles = (data ?? []).map(({ seat_layout, ...vehicle }) => ({
+  const vehicles = (data ?? []).map(({ seat_layout, office_seats, ...vehicle }) => ({
     ...vehicle,
+    layout: asSeatLayout(seat_layout),
+    officeSeats: defaultOfficeSeats(office_seats, seatLabels(asSeatLayout(seat_layout))),
     hasSeatLayout: Boolean(seat_layout),
     photos: (photoRows ?? [])
       .filter((photo) => photo.vehicle_id === vehicle.id)

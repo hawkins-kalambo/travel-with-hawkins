@@ -10,16 +10,19 @@ import type { BookingRecord } from "@/lib/bookingTypes";
 import { fareDue } from "@/lib/tickets";
 import JourneyBand from "@/app/components/booking/JourneyBand";
 import { primaryButton } from "@/app/components/booking/styles";
+import type { OfficeSeat } from "@/lib/officeSeats";
+import { officePeople } from "./OfficeSeats";
 import { askAbout } from "./ask";
 import { WithBand } from "./OperatorFrame";
 import { Ask, BusFill, BusKey, count, dayName, daysFromNow, Panel, Say, smallPlain, smallRed, Tag, textLink, Waiting, type Tone } from "./look";
 
-type Passenger = BookingRecord & { boardingStopId?: string | null; seatNumbers?: string[]; boardedAt?: string | null };
+type Passenger = BookingRecord & { boardingStopId?: string | null; seatNumbers?: string[]; boardedAt?: string | null; office?: boolean };
 type Manifest = {
   departure: { capacity: number; travelDate: string; departureTime: string | null; from: string; to: string; status: string | null; vehicle: { registrationNumber: string; displayName: string | null } | null };
   passengers: Passenger[];
   stops?: { id: string; label: string; time: string | null; seats: number }[];
   seatsFilled: number;
+  office?: OfficeSeat[] | null;
 };
 
 // What the company marks for the whole bus. The server checks every move
@@ -58,7 +61,7 @@ function PassengerRow({ passenger: p, onCancel }: { passenger: Passenger; onCanc
         <p className="text-sm leading-snug text-slate-text">
           {p.seatNumbers?.length ? `Seat ${p.seatNumbers.join(", ")}` : count(p.seats ?? 1, "seat")}
           {p.journeyDestination ? `, to ${p.journeyDestination}` : ""}
-          <span className="block">{p.bookingId}</span>
+          <span className="block">{p.office ? "Bought at your office" : p.bookingId}</span>
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -68,7 +71,7 @@ function PassengerRow({ passenger: p, onCancel }: { passenger: Passenger; onCanc
       </div>
       <div className="flex flex-wrap items-center gap-x-4 print:hidden">
         {p.phone && !gone(p) && <a href={`tel:${p.phone}`} className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-navy"><Phone size={17} aria-hidden="true" /> Call</a>}
-        {p.bookingId && <button type="button" onClick={() => askAbout({ kind: "booking", id: p.bookingId!, label: `${p.bookingId}, ${p.name}` })} className="min-h-11 text-[15px] font-bold text-navy">Ask us</button>}
+        {p.bookingId && !p.office && <button type="button" onClick={() => askAbout({ kind: "booking", id: p.bookingId!, label: `${p.bookingId}, ${p.name}` })} className="min-h-11 text-[15px] font-bold text-navy">Ask us</button>}
         {onCancel && <button type="button" onClick={onCancel} className="min-h-11 text-[15px] font-bold text-red-700">Cancel</button>}
       </div>
     </li>
@@ -80,7 +83,7 @@ function PassengerRow({ passenger: p, onCancel }: { passenger: Passenger; onCanc
  * the company may do with it. The coach at the top stands where the company
  * last marked the bus, never at a guessed place.
  */
-export default function TripPage({ id, can, onBack, onBoard, onChanged }: { id: string; can: (permission: string) => boolean; onBack: () => void; onBoard: () => void; onChanged: () => void }) {
+export default function TripPage({ id, can, onBack, onBoard, onSeats, onChanged }: { id: string; can: (permission: string) => boolean; onBack: () => void; onBoard: () => void; /** Opens the seats sold at the office, for staff who may. */ onSeats?: () => void; onChanged: () => void }) {
   const [data, setData] = useState<Manifest | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -113,8 +116,15 @@ export default function TripPage({ id, can, onBack, onBoard, onChanged }: { id: 
   const active = passengers.filter((p) => !gone(p));
   const left = passengers.filter(gone);
   const unpaid = active.filter((p) => !confirmed(p));
-  const boarded = active.filter((p) => p.boardedAt).reduce((n, p) => n + (p.seats ?? 1), 0);
-  const booked = data.seatsFilled;
+  // Seats sold at the company's own office. Only the company looks after these
+  // people, so they never count in the steps and cancellations below.
+  const office = data.office ?? [];
+  const officeGuests: Passenger[] = officePeople(office, id);
+  const officeSold = office.filter((seat) => seat.kind === "sold").length;
+  const kept = office.length - officeSold;
+  const everyone = [...active, ...officeGuests];
+  const boarded = everyone.filter((p) => p.boardedAt).reduce((n, p) => n + (p.seats ?? 1), 0);
+  const booked = data.seatsFilled + officeSold;
   const all = (status: string) => active.length > 0 && active.every((p) => p.status === status || (status === "Arrived" && p.status === "Completed"));
   const step = all("Arrived") ? 4 : all("Departed") ? 3 : all("Boarding") ? 2 : 1;
   const cancelled = trip.status === "cancelled";
@@ -122,7 +132,7 @@ export default function TripPage({ id, can, onBack, onBoard, onChanged }: { id: 
   const days = daysFromNow(trip.travelDate);
   const move = !cancelled && can("manageBoarding") && days <= 1 ? MOVES.find((m) => active.length > 0 && active.some((p) => p.status !== m.status) && active.every((p) => canTransitionJourneyStatus(p.status ?? "Booked", m.status))) : undefined;
   const mayCancelTrip = !cancelled && days >= 0 && can("manageTrips") && (active.length === 0 || (can("cancelBookings") && active.every(canCancel)));
-  const groups = stops.length > 1 ? stops.map((stop, index) => ({ ...stop, people: active.filter((p) => p.boardingStopId === stop.id || (index === 0 && !p.boardingStopId)) })).filter((group) => group.people.length) : [{ id: "all", label: stops[0]?.label ?? "", time: null, seats: booked, people: active }];
+  const groups = stops.length > 1 ? stops.map((stop, index) => ({ ...stop, people: everyone.filter((p) => p.boardingStopId === stop.id || (index === 0 && !p.boardingStopId)) })).map((group) => ({ ...group, seats: group.people.reduce((sum, p) => sum + (p.seats ?? 1), 0) })).filter((group) => group.people.length) : [{ id: "all", label: stops[0]?.label ?? "", time: null, seats: booked, people: everyone }];
 
   const send = async (url: string, method: string, body: unknown): Promise<Record<string, unknown> | null> => {
     setError("");
@@ -169,7 +179,7 @@ export default function TripPage({ id, can, onBack, onBoard, onChanged }: { id: 
   };
 
   const download = () => {
-    const url = URL.createObjectURL(new Blob([createCsvFromBookings(passengers)], { type: "text/csv;charset=utf-8" }));
+    const url = URL.createObjectURL(new Blob([createCsvFromBookings([...passengers, ...officeGuests])], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
     link.download = `passengers-${trip.travelDate}-${time.replace(":", "")}.csv`;
@@ -197,16 +207,18 @@ export default function TripPage({ id, can, onBack, onBoard, onChanged }: { id: 
           {error && <Say tone="bad">{error}</Say>}
           {message && <Say tone="good">{message}</Say>}
           <Panel>
-            {cancelled ? <Tag tone="bad">This trip is cancelled</Tag> : <BusFill capacity={trip.capacity} booked={booked} onBoard={boarded} />}
-            {!cancelled && <p className="mt-3 text-xl font-extrabold tracking-[-0.01em] text-navy">{booked} of {trip.capacity} seats booked</p>}
-            {!cancelled && <BusKey booked={booked} onBoard={boarded} free={Math.max(0, trip.capacity - booked)} left={step > 2} />}
+            {cancelled ? <Tag tone="bad">This trip is cancelled</Tag> : <BusFill capacity={trip.capacity} booked={booked} onBoard={boarded} kept={kept} />}
+            {!cancelled && <p className="mt-3 text-xl font-extrabold tracking-[-0.01em] text-navy">{booked} of {trip.capacity} seats taken</p>}
+            {!cancelled && <BusKey booked={booked} onBoard={boarded} free={Math.max(0, trip.capacity - booked - kept)} kept={kept} left={step > 2} />}
             <p className="mt-3 text-[15px] text-slate-text">
               {trip.vehicle ? [trip.vehicle.displayName, trip.vehicle.registrationNumber].filter(Boolean).join(", ") : "No bus chosen for this trip"}
               {trip.status === "closed" ? ". Sales are stopped." : ""}
             </p>
+            {data.office === null && <div className="mt-3"><Say tone="wait">We could not load the seats sold at your office. Open this page again before you print the list.</Say></div>}
             {!cancelled && (
               <div className="mt-5 grid gap-2.5">
-                {can("manageBoarding") && days >= -1 && days <= 1 && active.length > 0 && step < 3 && <button type="button" onClick={onBoard} className={primaryButton}>Board passengers</button>}
+                {can("manageBoarding") && days >= -1 && days <= 1 && everyone.length > 0 && step < 3 && <button type="button" onClick={onBoard} className={primaryButton}>Board passengers</button>}
+                {onSeats && days >= 0 && step < 3 && <button type="button" onClick={onSeats} className={`${smallPlain} min-h-[52px]`}>{office.length ? "Seats at your office" : "Add a person from your office"}</button>}
                 {move && <button type="button" onClick={() => setAsking({ kind: "move", move })} className={`${smallPlain} min-h-[52px]`}>{move.button}</button>}
               </div>
             )}
@@ -217,7 +229,7 @@ export default function TripPage({ id, can, onBack, onBoard, onChanged }: { id: 
 
           <Panel title="This trip" className="order-1 lg:order-none">
             <div className="mt-3 grid gap-2">
-              {active.length > 0 && (
+              {everyone.length > 0 && (
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" onClick={() => window.print()} className={smallPlain}>Print the list</button>
                   <button type="button" onClick={download} className={smallPlain}>Download it</button>
@@ -232,7 +244,7 @@ export default function TripPage({ id, can, onBack, onBoard, onChanged }: { id: 
           </Panel>
         </div>
 
-        <Panel title={active.length ? count(active.length, "booking") : cancelled || days < 0 ? "No passengers" : "No passengers yet"} note={active.length || cancelled || days < 0 ? undefined : "They show here as soon as someone books."} className="print:!mb-0 print:!break-inside-auto print:!p-0 print:!shadow-none">
+        <Panel title={everyone.length ? count(everyone.length, "booking") : cancelled || days < 0 ? "No passengers" : "No passengers yet"} note={everyone.length || cancelled || days < 0 ? undefined : "They show here as soon as someone books."} className="print:!mb-0 print:!break-inside-auto print:!p-0 print:!shadow-none">
           {groups.map((group) => (
             <div key={group.id} className="mt-4 first-of-type:mt-3">
               {group.label && group.people.length > 0 && (
@@ -242,7 +254,7 @@ export default function TripPage({ id, can, onBack, onBoard, onChanged }: { id: 
                 </h3>
               )}
               <ul className="divide-y divide-[#e6ebf3]">
-                {group.people.map((p) => <PassengerRow key={p.bookingId} passenger={p} onCancel={can("cancelBookings") && canCancel(p) && !p.boardedAt ? () => setAsking({ kind: "cancel-one", passenger: p }) : undefined} />)}
+                {group.people.map((p) => <PassengerRow key={p.bookingId} passenger={p} onCancel={!p.office && can("cancelBookings") && canCancel(p) && !p.boardedAt ? () => setAsking({ kind: "cancel-one", passenger: p }) : undefined} />)}
               </ul>
             </div>
           ))}
@@ -265,7 +277,8 @@ export default function TripPage({ id, can, onBack, onBoard, onChanged }: { id: 
       )}
       {asking?.kind === "cancel-trip" && (
         <Ask title="Cancel this trip?" yes="Cancel the trip" danger reason={active.length ? { label: "Why? We send this to every passenger.", placeholder: "For example: the bus has broken down" } : undefined} onYes={onYes} onClose={() => setAsking(null)}>
-          <p>{active.length ? `${count(active.length, "booking")} will be cancelled, and we tell each passenger. Anyone who paid gets their money back from Travel with Hawkins.` : "Nobody has booked it yet."}</p>
+          <p>{active.length ? `${count(active.length, "booking")} will be cancelled, and we tell each passenger. Anyone who paid gets their money back from Travel with Hawkins.` : "Nobody has booked it online."}</p>
+          {officeGuests.length > 0 && <p className="font-bold text-navy-midnight">{count(officeGuests.length, "booking")} from your office {officeGuests.length === 1 ? "is" : "are"} not told by us. Please call them yourself.</p>}
           <p className="font-bold text-red-800">You can&apos;t undo this.</p>
         </Ask>
       )}

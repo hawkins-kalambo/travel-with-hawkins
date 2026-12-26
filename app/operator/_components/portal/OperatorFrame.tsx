@@ -9,7 +9,7 @@ import type { PortalTab } from "./types";
 export type FrameLink = { tab: PortalTab; badge?: number };
 
 /** Every page of the portal: its name, picture, and what it is for. */
-export const PAGES: Record<Exclude<PortalTab, "trip" | "add-trips" | "more">, { label: string; note: string; icon: LucideIcon; group: "Every day" | "Your service" | "Your company" }> = {
+export const PAGES: Record<Exclude<PortalTab, "trip" | "seats" | "add-trips" | "more">, { label: string; note: string; icon: LucideIcon; group: "Every day" | "Your service" | "Your company" }> = {
   home: { label: "Today", note: "What leaves next, and what to do", icon: House, group: "Every day" },
   timetable: { label: "Trips", note: "Trips on sale, and adding more", icon: CalendarDays, group: "Every day" },
   boarding: { label: "Boarding", note: "Check tickets at the bus", icon: ScanLine, group: "Every day" },

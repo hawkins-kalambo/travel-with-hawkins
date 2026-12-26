@@ -5,7 +5,7 @@ import { requireOperatorUser } from "@/lib/operatorAuth";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { malawiToday } from "@/lib/documentExpiry";
 import { holdsSeat } from "@/lib/seatAvailability";
-import { asSeatLayout, movedReservedSeats, parseSeatLayout, seatCount, type SeatLayout } from "@/lib/seatLayout";
+import { asSeatLayout, movedReservedSeats, parseSeatLayout, seatCount, seatLabels, type SeatLayout } from "@/lib/seatLayout";
 
 // How the seats in one of the operator's buses are arranged.
 //   GET  -> { layout | null, reservedSeats: string[] }
@@ -63,6 +63,9 @@ async function upcoming(vehicleId: string): Promise<{ departureIds: string[]; re
   const reserved = new Set(
     (seats ?? []).filter((s) => live.get(String(s.booking_id)) === String(s.departure_id)).map((s) => String(s.seat_label))
   );
+  const { data: office, error: officeError } = await supabaseAdmin.from("office_seats").select("seat_label").in("departure_id", departureIds).eq("kind", "sold");
+  if (officeError) return null;
+  for (const seat of office ?? []) if (seat.seat_label) reserved.add(String(seat.seat_label));
   return { departureIds, reserved };
 }
 
@@ -123,6 +126,11 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   // Upcoming trips on this bus sell exactly the seats it has.
   if (trips.departureIds.length) {
     await supabaseAdmin.from("route_departures").update({ capacity: seats }).in("id", trips.departureIds);
+    // A seat kept for the office that is no longer in the bus is not kept.
+    const { data: kept } = await supabaseAdmin.from("office_seats").select("id, seat_label").in("departure_id", trips.departureIds).eq("kind", "kept");
+    const onBus = new Set(seatLabels(layout));
+    const lost = (kept ?? []).filter((seat) => seat.seat_label && !onBus.has(String(seat.seat_label))).map((seat) => seat.id);
+    if (lost.length) await supabaseAdmin.from("office_seats").delete().in("id", lost);
   }
 
   await supabaseAdmin.from("audit_logs").insert({
@@ -132,7 +140,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     entity_type: "vehicle",
     entity_id: id,
     operator_id: auth.operatorId,
-    old_value: { capacity: bus.capacity },
+    previous_value: { capacity: bus.capacity },
     new_value: { capacity: seats, rows: layout.rows.length },
     metadata: { staffRole: auth.staffRole, upcomingTrips: trips.departureIds.length },
   });

@@ -7,7 +7,7 @@ import { expandWeeklyDates, MAX_TIMETABLE_WEEKS, MAX_TRIPS_PER_BATCH } from "@/l
 import { Choice, count, Panel, Say, shortDay, today, toWords, Waiting } from "./look";
 
 type RouteOption = { id: string; label: string };
-type BusOption = { id: string; registrationNumber: string; displayName: string | null; capacity: number };
+type BusOption = { id: string; registrationNumber: string; displayName: string | null; capacity: number; officeSeats?: number };
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const LONG_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -188,7 +188,7 @@ export default function AddTrips({ onChanged, onDone }: { onChanged: () => void;
               <p className="mt-1.5 text-base leading-relaxed text-[#27394d]">
                 <span className="font-bold">{count(dates.length, "trip")}</span>
                 {route ? `, ${toWords(route.label)}` : ""}
-                {timeOk ? `, at ${time}` : ""}. {bus ? `Each one sells ${bus.capacity} seats.` : ""}
+                {timeOk ? `, at ${time}` : ""}. {bus ? (bus.officeSeats ? `Each one sells ${bus.capacity - bus.officeSeats} seats online and keeps ${bus.officeSeats} for your office.` : `Each one sells ${bus.capacity} seats.`) : ""}
               </p>
               <Calendar dates={dates} />
               {tooMany && <div className="mt-3"><Say tone="wait">You can add up to {MAX_TRIPS_PER_BATCH} trips at a time. Choose fewer weeks.</Say></div>}

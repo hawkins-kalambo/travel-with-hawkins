@@ -35,7 +35,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     entity_type: "trip_review",
     entity_id: id,
     operator_id: before.operator_id,
-    old_value: { status: before.status },
+    previous_value: { status: before.status },
     new_value: { status, reason: reason || null },
   });
   return NextResponse.json({ success: true });

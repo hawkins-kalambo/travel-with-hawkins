@@ -29,7 +29,8 @@ export function toDoList(overview: Overview, unread: number, can: (tab: PortalTa
 function NextTrip({ trip, canBoard, onBoard, onOpen }: { trip: Trip; canBoard: boolean; onBoard: () => void; onOpen?: () => void }) {
   const { from, to } = ends(trip.label);
   const soon = daysFromNow(trip.travelDate) <= 1;
-  const free = Math.max(0, trip.capacity - trip.seatsSold);
+  const kept = trip.seatsKept ?? 0;
+  const free = Math.max(0, trip.capacity - trip.seatsSold - kept);
   const aboard = trip.seatsOnBoard ?? 0;
   return (
     <Panel>
@@ -41,9 +42,9 @@ function NextTrip({ trip, canBoard, onBoard, onOpen }: { trip: Trip; canBoard: b
           <p className="text-xl font-extrabold leading-tight tracking-[-0.01em] [overflow-wrap:anywhere] sm:text-2xl">{to}</p>
         </div>
       </div>
-      <BusFill capacity={trip.capacity} booked={trip.seatsSold} onBoard={aboard} className="mt-5" />
-      <p className="mt-3 text-lg font-extrabold leading-tight">{trip.seatsSold} of {trip.capacity} seats booked</p>
-      <BusKey booked={trip.seatsSold} onBoard={aboard} free={free} />
+      <BusFill capacity={trip.capacity} booked={trip.seatsSold} onBoard={aboard} kept={kept} className="mt-5" />
+      <p className="mt-3 text-lg font-extrabold leading-tight">{trip.seatsSold} of {trip.capacity} seats taken</p>
+      <BusKey booked={trip.seatsSold} onBoard={aboard} free={free} kept={kept} />
       {(canBoard || onOpen) && (
         <div className="mt-5 grid gap-2.5 sm:flex">
           {canBoard && soon && <button type="button" onClick={onBoard} className={primaryButton}>Board passengers</button>}
