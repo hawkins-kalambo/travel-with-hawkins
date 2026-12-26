@@ -3,16 +3,16 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import OperatorStars from "../components/OperatorStars";
+import { IconChevronDown } from "../components/Icon";
+import { OperatorBadge, shortPlace, TripLine } from "../components/booking/TripTicket";
+import styles from "../components/booking/booking.module.css";
 import { MiniCoach } from "../components/home/Coach";
 import { formatMwk } from "@/lib/currency";
-import { placeLabel } from "@/lib/placeSearch";
-import { universityCode } from "@/lib/journeyScene";
+import { featureLabel } from "@/lib/vehicleFeatures";
 import { formatDuration } from "@/lib/routeStops";
 import { addDays, buildBookHref, formatTripDate, seatsLeftLabel, type BusOption, type JourneyPoint } from "@/lib/tripSearch";
 
 type Search = { from: string; to: string; date: string; seats: number };
-
-const shortPlace = (place: string) => universityCode(place) ?? placeLabel(place);
 
 /**
  * One bus in the results. When the bus sells stops along the way it shows
@@ -41,95 +41,89 @@ export default function BusCard({ bus, pickup, tag, search }: { bus: BusOption; 
   const toPlace = to?.place ?? search.to;
 
   const tooFew = bus.available && bus.seatsLeft < search.seats;
-  const vehicleLine = [bus.vehicle?.name, `${bus.capacity} seats`].filter(Boolean).join(", ");
+  const vehicleLine = [bus.vehicle?.name, `${bus.capacity} seats`, ...(bus.vehicle?.features ?? []).slice(0, 2).map(featureLabel)].filter(Boolean).join(", ");
   const seatTone = !bus.available ? "text-slate-text" : bus.seatsLeft <= 5 ? "font-semibold text-amber-700" : "text-green-700";
-  const initials = bus.operator.name.split(/\s+/).map((word) => word[0]).join("").slice(0, 2).toUpperCase();
   const hasStops = points.length > 2;
 
+  const showRoute = hasStops && onWay;
+
   return (
-    <article className={`rounded-2xl border-[1.5px] bg-white p-4 shadow-sm sm:p-5 ${open ? "border-navy" : "border-slate-200"} ${bus.available ? "" : "opacity-70"}`}>
-      <div className="flex items-start gap-3">
-        {bus.operator.logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link from storage
-          <img src={bus.operator.logoUrl} alt="" width={40} height={40} className="h-10 w-10 flex-none rounded-lg border border-border-light bg-white object-contain p-1" />
-        ) : (
-          <span aria-hidden="true" className="grid h-10 w-10 flex-none place-items-center rounded-lg bg-[#e4ecf7] text-[13px] font-extrabold text-navy">{initials}</span>
-        )}
-        <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-x-2 text-[15px] font-bold leading-snug text-navy-midnight">
-            {bus.operator.name}
-            <OperatorStars rating={bus.operator.rating} />
+    <article className={`${styles.ticket} min-w-0 ${bus.available ? "" : "opacity-75"}`}>
+      <div className={`${styles.top} px-4 pb-4 pt-4 sm:px-6 sm:pt-5`}>
+        <div className="flex items-center gap-3">
+          <OperatorBadge operator={bus.operator} />
+          <div className="min-w-0 flex-1">
+            <p className="flex flex-wrap items-center gap-x-2 text-[15px] font-bold leading-snug">
+              {bus.operator.name}
+              <OperatorStars rating={bus.operator.rating} />
+            </p>
+            <p className="text-[13px] leading-snug text-slate-text">{vehicleLine}</p>
+          </div>
+          {tag && !changed && <span className="flex-none rounded-full bg-[#e4ecf7] px-2.5 py-1 text-[13px] font-bold leading-none text-navy">{tag}</span>}
+        </div>
+
+        <div className="mt-4">
+          <TripLine from={fromPlace} to={toPlace} departs={boardTime} arrives={arriveTime} note={minutes ? `${formatDuration(minutes)}${arriveDay > 0 ? ", next day" : ""}` : null} />
+        </div>
+
+        {boardDay > 0 && (
+          <p className="mt-3 rounded-xl bg-orange-soft px-3 py-2.5 text-[13px] font-semibold leading-snug text-orange-text">
+            The bus reaches {shortPlace(fromPlace)} the next day, {formatTripDate(addDays(search.date, boardDay))} at {boardTime}.
           </p>
-          <p className="truncate text-[13px] leading-snug text-slate-text">{vehicleLine}</p>
-        </div>
-        <div className="flex-none text-right">
-          <p className="whitespace-nowrap text-[17px] font-extrabold leading-snug text-navy-midnight" aria-live="polite">{fare > 0 ? formatMwk(fare) : "Fare on request"}</p>
-          {fare > 0 && <p className="text-xs text-slate-text">per seat</p>}
-        </div>
-      </div>
-
-      <div className="mt-3 flex items-baseline justify-between gap-3 text-navy">
-        <span className="text-[22px] font-extrabold leading-none tracking-[-0.02em]">{boardTime}</span>
-        {minutes ? <span className="text-xs text-slate-text">{formatDuration(minutes)}</span> : null}
-        <span className="text-[22px] font-extrabold leading-none tracking-[-0.02em]">{arriveTime ?? ""}</span>
-      </div>
-      <div className="mt-1 flex justify-between gap-3 text-[13px] font-semibold text-navy-midnight">
-        <span>{shortPlace(fromPlace)}</span>
-        <span className="text-right">{shortPlace(toPlace)}{arriveDay > 0 && <span className="font-normal text-slate-text"> next day</span>}</span>
-      </div>
-      {boardDay > 0 && (
-        <p className="mt-2 rounded-lg bg-orange-soft px-3 py-2 text-[13px] font-semibold leading-snug text-orange-text">
-          The bus reaches {shortPlace(fromPlace)} the next day, {formatTripDate(addDays(search.date, boardDay))} at {boardTime}.
-        </p>
-      )}
-
-      {hasStops && onWay && <RouteLine points={points} on={part.on} off={part.off} />}
-
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 text-[13px]">
-        <p className={seatTone}>{tooFew ? `Only ${bus.seatsLeft} left, fewer than you need` : seatsLeftLabel(bus)}</p>
-        {tag && !changed && <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${tag === "Earliest" ? "bg-sky-100 text-navy" : "bg-orange/15 text-orange-text"}`}>{tag}</span>}
-        {pickup && <p className="w-full text-slate-text">Pickup: {pickup}</p>}
-      </div>
-
-      {open && onWay && (
-        <div id={panelId} className="mt-3 grid gap-3 border-t border-slate-100 pt-3">
-          <StopChoice
-            title="Where do you get on?"
-            points={points.slice(0, -1)}
-            chosen={part.on}
-            onChoose={(index) => setPart({ on: index, off: part.off > index ? part.off : points.length - 1 })}
-          />
-          <StopChoice
-            title="Where do you get off?"
-            points={points}
-            first={part.on + 1}
-            chosen={part.off}
-            onChoose={(index) => setPart({ on: part.on, off: index })}
-          />
-        </div>
-      )}
-
-      <div className="mt-3 flex gap-2">
-        {hasStops && onWay && (
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={panelId}
-            onClick={() => setOpen(!open)}
-            className="min-h-11 flex-1 rounded-xl bg-[#eef3fa] px-3 text-sm font-bold text-navy transition hover:bg-[#e4ecf7] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/40"
-          >
-            {open ? "Close stops" : "Change stops"}
-          </button>
         )}
+        {showRoute && open && <RouteLine points={points} on={part.on} off={part.off} />}
+        {pickup && <p className="mt-2 text-[13px] text-slate-text">Pickup: {pickup}</p>}
+
+        {showRoute && (
+          <div className="mt-1.5">
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={panelId}
+              onClick={() => setOpen(!open)}
+              className="-mb-2 flex min-h-11 items-center gap-1.5 text-sm font-semibold text-navy underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-orange"
+            >
+              {open ? "Close stops" : `See all ${points.length} stops, or change yours`}
+              <IconChevronDown className={`h-4 w-4 transition ${open ? "rotate-180" : ""}`} />
+            </button>
+            {open && (
+              <div id={panelId} className="mt-3 grid gap-3">
+                <StopChoice
+                  title="Where do you get on?"
+                  points={points.slice(0, -1)}
+                  chosen={part.on}
+                  onChoose={(index) => setPart({ on: index, off: part.off > index ? part.off : points.length - 1 })}
+                />
+                <StopChoice
+                  title="Where do you get off?"
+                  points={points}
+                  first={part.on + 1}
+                  chosen={part.off}
+                  onChoose={(index) => setPart({ on: part.on, off: index })}
+                />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className={`${styles.stub} flex items-center justify-between gap-3 px-4 pb-4 pt-3.5 sm:px-6 sm:pb-5`}>
+        <div className="min-w-0">
+          <p className="whitespace-nowrap text-xl font-extrabold leading-tight tracking-[-0.02em]" aria-live="polite">{fare > 0 ? formatMwk(fare) : "Fare by SMS"}</p>
+          <p className="text-[13px] leading-snug text-slate-text">
+            {fare > 0 && "per seat. "}
+            <span className={seatTone}>{tooFew ? `Only ${bus.seatsLeft} left` : seatsLeftLabel(bus)}</span>
+          </p>
+        </div>
         {bus.available && !tooFew ? (
           <Link
             href={buildBookHref({ from: fromPlace, to: toPlace, date: search.date, seats: search.seats, routeId: bus.routeId, departureId: bus.departureId })}
-            className="grid min-h-11 flex-1 place-items-center rounded-xl bg-orange px-3 text-sm font-extrabold text-navy-midnight transition hover:bg-orange-bright focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-navy/40"
+            className="grid min-h-12 flex-none place-items-center rounded-xl bg-orange px-5 text-[15px] font-extrabold text-navy-midnight transition hover:bg-orange-bright focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-navy/40"
           >
             Choose seats
           </Link>
         ) : (
-          <span className="grid min-h-11 flex-1 place-items-center rounded-xl bg-slate-100 text-sm font-semibold text-slate-text">{bus.available ? "Not enough seats" : "Full"}</span>
+          <span className="grid min-h-12 flex-none place-items-center rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-text">{bus.available ? "Not enough seats" : "Full"}</span>
         )}
       </div>
     </article>
@@ -192,7 +186,7 @@ function StopChoice({ title, points, chosen, first = 0, onChoose }: { title: str
               type="button"
               aria-pressed={index === chosen}
               onClick={() => onChoose(index)}
-              className={`min-h-10 rounded-lg border-[1.5px] px-2.5 text-[13px] transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/40 ${index === chosen ? "border-navy bg-navy text-white" : "border-[#b9c5d8] bg-white text-navy hover:border-navy"}`}
+              className={`min-h-11 rounded-xl border-[1.5px] px-3 text-[13px] transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/40 ${index === chosen ? "border-navy bg-navy text-white" : "border-[#b9c5d8] bg-white text-navy hover:border-navy"}`}
             >
               <strong>{shortPlace(point.place)}</strong> {point.time ?? ""}
             </button>

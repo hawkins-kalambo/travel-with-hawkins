@@ -243,4 +243,4 @@ are correct even before this is applied; this makes the database agree.
 - `2026_12_23b_operator_email_codes_and_table_grants.sql` — operator_email_codes, and no table rights for anon/authenticated (apply before deploying the code)
 - `2026_12_27_stop_prices.sql` — route_stops.place / fare_from_start, routes.pending_stops, bookings.dropoff_stop_id, save_route_stops() (applied 26 Dec 2026)
 - `2026_12_28_booking_fee_per_seat.sql` — create_capacity_checked_booking() charges the booking fee for each seat (applied 26 Dec 2026)
-- `2026_12_29_automatic_messages.sql` — automatic_messages (trip reminders and bus company alerts), its five switches in feature_flags (all off) and the 5-minute automatic-messages job (NOT applied yet; apply right after the code is live)
+- `2026_12_29_automatic_messages.sql` — automatic_messages (trip reminders and bus company alerts), its five switches in feature_flags (all off) and the 5-minute automatic-messages job (applied 26 Dec 2026)

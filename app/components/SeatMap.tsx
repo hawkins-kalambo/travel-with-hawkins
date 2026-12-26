@@ -41,8 +41,9 @@ export default function SeatMap({
   const columns = layout.rows[0]?.length ?? 4;
 
   return (
-    <div className="inline-block rounded-[2rem] border-2 border-slate-300 bg-slate-50 px-3 pb-4 pt-3 sm:px-4">
-      <p className="mb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-500">Front</p>
+    <div className="inline-block rounded-b-[1.4rem] rounded-t-[2.6rem] border-[3px] border-navy bg-[#f1f5fb] px-3 pb-4 pt-3 sm:px-4">
+      {/* The windscreen, so it is clear which end is the front. */}
+      <p className="mx-auto mb-3 max-w-[11rem] rounded-b-md rounded-t-[1.6rem] bg-navy py-1.5 text-center text-xs font-semibold leading-none text-white">Front</p>
       <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 2.5rem))` }} role="group" aria-label="Seat map">
         {layout.rows.flatMap((row, r) =>
           row.map((cell, c) => {
@@ -96,7 +97,7 @@ export default function SeatMap({
                 <div
                   key={key}
                   className={`flex h-10 w-10 items-center justify-center rounded-lg border text-sm font-semibold ${
-                    isTaken ? "border-slate-200 bg-slate-200 text-slate-400 line-through" : "border-slate-300 bg-white text-slate-700"
+                    isTaken ? "border-transparent bg-[#c9d3e2] text-[#5b6b82] line-through" : "border-slate-300 bg-white text-slate-700"
                   }`}
                   aria-label={`Seat ${cell}${isTaken ? ", taken" : ""}`}
                 >
@@ -111,8 +112,8 @@ export default function SeatMap({
                 onClick={() => onSeat?.(cell)}
                 aria-pressed={isChosen}
                 aria-label={`Seat ${cell}${isChosen ? ", chosen" : ", free"}`}
-                className={`h-10 w-10 rounded-lg border-2 text-sm font-semibold transition ${
-                  isChosen ? "border-orange bg-orange text-white shadow-sm" : "border-navy/40 bg-white text-navy hover:border-orange"
+                className={`h-10 w-10 rounded-b-md rounded-t-xl border-2 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy ${
+                  isChosen ? "border-orange bg-orange text-navy-midnight shadow-[0_3px_0_#b34a00]" : "border-[#8da2c2] bg-white text-navy shadow-[0_3px_0_#c9d3e2] hover:border-orange"
                 }`}
               >
                 {cell}
@@ -127,10 +128,10 @@ export default function SeatMap({
 
 export function SeatLegend() {
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
-      <li className="flex items-center gap-1.5"><span className="h-4 w-4 rounded border-2 border-navy/40 bg-white" /> Free</li>
+    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[13px] text-slate-600 sm:justify-start">
+      <li className="flex items-center gap-1.5"><span className="h-4 w-4 rounded border-2 border-[#8da2c2] bg-white" /> Free</li>
       <li className="flex items-center gap-1.5"><span className="h-4 w-4 rounded bg-orange" /> Your seat</li>
-      <li className="flex items-center gap-1.5"><span className="h-4 w-4 rounded bg-slate-200" /> Taken</li>
+      <li className="flex items-center gap-1.5"><span className="h-4 w-4 rounded bg-[#c9d3e2]" /> Taken</li>
     </ul>
   );
 }

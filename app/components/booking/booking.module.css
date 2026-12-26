@@ -1,0 +1,58 @@
+/* The booking journey: the coach drives from stop to stop as the traveller
+   moves from choosing a bus to holding a ticket, and the paper ticket fills
+   in on the way. Drawings come from the homepage (public/scene/road.svg). */
+
+/* --- The road at the top --- */
+.band {
+  position: relative; overflow: hidden; color: #fff;
+  background: linear-gradient(180deg, #0d2655 0%, #12316a 34%, var(--dawn) 72%);
+  --dawn: #2b568f;
+  --far: #315d95; --mid: #17396d; --near: #0b2147; --road: #0b1931; --lake: #3f78ad; --lit: #ffcb6b;
+  --glass: #2a4a7a; --people: #0b1931; --beam: 0;
+}
+/* The further along, the closer to sunrise. */
+.band[data-step="2"] { --dawn: #6a6f9f; }
+.band[data-step="3"] { --dawn: #d98f68; --far: #45598f; }
+.band[data-step="4"] { --dawn: #ffb873; --far: #6f709c; --mid: #2a4478; }
+.scene { position: relative; height: 74px; }
+.world { position: absolute; left: 0; bottom: -22px; display: flex; width: 4800px; height: 360px; transform: scale(0.3); transform-origin: 0 100%; }
+.world svg { display: block; flex: none; width: 1600px; height: 360px; }
+.tarmac { position: absolute; inset-inline: 0; bottom: 0; height: 17px; border-top: 2px solid #44608f; background: var(--road); }
+.tarmac::after { content: ""; position: absolute; inset-inline: 0; top: 7px; height: 2px; opacity: 0.5; background: repeating-linear-gradient(90deg, #fff 0 16px, transparent 16px 34px); }
+.driver { position: absolute; bottom: 5px; width: 97px; height: 31px; margin-left: -48px; transition: left 1.5s cubic-bezier(0.45, 0.05, 0.25, 1); }
+.driver > * { transform: scale(0.23); transform-origin: 0 0; }
+/* Wheels turn only while the coach is on the move. */
+.driver[data-moving="false"] * { animation: none !important; }
+.stops { position: relative; background: #0b1931; }
+.track { position: absolute; left: 12.5%; right: 12.5%; top: 13px; height: 3px; border-radius: 3px; background: #33476e; }
+.done { height: 100%; border-radius: 3px; background: #f56600; transition: width 1.5s cubic-bezier(0.45, 0.05, 0.25, 1); }
+@media (min-width: 1024px) {
+  .scene { height: 120px; }
+  .world { bottom: -44px; transform: scale(0.5); }
+  .tarmac { height: 27px; }
+  .tarmac::after { top: 11px; height: 3px; background: repeating-linear-gradient(90deg, #fff 0 30px, transparent 30px 62px); }
+  .driver { bottom: 8px; width: 160px; height: 51px; margin-left: -80px; }
+  .driver > * { transform: scale(0.38); }
+}
+
+/* --- The paper ticket, with notches where the stub tears off --- */
+.ticket { color: #0b1931; filter: drop-shadow(0 6px 16px rgba(11, 25, 49, 0.12)); }
+.top { border-radius: 20px 20px 0 0; background: radial-gradient(circle 11px at 0 100%, transparent 98%, #fff) 0 0 / 51% 100% no-repeat, radial-gradient(circle 11px at 100% 100%, transparent 98%, #fff) 100% 0 / 51% 100% no-repeat; }
+.stub { position: relative; border-radius: 0 0 20px 20px; background: radial-gradient(circle 11px at 0 0, transparent 98%, #fff) 0 0 / 51% 100% no-repeat, radial-gradient(circle 11px at 100% 0, transparent 98%, #fff) 100% 0 / 51% 100% no-repeat; }
+.stub::before { content: ""; position: absolute; inset-inline: 20px; top: -1px; border-top: 2px dashed #c2cedf; }
+.whole { border-radius: 20px; background: #fff; }
+/* A value written onto the ticket. */
+.fill { animation: write 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes write { from { opacity: 0; transform: translateY(5px); } }
+
+/* --- Moments --- */
+.arrive { animation: arrive 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes arrive { from { opacity: 0; transform: translateY(28px); } }
+.tick { animation: tick 0.5s 0.35s cubic-bezier(0.3, 1.7, 0.5, 1) both; }
+@keyframes tick { from { transform: scale(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .driver, .done { transition: none; }
+  .driver *, .fill, .arrive, .tick { animation: none !important; }
+}
+@media print { .ticket { filter: none; } }

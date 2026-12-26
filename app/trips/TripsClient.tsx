@@ -3,8 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { IconBus, IconCalendar, IconCheck, IconChevronRight, IconSearch, IconWhatsApp } from "../components/Icon";
-import PlaceSelect from "../components/PlaceSelect";
+import { IconCalendar, IconCheck, IconChevronRight, IconSearch, IconWhatsApp } from "../components/Icon";
 import { planTrip } from "@/lib/places";
 import { formatMwk } from "@/lib/currency";
 import { buildWhatsAppLink } from "@/lib/whatsappLink";
@@ -12,6 +11,9 @@ import type { ActiveRoute } from "@/lib/routesClient";
 import type { ActiveUniversity } from "@/lib/universitiesClient";
 import { lookupBuses, lookupRoutes, malawiToday, resolveTrip } from "@/lib/tripLookup";
 import BusCard from "./BusCard";
+import JourneyBand from "../components/booking/JourneyBand";
+import PlacesPair from "../components/booking/PlacesPair";
+import { panel, primaryButton } from "../components/booking/styles";
 import {
   buildBookHref,
   busHighlights,
@@ -122,73 +124,43 @@ export default function TripsClient({ initialFrom, initialTo, initialDate, initi
     syncUrl(next);
   };
 
-  const swap = () => {
-    setFrom(to);
-    setTo(from);
-  };
-
   const showForm = !searched || editing;
 
   return (
-    <main className="min-h-screen bg-off-white pb-16 text-slate-900">
-      {/* Trip bar */}
-      <section className="bg-navy text-white">
-        <div className="mx-auto max-w-6xl px-4 py-4 sm:px-8 sm:py-6">
-          {searched && !editing && (
-            <div className="flex items-center gap-3 lg:hidden">
-              <Link href="/" aria-label="Back to home" className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-white/10">
-                <IconChevronRight className="h-5 w-5 rotate-180" />
-              </Link>
-              <div className="min-w-0 flex-1">
-                <h1 className="truncate text-lg font-bold">
-                  {searched.from} → {searched.to}
-                </h1>
-                <p className="text-sm text-white/80">
-                  {formatTripDate(searched.date)} · {passengersLabel(searched.seats)}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditing(true)}
-                className="rounded-full border border-white/40 px-4 py-2 text-sm font-semibold hover:bg-white/10"
-              >
-                Edit
-              </button>
-            </div>
-          )}
-
-          {!searched && (
-            <div className="mb-4">
-              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Bus tickets</h1>
-              <p className="mt-1 text-sm text-white/80">Choose where you&apos;re going — any town in Malawi, or a university campus.</p>
-            </div>
-          )}
-
+    <main className="min-h-screen bg-off-white pb-16 text-navy-midnight">
+      <JourneyBand
+        step={1}
+        title={!searched ? "Bus tickets" : editing ? "Change your search" : `${searched.from} to ${searched.to}`}
+        subtitle={searched && !editing ? `${formatTripDate(searched.date)}, ${passengersLabel(searched.seats)}` : "Any town in Malawi, or a university campus."}
+        back={{ href: "/", label: "Back to home" }}
+        action={
+          searched ? (
+            <button
+              type="button"
+              onClick={() => setEditing(!editing)}
+              aria-expanded={editing}
+              className="min-h-11 flex-none rounded-xl bg-white/15 px-4 text-sm font-bold transition hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-white lg:hidden"
+            >
+              {editing ? "Close" : "Edit"}
+            </button>
+          ) : null
+        }
+      />
+      <section aria-label="Search" className={showForm ? "" : "hidden lg:block"}>
+        <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-8 lg:pt-6">
           <form
             onSubmit={handleSearch}
-            className={`${showForm ? "grid" : "hidden lg:grid"} gap-3 rounded-2xl bg-white p-3 text-slate-900 shadow-lg lg:grid-cols-[1fr_1fr_0.8fr_0.6fr_auto] lg:items-end`}
+            className="grid gap-3 rounded-[20px] bg-white p-4 text-slate-900 shadow-[0_4px_14px_rgba(11,25,49,0.07)] lg:grid-cols-[1fr_11rem_7rem_auto] lg:items-end"
           >
-            <label className="block text-xs font-semibold text-slate-text">
-              <span className="mb-1 block">From</span>
-              <PlaceSelect required value={from} onChange={setFrom} universities={universityNames} placeholder="Leaving from" />
-            </label>
-            <label className="block text-xs font-semibold text-slate-text">
-              <span className="mb-1 flex items-center justify-between">
-                To
-                <button type="button" onClick={swap} className="text-xs font-bold text-navy hover:underline">
-                  ⇄ Swap
-                </button>
-              </span>
-              <PlaceSelect required value={to} onChange={setTo} universities={universityNames} placeholder="Going to" exclude={from} />
-            </label>
+            <PlacesPair wide from={from} to={to} onFrom={setFrom} onTo={setTo} universities={universityNames} />
             <div className="grid grid-cols-2 gap-3 lg:contents">
-              <label className="block text-xs font-semibold text-slate-text">
+              <label className="block text-[13px] font-semibold text-slate-text">
                 <span className="mb-1 block">Date</span>
-                <input className="template-input" type="date" min={today} value={travelDate} onChange={(event) => setTravelDate(event.target.value)} />
+                <input className="template-input h-[52px]" type="date" min={today} value={travelDate} onChange={(event) => setTravelDate(event.target.value)} />
               </label>
-              <label className="block text-xs font-semibold text-slate-text">
+              <label className="block text-[13px] font-semibold text-slate-text">
                 <span className="mb-1 block">Passengers</span>
-                <select className="template-input" value={seats} onChange={(event) => setSeats(Number(event.target.value))}>
+                <select className="template-input h-[52px]" value={seats} onChange={(event) => setSeats(Number(event.target.value))}>
                   {SEAT_CHOICES.map((count) => (
                     <option key={count} value={count}>{count}</option>
                   ))}
@@ -198,13 +170,13 @@ export default function TripsClient({ initialFrom, initialTo, initialDate, initi
             <button
               type="submit"
               disabled={!searchReady}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-orange px-6 text-sm font-bold text-navy transition hover:bg-orange-bright disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+              className={`${primaryButton} disabled:bg-slate-200 disabled:text-slate-500 disabled:opacity-100`}
             >
               <IconSearch className="h-4 w-4" />
               Search buses
             </button>
             {!searchReady && from && to && plan.kind === "invalid" && (
-              <p className="text-sm font-semibold text-red-700 lg:col-span-5" aria-live="polite">{plan.reason}</p>
+              <p className="text-sm font-semibold text-red-700 lg:col-span-4" aria-live="polite">{plan.reason}</p>
             )}
           </form>
         </div>
@@ -219,8 +191,8 @@ export default function TripsClient({ initialFrom, initialTo, initialDate, initi
 
             {!loading && buses && buses.length > 0 && (
               <section aria-label="Buses">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="text-base font-extrabold leading-snug text-navy-midnight">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-lg font-extrabold leading-tight tracking-[-0.01em] text-navy">
                     {buses.length} bus{buses.length === 1 ? "" : "es"} {buses.some((bus) => bus.journey && !bus.journey.whole) ? `go${buses.length === 1 ? "es" : ""} your way` : `on ${formatTripDate(searched.date)}`}
                   </h2>
                   <div className="flex gap-2" role="group" aria-label="Sort buses">
@@ -230,8 +202,8 @@ export default function TripsClient({ initialFrom, initialTo, initialDate, initi
                         type="button"
                         aria-pressed={sort === option}
                         onClick={() => setSort(option)}
-                        className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition ${
-                          sort === option ? "border-navy bg-navy text-white" : "border-slate-300 bg-white text-slate-700 hover:border-navy"
+                        className={`min-h-11 rounded-xl px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-orange ${
+                          sort === option ? "bg-navy text-white" : "bg-white text-navy hover:bg-[#e4ecf7]"
                         }`}
                       >
                         {option === "earliest" ? "Earliest" : "Cheapest"}
@@ -239,7 +211,7 @@ export default function TripsClient({ initialFrom, initialTo, initialDate, initi
                     ))}
                   </div>
                 </div>
-                <div className="grid gap-3">
+                <div className="grid grid-cols-1 gap-4">
                   {sortedBuses.map((bus) => (
                     <BusCard
                       key={`${bus.departureId}|${tripKey}`}
@@ -264,7 +236,7 @@ export default function TripsClient({ initialFrom, initialTo, initialDate, initi
                 href={buildWhatsAppLink(`Hello Travel With Hawkins, I need a bus from ${searched.from} to ${searched.to} on ${formatTripDate(searched.date)}.`)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-5 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm shadow-sm hover:border-navy"
+                className="mt-4 flex min-h-16 items-center gap-3 rounded-[20px] bg-white p-4 text-[15px] shadow-[0_4px_14px_rgba(11,25,49,0.07)] transition hover:bg-[#fbfcfe]"
               >
                 <IconWhatsApp className="h-6 w-6 shrink-0 text-[#168C4B]" />
                 <span>
@@ -282,8 +254,8 @@ export default function TripsClient({ initialFrom, initialTo, initialDate, initi
 function DateStrip({ selected, today, onPick }: { selected: string; today: string; onPick: (date: string) => void }) {
   const dates = dateWindow(selected, today);
   return (
-    <nav aria-label="Travel date" className="border-b border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-3xl gap-2 overflow-x-auto px-4 py-3 sm:px-8">
+    <nav aria-label="Travel date">
+      <div className="mx-auto flex max-w-3xl gap-2 overflow-x-auto px-4 pt-4 [scrollbar-width:none] sm:px-8">
         {dates.map((date) => {
           const [weekday, dayMonth] = formatTripDate(date, "parts").split("|");
           const active = date === selected;
@@ -293,11 +265,11 @@ function DateStrip({ selected, today, onPick }: { selected: string; today: strin
               type="button"
               onClick={() => onPick(date)}
               aria-current={active ? "date" : undefined}
-              className={`min-w-[4.5rem] shrink-0 rounded-xl border px-3 py-2 text-center text-sm transition ${
-                active ? "border-navy bg-navy text-white" : "border-slate-200 bg-white text-slate-700 hover:border-navy"
+              className={`min-w-[4.6rem] shrink-0 rounded-xl px-3 py-2 text-center text-[15px] leading-snug transition focus-visible:outline-2 focus-visible:outline-orange ${
+                active ? "bg-navy text-white" : "bg-white text-navy-midnight hover:bg-[#e4ecf7]"
               }`}
             >
-              <span className="block text-xs font-medium opacity-80">{date === today ? "Today" : weekday}</span>
+              <span className={`block text-[13px] ${active ? "text-white/85" : "text-slate-text"}`}>{date === today ? "Today" : weekday}</span>
               <span className="block font-bold">{dayMonth}</span>
             </button>
           );
@@ -310,13 +282,13 @@ function DateStrip({ selected, today, onPick }: { selected: string; today: strin
 function RoutesWithoutTimes({ routes, trip }: { routes: ActiveRoute[]; trip: SearchedTrip }) {
   return (
     <section aria-label="Bus companies on this route">
-      <h2 className="text-lg font-bold text-slate-900">No departure times listed for {formatTripDate(trip.date)}</h2>
+      <h2 className="text-lg font-extrabold leading-tight text-navy">No departure times listed for {formatTripDate(trip.date)}</h2>
       <p className="mt-1 text-sm text-slate-text">
         You can still book. The bus company confirms your bus and departure time by SMS before you travel.
       </p>
       <div className="mt-4 grid gap-3">
         {routes.map((route) => (
-          <article key={route.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <article key={route.id} className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] bg-white p-5 shadow-[0_4px_14px_rgba(11,25,49,0.07)]">
             <div className="min-w-0">
               <p className="font-bold text-slate-900">{route.operatorName || "Travel With Hawkins partner"}</p>
               {route.segment ? (
@@ -332,7 +304,7 @@ function RoutesWithoutTimes({ routes, trip }: { routes: ActiveRoute[]; trip: Sea
               </div>
               <Link
                 href={buildBookHref({ ...trip, routeId: route.id })}
-                className="rounded-lg bg-orange px-5 py-2.5 text-sm font-bold text-navy transition hover:bg-orange-bright"
+                className={primaryButton}
               >
                 Book
               </Link>
@@ -371,12 +343,9 @@ function NoBusesYet({ trip }: { trip: SearchedTrip }) {
 
   return (
     <section aria-label="No buses yet">
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-        <span className="grid h-12 w-12 place-items-center rounded-xl bg-sky-50 text-navy">
-          <IconBus className="h-6 w-6" />
-        </span>
-        <h2 className="mt-4 text-xl font-bold text-slate-900">No buses listed on this route yet</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-text">
+      <div className={panel}>
+        <h2 className="text-xl font-extrabold leading-tight tracking-[-0.01em] text-navy">No bus on this road yet</h2>
+        <p className="mt-2 text-[15px] leading-relaxed text-slate-text">
           Bus companies are joining Travel With Hawkins. Leave your number and we&apos;ll text you as soon as a bus from {trip.from} to {trip.to} can be booked.
         </p>
 
@@ -389,7 +358,7 @@ function NoBusesYet({ trip }: { trip: SearchedTrip }) {
           <form onSubmit={submit} className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
             <label className="block text-sm font-semibold text-slate-700">
               <span className="mb-1 block">Phone number</span>
-              <span className="flex overflow-hidden rounded-md border border-[#d8e3ee] bg-white focus-within:border-orange">
+              <span className="flex overflow-hidden rounded-xl border-[1.5px] border-[#b9c5d8] bg-white focus-within:border-orange">
                 <span className="grid place-items-center bg-slate-50 px-3 text-sm text-slate-text">+265</span>
                 <input
                   type="tel"
@@ -405,7 +374,7 @@ function NoBusesYet({ trip }: { trip: SearchedTrip }) {
             <button
               type="submit"
               disabled={state === "sending"}
-              className="min-h-12 rounded-lg bg-orange px-5 text-sm font-bold text-navy transition hover:bg-orange-bright disabled:opacity-60"
+              className={primaryButton}
             >
               {state === "sending" ? "Saving…" : "Text me when a bus is listed"}
             </button>
@@ -414,9 +383,9 @@ function NoBusesYet({ trip }: { trip: SearchedTrip }) {
         )}
       </div>
 
-      <h3 className="mt-6 text-base font-bold text-slate-900">Need to travel on {formatTripDate(trip.date)}?</h3>
+      <h3 className="mt-6 text-lg font-extrabold leading-tight text-navy">Need to travel on {formatTripDate(trip.date)}?</h3>
       <div className="mt-3 grid gap-3">
-        <Link href={buildBookHref(trip)} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:border-navy">
+        <Link href={buildBookHref(trip)} className="flex min-h-16 items-center gap-3 rounded-[20px] bg-white p-4 shadow-[0_4px_14px_rgba(11,25,49,0.07)] transition hover:bg-[#fbfcfe]">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange/15 text-orange-text">
             <IconCalendar className="h-5 w-5" />
           </span>
@@ -435,7 +404,7 @@ function ResultsSkeleton() {
   return (
     <div className="grid gap-3" aria-busy="true" aria-label="Looking for buses">
       {[0, 1, 2].map((index) => (
-        <div key={index} className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+        <div key={index} className="h-52 animate-pulse rounded-[20px] bg-white" />
       ))}
     </div>
   );
