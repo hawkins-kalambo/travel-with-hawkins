@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatMwk } from "@/lib/currency";
 import { approxUsd } from "@/lib/visitorBooking";
+import { listingButton, listingCard, listingPrice, listingTitle } from "./listing";
 import type { VisitorTransferOffer } from "@/lib/visitorTransfers";
 
 function travelTime(minutes: number | null): string {
@@ -14,16 +15,16 @@ export default function VisitorOfferCard({ offer, usdRate }: { offer: VisitorTra
   const photo = offer.vehicle?.photos[0];
   const usd = approxUsd(offer.price, usdRate);
   return (
-    <article className={`flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${photo ? "" : "border-t-4 border-t-orange"}`}>
+    <article className={`${listingCard} overflow-hidden`}>
       {photo && (
         // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from a private bucket
-        <img src={photo} alt={offer.vehicle?.name ?? "Vehicle"} className="h-40 w-full object-cover" />
+        <img src={photo} alt={offer.vehicle?.name ?? "Vehicle"} className="-mx-5 -mt-5 mb-4 h-44 w-[calc(100%+2.5rem)] max-w-none object-cover" />
       )}
-      <div className="flex flex-1 flex-col p-4">
-        <h3 className="font-bold text-slate-900">
-          {offer.from} <span className="text-navy">→</span> {offer.to}
+      <div className="flex flex-1 flex-col">
+        <h3 className={listingTitle}>
+          {offer.from} to {offer.to}
         </h3>
-        <p className="mt-1 text-sm text-slate-text">
+        <p className="mt-1 text-[15px] leading-snug text-slate-text">
           {[
             offer.operator.name,
             offer.vehicle?.name,
@@ -32,17 +33,17 @@ export default function VisitorOfferCard({ offer, usdRate }: { offer: VisitorTra
             travelTime(offer.travelMinutes),
           ]
             .filter(Boolean)
-            .join(" · ")}
+            .join(", ")}
         </p>
-        {offer.description && <p className="mt-2 text-sm text-slate-text">{offer.description}</p>}
+        {offer.description && <p className="mt-2 text-[15px] leading-snug text-[#33435c]">{offer.description}</p>}
         <div className="mt-auto flex items-end justify-between gap-3 pt-4">
           <div>
-            <p className="text-lg font-black text-slate-900">{formatMwk(offer.price)}</p>
-            <p className="text-xs text-slate-text">{usd ? `${usd} · ` : ""}whole vehicle</p>
+            <p className={listingPrice}>{formatMwk(offer.price)}</p>
+            <p className="text-sm text-slate-text">{usd ? `${usd}, ` : ""}whole vehicle</p>
           </div>
           <Link
             href={`/visit-malawi/book/${offer.id}`}
-            className="inline-flex min-h-11 items-center rounded-lg bg-orange px-5 text-sm font-bold text-navy transition hover:bg-orange-bright"
+            className={listingButton}
           >
             Book
           </Link>

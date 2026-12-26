@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import TaxiFaresClient from "./TaxiFaresClient";
 import VisitorOfferCard from "../components/services/VisitorOfferCard";
-import { HowItWorks, ServiceHero, ServiceSection } from "../components/services/ServicePage";
-import ServiceRequestForm from "../components/services/ServiceRequestForm";
+import ServiceDesk from "../components/services/ServiceDesk";
+import { NextSteps, ServiceQuestions, ServiceSection } from "../components/services/ServicePage";
 import { isFeatureEnabled } from "@/lib/featureFlags";
 import { isCityTaxi } from "@/lib/serviceKinds";
 import { listTaxiFares, type TaxiFareListing } from "@/lib/serviceListings";
@@ -11,7 +11,7 @@ import { getUsdExchangeRate, listVisitorTransfers, type VisitorTransferOffer } f
 export const metadata: Metadata = {
   title: "Airport Pickups & Taxis in Malawi",
   description:
-    "Airport pickups and drop-offs at Kamuzu International (LLW) and Chileka (BLZ), and fixed-fare taxi trips, with checked local drivers.",
+    "Airport pickups and drop-offs at Kamuzu International (LLW), Chileka (BLZ) and Mzuzu (ZZU), and taxis in town. Tell us your trip and we call you with a driver and the price.",
   alternates: { canonical: "/airport-taxi" },
 };
 
@@ -44,57 +44,29 @@ export default async function AirportTaxiPage() {
   const pickups = offers.filter((offer) => offer.tripKind === "airport_pickup");
   const dropoffs = offers.filter((offer) => offer.tripKind === "airport_dropoff");
 
+  const anything = pickups.length + dropoffs.length + taxis.length > 0;
+  const cards = (list: VisitorTransferOffer[]) => <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{list.map((offer) => <VisitorOfferCard key={offer.id} offer={offer} usdRate={usdRate} />)}</div>;
+
   return (
-    <main className="min-h-screen bg-off-white pb-16 text-slate-900">
-      <ServiceHero
-        eyebrow="Airport & taxi"
-        title="Airport pickups and taxis you can book ahead"
-        intro="A checked driver meets you at arrivals in Lilongwe or Blantyre, or takes you to your flight. Fixed taxi fares around town, agreed before you ride."
-        points={["Kamuzu International (LLW) and Chileka (BLZ)", "Price for the whole vehicle", "Pay by card or mobile money"]}
+    <main className="min-h-screen bg-off-white pb-16 text-navy-midnight lg:pb-24">
+      <ServiceDesk
+        services={["airport_pickup", "airport_dropoff", "taxi"]}
+        title="Airport and taxi"
+        subtitle="A driver for your flight, or a ride across town."
+        listed={
+          anything ? (
+            <>
+              {pickups.length > 0 && <ServiceSection id="pickups" title="From the airport" intro="Prices are for the whole vehicle.">{cards(pickups)}</ServiceSection>}
+              {dropoffs.length > 0 && <ServiceSection id="dropoffs" title="To the airport" intro="From your hotel or home, in good time for your flight.">{cards(dropoffs)}</ServiceSection>}
+              {taxis.length > 0 && <ServiceSection id="taxi" title="Taxi trips" intro="Fixed fares, agreed before you ride."><TaxiFaresClient fares={taxis} /></ServiceSection>}
+            </>
+          ) : undefined
+        }
+        requestTitle="Going somewhere else?"
       />
-
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 pt-8 sm:px-8">
-        {pickups.length > 0 && (
-          <ServiceSection id="pickups" title="Airport pickups" intro="Your driver meets you at arrivals.">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {pickups.map((offer) => (
-                <VisitorOfferCard key={offer.id} offer={offer} usdRate={usdRate} />
-              ))}
-            </div>
-          </ServiceSection>
-        )}
-
-        {dropoffs.length > 0 && (
-          <ServiceSection id="dropoffs" title="Rides to the airport" intro="Pickup from your hotel or home, in good time for your flight.">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {dropoffs.map((offer) => (
-                <VisitorOfferCard key={offer.id} offer={offer} usdRate={usdRate} />
-              ))}
-            </div>
-          </ServiceSection>
-        )}
-
-        {taxis.length > 0 && (
-          <ServiceSection id="taxi" title="Taxi trips" intro="Fixed fares, agreed before you ride.">
-            <TaxiFaresClient fares={taxis} />
-          </ServiceSection>
-        )}
-
-        <ServiceSection
-          id="request"
-          title={offers.length || taxis.length ? "Don't see your trip? Request a ride" : "Request an airport ride or a taxi"}
-          intro="Tell us where and when. Our team gets your request straight away and calls you back with a driver and the price."
-        >
-          <ServiceRequestForm services={["airport_pickup", "airport_dropoff", "taxi"]} />
-        </ServiceSection>
-
-        <HowItWorks
-          steps={[
-            ["Choose your trip", "Pick an airport ride or a taxi fare. Prices are for the whole vehicle."],
-            ["Book and pay", "Add your flight or pickup details and pay online."],
-            ["Travel", "Keep your booking ID handy. Our team is on WhatsApp if anything changes."],
-          ]}
-        />
+      <div className="mx-auto mt-12 grid max-w-6xl gap-12 px-4 sm:px-8 lg:mt-20 lg:gap-20">
+        <NextSteps steps={[["You ask", "Tell us your flight, or where to pick you up."], ["We call you", "We find a driver and tell you the price. You pay nothing before you agree."], ["You travel", "We tell you who is coming, and agree with you where to meet."]]} />
+        <ServiceQuestions ids={["airports", "find-driver", "late-flight", "service-price", "really-you"]} />
       </div>
     </main>
   );

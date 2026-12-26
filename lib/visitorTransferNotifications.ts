@@ -160,7 +160,7 @@ export async function notifyVisitorTransferAccepted(
           ${vehicle ? `<tr><td style="padding:4px 12px 4px 0;color:#555">Vehicle</td><td><b>${escapeHtml(vehicle.name)}${vehicle.registration ? ` (${escapeHtml(vehicle.registration)})` : ""}</b></td></tr>` : ""}
         </table>
         ${tripTable(booking)}
-        ${booking.flight_number ? "<p>Your driver will track your flight and wait at arrivals with a sign showing your name.</p>" : ""}
+        ${booking.flight_number ? `<p>${escapeHtml(operator?.display_name ?? "Your transport partner")} has your flight number. ${driver.phone ? "Call your driver before you fly to agree where to meet." : "Reply to this email if you want to agree where to meet."}</p>` : ""}
         <p>Have a wonderful time in Malawi!</p>
       </div>`,
     });

@@ -29,8 +29,8 @@ export default function FAQSection({ bookingFee }: { bookingFee: number | null }
       </div>
       <p className="mt-3.5 text-sm text-slate-text lg:text-base md:mt-2">
         Still need help?{" "}
-        <Link href="/contact" className="font-bold text-orange-text underline underline-offset-2">
-          Contact us
+        <Link href="/help" className="font-bold text-orange-text underline underline-offset-2">
+          Open the Help Centre
         </Link>
       </p>
     </section>

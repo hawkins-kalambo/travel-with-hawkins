@@ -7,7 +7,7 @@ import { prefersLessMotion, useInView } from "./useInView";
 import styles from "./home.module.css";
 
 const SERVICES = [
-  { href: "/airport-taxi", picture: "/scene/airport.svg", Icon: IconPlane, title: "Airport & taxi", text: "A driver meets you at Lilongwe or Blantyre airport." },
+  { href: "/airport-taxi", picture: "/scene/airport.svg", Icon: IconPlane, title: "Airport & taxi", text: "A ride to or from your flight, or across town." },
   { href: "/car-hire", picture: "/scene/car-hire.svg", Icon: IconCar, title: "Car hire", text: "With a driver, or drive yourself." },
   { href: "/tours", picture: "/scene/tours.svg", Icon: IconCompass, title: "Tours", text: "Lake Malawi, Liwonde and Mulanje." },
 ];

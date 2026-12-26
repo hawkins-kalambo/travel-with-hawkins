@@ -15,6 +15,7 @@ export const PUBLIC_PREFIXES = [
   "/visit-malawi",
   "/about",
   "/contact",
+  "/help",
   "/terms",
   "/privacy",
   "/refunds",
