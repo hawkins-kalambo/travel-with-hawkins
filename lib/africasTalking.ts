@@ -477,3 +477,8 @@ export async function sendServiceRequestConfirmationSms({ reference, phone, mess
   if (!normalized) return { attempted: false, success: false, outcome: "skipped", status: "invalid_phone" };
   return deliverSms({ phone: normalized, message, logLabel: "Service request confirmation SMS", logContext: { reference } });
 }
+
+/** Trip reminders and bus company alerts (lib/automaticMessagesServer.ts writes the text and checks the number). */
+export async function sendAutomaticSms({ phone, message, context }: { phone: string; message: string; context: Record<string, unknown> }): Promise<SmsNotificationResult> {
+  return deliverSms({ phone, message, logLabel: "Automatic SMS", logContext: context });
+}
