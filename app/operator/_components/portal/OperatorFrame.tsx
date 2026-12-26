@@ -17,7 +17,7 @@ export const PAGES: Record<Exclude<PortalTab, "trip" | "add-trips" | "more">, { 
   messages: { label: "Messages", note: "Talk to Travel with Hawkins", icon: MessageSquareText, group: "Every day" },
   routes: { label: "Routes and prices", note: "Where you go, stop, and what you charge", icon: Route, group: "Your service" },
   buses: { label: "Buses and drivers", note: "Seats, photos and drivers", icon: Bus, group: "Your service" },
-  services: { label: "Airport, taxi and car hire", note: "Other trips you offer", icon: Car, group: "Your service" },
+  services: { label: "Airport, taxi, car hire", note: "Other trips you offer", icon: Car, group: "Your service" },
   earnings: { label: "Money", note: "What you earned, and what we paid you", icon: Banknote, group: "Your company" },
   company: { label: "Company and team", note: "Logo, papers and who can sign in", icon: Building2, group: "Your company" },
 };

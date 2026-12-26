@@ -5,12 +5,28 @@ import { authFetch } from "@/lib/auth";
 import { formatMwk } from "@/lib/currency";
 import { placesAlong, sharesAlong } from "@/lib/malawiPlaces";
 import { routePoints, segmentBetween } from "@/lib/routeSegments";
-import { MAX_STOPS, type StopInput } from "@/lib/routeStops";
+import { formatDuration, MAX_STOPS, type StopInput } from "@/lib/routeStops";
 import { BUS_ROUTE_TOWNS_BY_DISTRICT, canonicalBusTown, QUICK_PICK_ROUTES } from "@/lib/tripSearchData";
 import type { OperatorRoute } from "./types";
-import { buttonPrimary, buttonSecondary, Card, inputClass, labelClass, Notice } from "./ui";
+import { ArrowDown, ArrowUp, ArrowUpDown, Plus, X } from "lucide-react";
+import { fieldInput, fieldLabel, primaryButton, secondaryButton } from "@/app/components/booking/styles";
+import { count, Panel, Say, smallPlain, textLink } from "./look";
 
-const timeInput = inputClass.replace("w-full", "w-12 px-1 text-center");
+const timeInput = fieldInput.replace("w-full", "w-14").replace("px-3.5", "px-1 text-center");
+const iconButton = "grid h-11 w-11 flex-none place-items-center rounded-full transition hover:bg-[#eef3fa] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/40 disabled:opacity-30";
+
+/** Hours and minutes, side by side. */
+function TimeTaken({ hours, minutes, onHours, onMinutes, label }: { hours: string; minutes: string; onHours: (value: string) => void; onMinutes: (value: string) => void; label: string }) {
+  return (
+    <fieldset>
+      <legend className={fieldLabel}>{label}</legend>
+      <span className="flex items-center gap-1.5 text-[15px] text-slate-text">
+        <input aria-label="Hours" className={timeInput} inputMode="numeric" value={hours} onChange={(event) => onHours(event.target.value)} placeholder="0" /> h
+        <input aria-label="Minutes" className={timeInput} inputMode="numeric" value={minutes} onChange={(event) => onMinutes(event.target.value)} placeholder="40" /> min
+      </span>
+    </fieldset>
+  );
+}
 
 type StopDraft = {
   key: number;
@@ -157,7 +173,7 @@ export default function RouteEditor({
   const save = async (submit: boolean) => {
     setError("");
     const unpriced = stops.find((stop, index) => index > 0 && !stop.pickupOnly && !digits(stop.price));
-    if (unpriced) return setError(`Enter the price from ${origin || "the start"} to ${unpriced.label || unpriced.place || "each stop"}, or mark it as pick-up only.`);
+    if (unpriced) return setError(`Enter the price from ${origin || "the start"} to ${unpriced.label || unpriced.place || "each stop"}, or remove it.`);
     setSaving(submit ? "submit" : "draft");
     const body = { origin, destination, fare: fullFare, stops: stopsToSend, arrivalMinutes: totalMinutes, submit };
     try {
@@ -168,225 +184,189 @@ export default function RouteEditor({
       });
       const result = await response.json();
       if (!result.success) {
-        setError(result.error || "Couldn't save the route");
+        setError(result.error || "We could not save the route");
         return;
       }
       const message = live
-        ? "Sent for review. Your current stops and prices keep selling until it's approved."
-        : submit ? `${origin} → ${destination} was sent for review. We'll email you when it's checked.` : "Draft saved.";
+        ? "Sent to us. Your old stops and prices keep selling until we approve the new ones."
+        : submit ? `${origin} to ${destination} is on its way to us. We email you when we have checked it.` : "Saved. Send it to us when you are ready.";
       onDone(message, route ? undefined : { origin, destination, fare: body.fare });
     } catch {
-      setError("Couldn't reach the server. Check your connection and try again.");
+      setError("We could not reach the server. Check your connection.");
     } finally {
       setSaving(null);
     }
   };
 
   return (
-    <div className="space-y-5">
-      {route?.reviewStatus === "changes_requested" && route.reviewNote && (
-        <Notice tone="info">
-          <span className="font-semibold">What to change: </span>
-          {route.reviewNote}
-        </Notice>
-      )}
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:gap-6">
+      <div className="grid min-w-0 content-start gap-4 lg:gap-6">
+        {route?.reviewStatus === "changes_requested" && route.reviewNote && <Say tone="wait">Please change this: {route.reviewNote}</Say>}
 
-      <Card title="Route">
-        {!route && !prefill && (
-          <div className="mb-4">
-            <p className="mb-2 text-sm text-slate-600">Main routes. Tap one, or choose any two towns below.</p>
-            <div className="flex flex-wrap gap-2">
-              {QUICK_PICK_ROUTES.map(([from, to]) => {
-                const chosen = origin === from && destination === to;
-                return (
-                  <button
-                    key={`${from}-${to}`}
-                    type="button"
-                    aria-pressed={chosen}
-                    onClick={() => { setOrigin(from); setDestination(to); }}
-                    className={`rounded-full border px-3 py-1.5 text-sm font-medium transition ${chosen ? "border-navy bg-navy text-white" : "border-slate-300 bg-white text-slate-700 hover:border-navy"}`}
-                  >
-                    {from} → {to}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-        <div className="grid gap-4 sm:grid-cols-[1fr_auto_1fr_1fr] sm:items-end">
-          <div>
-            <label className={labelClass} htmlFor="route-origin">From</label>
-            <select id="route-origin" className={inputClass} disabled={live} value={origin} onChange={(e) => setOrigin(e.target.value)}>
-              <option value="">Choose a town</option>
-              <PlaceOptions taken={destination} />
-            </select>
-          </div>
-          <button
-            type="button"
-            onClick={() => { setOrigin(destination); setDestination(origin); }}
-            disabled={live || (!origin && !destination)}
-            aria-label="Swap the towns"
-            title="Swap the towns"
-            className="hidden h-11 w-11 items-center justify-center rounded-lg border border-slate-300 text-lg text-navy hover:border-navy disabled:opacity-40 sm:flex"
-          >
-            ⇄
-          </button>
-          <div>
-            <label className={labelClass} htmlFor="route-destination">To</label>
-            <select id="route-destination" className={inputClass} disabled={live} value={destination} onChange={(e) => setDestination(e.target.value)}>
-              <option value="">Choose a town</option>
-              <PlaceOptions taken={origin} />
-            </select>
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="route-fare">Full fare per seat (MWK)</label>
-            <input id="route-fare" className={inputClass} inputMode="numeric" value={fare} onChange={(e) => setFare(e.target.value)} placeholder="45000" />
-          </div>
-        </div>
-      </Card>
-
-      <Card title="Where do you stop?">
-        <p className="-mt-2 mb-4 text-sm text-slate-600">People can get on or off at each town. Set one price for each: from {origin || "the start"} to that town.</p>
-
-        {suggested.length > 0 && !full && (
-          <div className="mb-4">
-            <p className="mb-2 text-sm font-semibold text-slate-700">Towns on this road</p>
-            <div className="flex flex-wrap gap-2">
-              {suggested.map((place) => (
-                <button key={place} type="button" onClick={() => addTown(place)} className="min-h-10 rounded-lg border border-dashed border-orange bg-orange-soft px-3 text-sm font-semibold text-orange-text transition hover:bg-orange/15">
-                  + {place}
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-slate-500">
-              {readyToPrice ? "We suggest a time and price from the distance. Check each one." : "Enter the full fare and the journey time first, and we'll suggest a time and price for each town."}
-            </p>
-          </div>
-        )}
-
-        <ol>
-          {stops.map((stop, index) => {
-            const offRoad = !road.includes(stop.place);
-            return (
-              <li key={stop.key} className="relative pb-5 pl-8">
-                <span className="absolute left-[7px] top-4 h-full w-1 bg-orange" aria-hidden="true" />
-                <span className={`absolute left-0 top-2.5 h-[18px] w-[18px] rounded-full border-[3.5px] bg-white ${index === 0 ? "border-navy" : stop.pickupOnly ? "border-slate-400" : "border-orange"}`} aria-hidden="true" />
-                {index === 0 ? (
-                  <div>
-                    <p className="pt-2 text-base font-semibold leading-tight text-slate-900">{origin || "Start"}</p>
-                    <label className="mt-2 block text-xs text-slate-600">
-                      Exact place the bus leaves from
-                      <input className={`${inputClass} mt-1`} value={firstStopLabel} onChange={(e) => updateStop(stop.key, { label: e.target.value })} placeholder="e.g. Karonga bus depot" maxLength={80} />
-                    </label>
-                  </div>
-                ) : (
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="min-w-0 pt-1 text-base font-semibold leading-tight text-slate-900">
-                        {stop.pickupOnly ? stop.label || "Pick-up spot" : stop.place || "Choose a town"}
-                        {stop.pickupOnly && <span className="ml-2 text-xs font-medium text-slate-500">Pick-up only</span>}
-                      </p>
-                      <span className="flex flex-none gap-1">
-                        {offRoad && (
-                          <>
-                            <button type="button" onClick={() => moveStop(index, -1)} disabled={index === 1} className="h-10 w-10 rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-30" aria-label={`Move stop ${index + 1} up`}>↑</button>
-                            <button type="button" onClick={() => moveStop(index, 1)} disabled={index === stops.length - 1} className="h-10 w-10 rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-30" aria-label={`Move stop ${index + 1} down`}>↓</button>
-                          </>
-                        )}
-                        <button type="button" onClick={() => removeStop(stop.key)} className="h-10 w-10 rounded-lg text-xl leading-none text-red-700 hover:bg-red-50" aria-label={`Remove ${stopLabel(stop, index) || `stop ${index + 1}`}`}>×</button>
-                      </span>
-                    </div>
-                    <div className="mt-1.5 flex flex-wrap items-end gap-x-4 gap-y-2">
-                      <fieldset>
-                        <legend className="mb-1 text-xs text-slate-600">After leaving</legend>
-                        <span className="flex items-center gap-1 text-sm text-slate-500">
-                          <input aria-label="Hours" className={timeInput} inputMode="numeric" value={stop.hours} onChange={(e) => updateStop(stop.key, { hours: e.target.value })} placeholder="0" /> h
-                          <input aria-label="Minutes" className={timeInput} inputMode="numeric" value={stop.minutes} onChange={(e) => updateStop(stop.key, { minutes: e.target.value })} placeholder="40" /> min
-                        </span>
-                      </fieldset>
-                      {!stop.pickupOnly && (
-                        <label className="text-xs text-slate-600">
-                          Price (MWK)
-                          <span className="mt-1 block">
-                            <input aria-label={`Price from ${origin || "the start"} to ${stop.place || "this stop"} in MWK`} className={`${inputClass.replace("w-full", "w-24")} font-semibold`} inputMode="numeric" value={stop.price} onChange={(e) => updateStop(stop.key, { price: e.target.value })} placeholder="15000" />
-                          </span>
-                        </label>
-                      )}
-                      <label className="min-w-[180px] flex-1 text-xs text-slate-600">
-                        {stop.pickupOnly ? "Place" : "Exact place (optional)"}
-                        <input className={`${inputClass} mt-1`} value={stop.label} onChange={(e) => updateStop(stop.key, { label: e.target.value })} placeholder={stop.pickupOnly ? "e.g. Luwinga market" : stop.place ? `e.g. ${stop.place} filling station` : ""} maxLength={80} />
-                      </label>
-                    </div>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-          <li className="relative pl-8">
-            <span className="absolute left-0 top-1 h-[18px] w-[18px] rounded-full border-[3.5px] border-navy bg-white" aria-hidden="true" />
-            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-              <p className="text-base font-semibold leading-tight text-slate-900">{destination || "End"}</p>
-              {fullFare > 0 && <p className="text-base font-bold text-slate-900">{formatMwk(fullFare)}</p>}
-            </div>
-            <fieldset className="mt-1.5">
-              <legend className="mb-1 text-xs text-slate-600">Whole journey takes</legend>
-              <span className="flex items-center gap-1 text-sm text-slate-500">
-                <input aria-label="Journey hours" className={timeInput} inputMode="numeric" value={arrivalHours} onChange={(e) => setArrivalHours(e.target.value)} placeholder="4" /> h
-                <input aria-label="Journey minutes" className={timeInput} inputMode="numeric" value={arrivalMins} onChange={(e) => setArrivalMins(e.target.value)} placeholder="30" /> min
-              </span>
-            </fieldset>
-          </li>
-        </ol>
-
-        {!full && origin && destination && (
-          <div className="mt-5 grid gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2 sm:items-end">
-            <label className="text-xs text-slate-600">
-              Another town
-              <select className={`${inputClass} mt-1`} value="" onChange={(e) => addTown(e.target.value)}>
+        <Panel title="Where the bus goes">
+          {!route && !prefill && (
+            <>
+              <p className="mt-1.5 text-[15px] text-slate-text">Tap a main road, or choose any two towns.</p>
+              <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+                {QUICK_PICK_ROUTES.map(([from, to]) => {
+                  const chosen = origin === from && destination === to;
+                  return (
+                    <button key={`${from}-${to}`} type="button" aria-pressed={chosen} onClick={() => { setOrigin(from); setDestination(to); }} className={`min-h-11 flex-none whitespace-nowrap rounded-full border-[1.5px] px-4 text-[15px] font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/40 ${chosen ? "border-navy bg-navy text-white" : "border-[#b9c5d8] bg-white text-navy hover:border-navy"}`}>
+                      {from} to {to}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+          <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-2 gap-y-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+            <label className="max-sm:col-span-1">
+              <span className={fieldLabel}>From</span>
+              <select className={fieldInput} disabled={live} value={origin} onChange={(event) => setOrigin(event.target.value)}>
                 <option value="">Choose a town</option>
                 <PlaceOptions taken={destination} />
               </select>
             </label>
-            <button type="button" onClick={() => setStops((all) => [...all, newStop({ pickupOnly: true })])} className={buttonSecondary}>
-              Add a pick-up only spot
+            <button type="button" onClick={() => { setOrigin(destination); setDestination(origin); }} disabled={live || (!origin && !destination)} aria-label="Swap the two towns" className={`${iconButton} mb-[3px] border-[1.5px] border-[#b9c5d8] text-navy`}>
+              <ArrowUpDown size={19} aria-hidden="true" className="sm:rotate-90" />
             </button>
+            <label className="max-sm:col-span-2">
+              <span className={fieldLabel}>To</span>
+              <select className={fieldInput} disabled={live} value={destination} onChange={(event) => setDestination(event.target.value)}>
+                <option value="">Choose a town</option>
+                <PlaceOptions taken={origin} />
+              </select>
+            </label>
           </div>
-        )}
-      </Card>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label>
+              <span className={fieldLabel}>One seat, the whole way (MWK)</span>
+              <input className={`${fieldInput} text-lg font-bold placeholder:font-normal`} inputMode="numeric" value={fare} onChange={(event) => setFare(event.target.value)} placeholder="45000" />
+            </label>
+            <TimeTaken label="How long it takes" hours={arrivalHours} minutes={arrivalMins} onHours={setArrivalHours} onMinutes={setArrivalMins} />
+          </div>
+          {live && <p className="mt-3 text-sm leading-relaxed text-slate-text">This route is on sale, so its towns stay the same. To go somewhere else, add a new route.</p>}
+        </Panel>
 
-      {trips.length > 1 && (
-        <Card title={`You sell ${trips.length} trips`}>
-          <p className="-mt-2 mb-3 text-sm text-slate-600">We work out each price from your stops.</p>
-          <ul className="divide-y divide-slate-100 text-sm">
-            {(showTrips ? trips : trips.slice(0, 6)).map((trip) => (
-              <li key={`${trip.from}-${trip.to}`} className="flex justify-between gap-3 py-2.5">
-                <span className="text-slate-700">{trip.from} to {trip.to}</span>
-                <span className="whitespace-nowrap font-bold text-slate-900">{formatMwk(trip.fare)}</span>
-              </li>
-            ))}
-          </ul>
-          {trips.length > 6 && (
-            <button type="button" onClick={() => setShowTrips(!showTrips)} className="mt-2 min-h-10 text-sm font-semibold text-navy underline underline-offset-2">
-              {showTrips ? "Show fewer" : `Show all ${trips.length}`}
-            </button>
+        <Panel title="Where it stops" note={`People can get on or off at each stop. Give one price for each: from ${origin || "the start"} to that stop.`}>
+          {suggested.length > 0 && !full && (
+            <div className="mt-4 rounded-2xl bg-[#eef3fa] p-4">
+              <p className="text-[15px] font-bold">Towns on this road</p>
+              <p className="mt-0.5 text-sm leading-relaxed text-[#43566a]">{readyToPrice ? "Tap to add. We fill in a time and price from the distance. Check each one." : "First enter the price and how long it takes. Then we fill in a time and price for each town."}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {suggested.map((place) => (
+                  <button key={place} type="button" onClick={() => addTown(place)} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-3.5 text-[15px] font-bold text-navy shadow-[0_1px_4px_rgba(11,25,49,0.14)] transition hover:text-orange-text focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/40">
+                    <Plus size={17} strokeWidth={2.6} aria-hidden="true" className="text-orange-text" />{place}
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
-        </Card>
-      )}
 
-      {error && <Notice tone="error">{error}</Notice>}
+          <ol className="mt-5">
+            {stops.map((stop, index) => {
+              const offRoad = !road.includes(stop.place);
+              const name = stopLabel(stop, index) || `stop ${index + 1}`;
+              return (
+                <li key={stop.key} className="relative pb-6 pl-9">
+                  <span aria-hidden="true" className="absolute left-[9px] top-3 h-full w-1 bg-orange" />
+                  <span aria-hidden="true" className={`absolute left-0 top-0.5 h-[22px] w-[22px] rounded-full border-4 bg-white ${index === 0 ? "border-navy" : stop.pickupOnly ? "border-[#8da2c2]" : "border-orange"}`} />
+                  {index === 0 ? (
+                    <>
+                      <p className="text-lg font-extrabold leading-tight">{origin || "Start"}</p>
+                      <label className="mt-3 block">
+                        <span className={fieldLabel}>The exact place it leaves from</span>
+                        <input className={fieldInput} value={firstStopLabel} onChange={(event) => updateStop(stop.key, { label: event.target.value })} placeholder="Karonga bus depot" maxLength={80} />
+                      </label>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="min-w-0 text-lg font-extrabold leading-tight [overflow-wrap:anywhere]">
+                          {stop.pickupOnly ? stop.label || "Pick-up place" : stop.place || "Choose a town"}
+                          {stop.pickupOnly && <span className="block text-sm font-normal text-slate-text">People only get on here</span>}
+                        </p>
+                        <span className="-mr-2 -mt-2.5 flex flex-none">
+                          {offRoad && (
+                            <>
+                              <button type="button" onClick={() => moveStop(index, -1)} disabled={index === 1} className={`${iconButton} text-navy`} aria-label={`Move ${name} up`}><ArrowUp size={19} aria-hidden="true" /></button>
+                              <button type="button" onClick={() => moveStop(index, 1)} disabled={index === stops.length - 1} className={`${iconButton} text-navy`} aria-label={`Move ${name} down`}><ArrowDown size={19} aria-hidden="true" /></button>
+                            </>
+                          )}
+                          <button type="button" onClick={() => removeStop(stop.key)} className={`${iconButton} text-red-700`} aria-label={`Remove ${name}`}><X size={21} aria-hidden="true" /></button>
+                        </span>
+                      </div>
+                      <div className="mt-2.5 flex flex-wrap items-end gap-x-4 gap-y-3">
+                        <TimeTaken label="After leaving" hours={stop.hours} minutes={stop.minutes} onHours={(hours) => updateStop(stop.key, { hours })} onMinutes={(minutes) => updateStop(stop.key, { minutes })} />
+                        {!stop.pickupOnly && (
+                          <label className="w-[104px]">
+                            <span className={fieldLabel}>Price</span>
+                            <input aria-label={`Price from ${origin || "the start"} to ${stop.place || "this stop"} in MWK`} className={`${fieldInput} !px-3 font-bold placeholder:font-normal`} inputMode="numeric" value={stop.price} onChange={(event) => updateStop(stop.key, { price: event.target.value })} placeholder="15000" />
+                          </label>
+                        )}
+                        <label className="min-w-[200px] flex-1">
+                          <span className={fieldLabel}>{stop.pickupOnly ? "Place" : "Exact place (optional)"}</span>
+                          <input className={fieldInput} value={stop.label} onChange={(event) => updateStop(stop.key, { label: event.target.value })} placeholder={stop.pickupOnly ? "Luwinga market" : stop.place ? `${stop.place} filling station` : ""} maxLength={80} />
+                        </label>
+                      </div>
+                    </>
+                  )}
+                </li>
+              );
+            })}
+            <li className="relative pl-9">
+              <span aria-hidden="true" className="absolute left-0 top-0.5 h-[22px] w-[22px] rounded-full border-4 border-navy bg-white" />
+              <p className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <span className="text-lg font-extrabold leading-tight">{destination || "End"}</span>
+                <span className="text-base font-extrabold">{fullFare > 0 ? formatMwk(fullFare) : ""}</span>
+              </p>
+              {totalMinutes > 0 && <p className="text-[15px] text-slate-text">After {formatDuration(totalMinutes)}</p>}
+            </li>
+          </ol>
 
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => void save(true)} disabled={saving !== null} className={buttonPrimary}>
-          {saving === "submit" ? "Sending…" : "Send for review"}
-        </button>
-        {!live && (
-          <button type="button" onClick={() => void save(false)} disabled={saving !== null} className={buttonSecondary}>
-            {saving === "draft" ? "Saving…" : "Save draft"}
-          </button>
-        )}
-        <button type="button" onClick={onCancel} disabled={saving !== null} className="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-slate-600 hover:text-navy">
-          Cancel
-        </button>
+          {!full && origin && destination && (
+            <div className="mt-6 grid gap-3 border-t border-[#e6ebf3] pt-5 sm:grid-cols-2 sm:items-end">
+              <label>
+                <span className={fieldLabel}>Another town</span>
+                <select className={fieldInput} value="" onChange={(event) => addTown(event.target.value)}>
+                  <option value="">Choose a town</option>
+                  <PlaceOptions taken={destination} />
+                </select>
+              </label>
+              <button type="button" onClick={() => setStops((all) => [...all, newStop({ pickupOnly: true })])} className={`${smallPlain} min-h-[50px]`}>Add a pick-up place</button>
+            </div>
+          )}
+        </Panel>
+      </div>
+
+      <div className="grid min-w-0 content-start gap-4 lg:sticky lg:top-6 lg:h-fit">
+        <Panel title={trips.length > 1 ? `You will sell ${count(trips.length, "trip")}` : "What travellers will pay"}>
+          {trips.length === 0 ? (
+            <p className="mt-1.5 text-[15px] leading-relaxed text-slate-text">Choose the towns and the price, and you see every trip here.</p>
+          ) : (
+            <>
+              <p className="mt-1.5 text-[15px] leading-relaxed text-slate-text">We work out each price from your stops. The booking fee is on top.</p>
+              <ul className="mt-2 divide-y divide-[#e6ebf3] text-[15px]">
+                {(showTrips ? trips : trips.slice(0, 6)).map((trip) => (
+                  <li key={`${trip.from}-${trip.to}`} className="flex items-baseline justify-between gap-3 py-2.5">
+                    <span className="text-[#27394d]">{trip.from} to {trip.to}</span>
+                    <span className="whitespace-nowrap font-bold tabular-nums">{formatMwk(trip.fare)}</span>
+                  </li>
+                ))}
+              </ul>
+              {trips.length > 6 && <button type="button" onClick={() => setShowTrips(!showTrips)} className={textLink}>{showTrips ? "Show fewer" : `Show all ${trips.length}`}</button>}
+            </>
+          )}
+        </Panel>
+        <Panel>
+          {error && <div className="mb-4"><Say tone="bad">{error}</Say></div>}
+          <div className="grid gap-2.5">
+            <button type="button" onClick={() => void save(true)} disabled={saving !== null} className={primaryButton}>{saving === "submit" ? "Sending" : "Send to us to check"}</button>
+            {!live && <button type="button" onClick={() => void save(false)} disabled={saving !== null} className={secondaryButton}>{saving === "draft" ? "Saving" : "Save, and send later"}</button>}
+            <button type="button" onClick={onCancel} disabled={saving !== null} className="min-h-11 text-[15px] font-bold text-slate-text hover:text-navy">Leave without saving</button>
+          </div>
+          <p className="mt-2 text-sm leading-relaxed text-slate-text">{live ? "Your old stops and prices keep selling until we approve the new ones." : "We check every new route before it goes on sale."}</p>
+        </Panel>
       </div>
     </div>
   );

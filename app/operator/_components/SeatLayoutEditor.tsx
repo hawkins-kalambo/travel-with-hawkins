@@ -13,14 +13,15 @@ import {
   type SeatLayout,
   type TemplateId,
 } from "@/lib/seatLayout";
-import { buttonPrimary, buttonSecondary, Notice } from "./portal/ui";
+import { fieldInput } from "@/app/components/booking/styles";
+import { count, Panel, Say, smallNavy, smallPlain, textLink, Waiting } from "./portal/look";
 
 /**
  * Lets an operator draw how the seats in one bus are arranged: pick a
  * starting shape, then tap places to add or remove seats. Saving sets the
  * bus's seat count, and travellers pick seats from this map when they book.
  */
-export default function SeatLayoutEditor({ vehicleId, busName, onSaved, onClose }: { vehicleId: string; busName: string; onSaved: () => void; onClose: () => void }) {
+export default function SeatLayoutEditor({ vehicleId, busName, onSaved }: { vehicleId: string; busName: string; onSaved: () => void }) {
   const [layout, setLayout] = useState<SeatLayout | null>(null);
   const [saved, setSaved] = useState<SeatLayout | null>(null);
   const [reserved, setReserved] = useState<string[]>([]);
@@ -40,14 +41,14 @@ export default function SeatLayoutEditor({ vehicleId, busName, onSaved, onClose 
         const response = await authFetch(`/api/operators/vehicles/${vehicleId}/seat-layout`);
         const result = await response.json();
         if (cancelled) return;
-        if (!result.success) setError(result.error || "Couldn't load the seat layout");
+        if (!result.success) setError(result.error || "We could not load the seats");
         else {
           setLayout(result.layout);
           setSaved(result.layout);
           setReserved(result.reservedSeats ?? []);
         }
       } catch {
-        if (!cancelled) setError("Couldn't reach the server. Check your connection.");
+        if (!cancelled) setError("We could not reach the server. Check your connection.");
       } finally {
         if (!cancelled) setLoaded(true);
       }
@@ -83,7 +84,7 @@ export default function SeatLayoutEditor({ vehicleId, busName, onSaved, onClose 
       });
       const result = await response.json();
       if (!result.success) {
-        setError(result.error || "Couldn't save the layout");
+        setError(result.error || "We could not save the seats");
         return;
       }
       setLayout(result.layout);
@@ -92,11 +93,11 @@ export default function SeatLayoutEditor({ vehicleId, busName, onSaved, onClose 
       setShowShapes(false);
       setMessage(
         `Saved. ${busName} now has ${result.capacity} seats` +
-          (result.upcomingTrips ? `, and its ${result.upcomingTrips} upcoming trip${result.upcomingTrips === 1 ? "" : "s"} sell that many.` : ".")
+          (result.upcomingTrips ? `, and its ${count(result.upcomingTrips, "coming trip")} sell${result.upcomingTrips === 1 ? "s" : ""} that many.` : ".")
       );
       onSaved();
     } catch {
-      setError("Couldn't reach the server. Check your connection and try again.");
+      setError("We could not reach the server. Check your connection.");
     } finally {
       setSaving(false);
     }
@@ -106,106 +107,84 @@ export default function SeatLayoutEditor({ vehicleId, busName, onSaved, onClose 
   const isCoach = template === "coach-2-2" || template === "coach-2-3";
 
   return (
-    <div className="mt-3 w-full rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h4 className="text-base font-semibold text-navy">Seat layout · {busName}</h4>
-          <p className="mt-0.5 text-sm text-slate-600">Travellers see this map and pick their seats when they book.</p>
-        </div>
-        <button type="button" onClick={onClose} className={buttonSecondary}>Close</button>
-      </div>
+    <Panel title="Seats" note="Draw the seats as they are in the bus. Travellers pick theirs from this map.">
+      <div className="mt-4 grid gap-4">
+        {error && <Say tone="bad">{error}</Say>}
+        {message && <Say tone="good">{message}</Say>}
+        {!loaded && <Waiting />}
 
-      {error && <div className="mt-3"><Notice tone="error">{error}</Notice></div>}
-      {message && <div className="mt-3"><Notice tone="success">{message}</Notice></div>}
-      {!loaded && <p className="mt-4 text-sm text-slate-500">Loading…</p>}
-
-      {loaded && (!layout || showShapes || template) && (
-        <div className="mt-4">
-          <p className="mb-2 text-sm font-semibold text-slate-700">{layout ? "Starting shape" : "Choose a starting shape, then tap seats to match your bus"}</p>
-          <div className="grid gap-2 sm:grid-cols-4">
-            {TEMPLATES.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => pickTemplate(t.id)}
-                aria-pressed={template === t.id}
-                className={`rounded-xl border-2 p-3 text-left transition ${template === t.id ? "border-navy bg-navy/5" : "border-slate-200 hover:border-navy/50"}`}
-              >
-                <span className="block text-sm font-semibold text-navy">{t.label}</span>
-                <span className="mt-0.5 block text-xs text-slate-600">{t.hint}</span>
-              </button>
-            ))}
-          </div>
-          {isCoach && template && (
-            <div className="mt-3 flex flex-wrap items-center gap-4">
-              <label className="flex items-center gap-2 text-sm text-slate-700">
-                Rows of seats
-                <input
-                  type="number"
-                  min={1}
-                  max={23}
-                  value={rows}
-                  onChange={(e) => {
-                    const n = Math.max(1, Math.min(23, Number(e.target.value) || 1));
-                    setRows(n);
-                    choose(template, n, backRow);
-                  }}
-                  className="min-h-11 w-20 rounded-xl border border-slate-300 px-3 text-center text-sm"
-                />
-              </label>
-              <label className="flex items-center gap-2 text-sm text-slate-700">
-                <input
-                  type="checkbox"
-                  checked={backRow}
-                  onChange={(e) => {
-                    setBackRow(e.target.checked);
-                    choose(template, rows, e.target.checked);
-                  }}
-                  className="h-4 w-4"
-                />
-                Seat across the aisle in the back row
-              </label>
+        {loaded && (!layout || showShapes || template) && (
+          <div>
+            <p className="mb-2 text-[15px] font-bold">{layout ? "Which shape is closest?" : "Which shape is closest to your bus?"}</p>
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+              {TEMPLATES.map((shape) => (
+                <button key={shape.id} type="button" onClick={() => pickTemplate(shape.id)} aria-pressed={template === shape.id} className={`rounded-xl border-2 p-3.5 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/40 ${template === shape.id ? "border-orange bg-orange-soft" : "border-[#d3dcea] bg-white hover:border-navy"}`}>
+                  <span className="block text-base font-bold">{shape.label}</span>
+                  <span className="mt-0.5 block text-sm leading-snug text-slate-text">{shape.hint}</span>
+                </button>
+              ))}
             </div>
-          )}
-        </div>
-      )}
-
-      {layout && (
-        <div className="mt-5 flex flex-col gap-5 lg:flex-row lg:items-start">
-          <div className="overflow-x-auto">
-            <SeatMap layout={layout} mode="edit" locked={reserved} onCell={(r, c) => { setMessage(""); setLayout(toggleCell(layout, r, c)); }} />
-          </div>
-          <div className="space-y-4 lg:max-w-xs">
-            <div>
-              <p className="text-3xl font-bold text-navy">{seatCount(layout)}</p>
-              <p className="text-sm text-slate-600">seats for passengers</p>
-            </div>
-            <ul className="space-y-1 text-sm text-slate-600">
-              <li>Tap a seat to remove it (for a door, stairs or luggage space).</li>
-              <li>Tap a <span className="font-semibold">+</span> to put a seat there.</li>
-              <li>Seats are numbered front to back, left to right, like the conductor counts them.</li>
-            </ul>
-            {reserved.length > 0 && (
-              <Notice tone="info">
-                Seat{reserved.length === 1 ? "" : "s"} {reserved.join(", ")} {reserved.length === 1 ? "is" : "are"} booked on upcoming trips (orange), so {reserved.length === 1 ? "it has" : "they have"} to stay where {reserved.length === 1 ? "it is" : "they are"}. You can still add seats at the back.
-              </Notice>
+            {isCoach && template && (
+              <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+                <label className="flex items-center gap-3 text-base">
+                  Rows of seats
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={23}
+                    value={rows}
+                    onChange={(event) => {
+                      const n = Math.max(1, Math.min(23, Number(event.target.value) || 1));
+                      setRows(n);
+                      choose(template, n, backRow);
+                    }}
+                    className={`${fieldInput.replace("w-full", "w-20")} text-center font-bold`}
+                  />
+                </label>
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base">
+                  <input
+                    type="checkbox"
+                    checked={backRow}
+                    onChange={(event) => {
+                      setBackRow(event.target.checked);
+                      choose(template, rows, event.target.checked);
+                    }}
+                    className="h-6 w-6 flex-none accent-[#0d2655]"
+                  />
+                  The back row has a middle seat
+                </label>
+              </div>
             )}
-            <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => setLayout(addRow(layout))} className={buttonSecondary}>Add a row</button>
-              <button type="button" onClick={() => setLayout(removeLastRow(layout))} className={buttonSecondary}>Remove last row</button>
-              {!template && !showShapes && <button type="button" onClick={() => setShowShapes(true)} className={buttonSecondary}>Start from a shape</button>}
+          </div>
+        )}
+
+        {layout && (
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-10">
+            <div className="overflow-x-auto max-sm:mx-auto">
+              <SeatMap layout={layout} mode="edit" locked={reserved} onCell={(r, c) => { setMessage(""); setLayout(toggleCell(layout, r, c)); }} />
             </div>
-            <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
-              <button type="button" onClick={save} disabled={!changed || saving} className={buttonPrimary} aria-busy={saving}>
-                {saving ? "Saving…" : "Save layout"}
-              </button>
-              {changed && saved && (
-                <button type="button" onClick={() => { setLayout(saved); setTemplate(null); setShowShapes(false); }} className={buttonSecondary}>Undo changes</button>
-              )}
+            <div className="grid gap-5 sm:sticky sm:top-6 sm:max-w-sm">
+              <p className="leading-tight"><span className="block text-[44px] font-extrabold leading-none tracking-[-0.03em] tabular-nums text-navy">{seatCount(layout)}</span><span className="text-base text-slate-text">seats for passengers</span></p>
+              <ul className="grid gap-1.5 text-[15px] leading-relaxed text-[#27394d]">
+                <li>Tap a seat to take it out, for a door or luggage.</li>
+                <li>Tap a <span className="font-extrabold">+</span> to put a seat there.</li>
+                <li>Seats are numbered from the front, left to right.</li>
+              </ul>
+              {reserved.length > 0 && <Say tone="wait">{reserved.length === 1 ? `Seat ${reserved[0]} is` : reserved.length > 8 ? `${reserved.length} seats (orange) are` : `Seats ${reserved.join(", ")} are`} booked on a coming trip, so {reserved.length === 1 ? "it has" : "they have"} to stay. You can still add seats at the back.</Say>}
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => setLayout(addRow(layout))} className={smallPlain}>Add a row</button>
+                <button type="button" onClick={() => setLayout(removeLastRow(layout))} className={smallPlain}>Remove the last row</button>
+                {!template && !showShapes && <button type="button" onClick={() => setShowShapes(true)} className={textLink}>Start again from a shape</button>}
+              </div>
+              <div className="flex flex-wrap gap-2 border-t border-[#e6ebf3] pt-5">
+                <button type="button" onClick={() => void save()} disabled={!changed || saving} aria-busy={saving} className={smallNavy}>{saving ? "Saving" : "Save the seats"}</button>
+                {changed && saved && <button type="button" onClick={() => { setLayout(saved); setTemplate(null); setShowShapes(false); }} className={smallPlain}>Undo my changes</button>}
+              </div>
             </div>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    </Panel>
   );
 }

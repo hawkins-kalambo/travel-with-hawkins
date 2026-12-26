@@ -49,6 +49,7 @@ export async function GET(request: NextRequest) {
       },
     },
     serviceApprovals: serviceApprovals ?? [],
+    userId: auth.user.id,
     staffRole: auth.staffRole,
     permissions: getOperatorRolePermissions(auth.staffRole),
   });

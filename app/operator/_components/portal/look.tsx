@@ -15,7 +15,7 @@ export const textLink = "inline-flex min-h-11 items-center text-[15px] font-bold
 
 export function Panel({ title, note, action, children, className = "" }: { title?: string; note?: ReactNode; action?: ReactNode; children?: ReactNode; className?: string }) {
   return (
-    <section className={`${panel} ${className}`}>
+    <section className={`${panel} min-w-0 ${className}`}>
       {(title || action) && (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           {title && <h2 className={panelTitle}>{title}</h2>}
@@ -113,6 +113,7 @@ export function Ask({
   no = "Go back",
   danger = false,
   reason,
+  ready = true,
   onYes,
   onClose,
 }: {
@@ -123,6 +124,8 @@ export function Ask({
   danger?: boolean;
   /** Asks for a reason of at least 5 letters. */
   reason?: { label: string; placeholder?: string };
+  /** False while the question still needs an answer inside it. */
+  ready?: boolean;
   onYes: (reason: string) => Promise<void> | void;
   onClose: () => void;
 }) {
@@ -158,7 +161,7 @@ export function Ask({
           </label>
         )}
         <div className="mt-5 grid gap-2 sm:grid-cols-2">
-          <button type="submit" disabled={busy || Boolean(reason && text.trim().length < 5)} className={`${danger ? `${small} bg-red-700 text-white hover:bg-red-800` : smallNavy} min-h-[52px] sm:order-2`}>{busy ? "One moment" : yes}</button>
+          <button type="submit" disabled={busy || !ready || Boolean(reason && text.trim().length < 5)} className={`${danger ? `${small} bg-red-700 text-white hover:bg-red-800` : smallNavy} min-h-[52px] sm:order-2`}>{busy ? "One moment" : yes}</button>
           <button type="button" disabled={busy} onClick={onClose} className={`${smallPlain} min-h-[52px]`}>{no}</button>
         </div>
       </form>

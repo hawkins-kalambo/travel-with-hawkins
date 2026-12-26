@@ -5,16 +5,11 @@ import Image from "next/image";
 import { authFetch } from "@/lib/auth";
 import JourneyBand from "@/app/components/booking/JourneyBand";
 import { primaryButton } from "@/app/components/booking/styles";
-import CarHirePanel from "./_components/CarHirePanel";
-import DocumentsPanel from "./_components/DocumentsPanel";
-import FleetPanel from "./_components/FleetPanel";
-import LogoPanel, { type OperatorLogo } from "./_components/LogoPanel";
-import StaffPanel from "./_components/StaffPanel";
-import TaxiPanel from "./_components/TaxiPanel";
-import VisitorBookingsPanel from "./_components/VisitorBookingsPanel";
 import AddTrips from "./_components/portal/AddTrips";
 import { ASK_EVENT } from "./_components/portal/ask";
 import BoardingTab from "./_components/portal/BoardingTab";
+import BusesTab from "./_components/portal/BusesTab";
+import CompanyTab, { type Company } from "./_components/portal/CompanyTab";
 import { longDay, Panel, today } from "./_components/portal/look";
 import type { Subject } from "./_components/portal/MessageThread";
 import MessagesTab from "./_components/portal/MessagesTab";
@@ -23,63 +18,24 @@ import MoreTab from "./_components/portal/MoreTab";
 import OperatorFrame, { PAGES, PlainBand, type FrameLink, type Page } from "./_components/portal/OperatorFrame";
 import PassengersTab from "./_components/portal/PassengersTab";
 import RoutesTab from "./_components/portal/RoutesTab";
+import ServicesTab from "./_components/portal/ServicesTab";
 import { setupSteps, type Step } from "./_components/portal/setupSteps";
 import TodayTab from "./_components/portal/TodayTab";
 import TripPage from "./_components/portal/TripPage";
 import TripsTab from "./_components/portal/TripsTab";
 import type { Overview, PortalTab } from "./_components/portal/types";
-import { Card } from "./_components/portal/ui";
 
 type OperatorMe = {
-  operator: {
-    id: string;
-    legalName: string;
-    displayName: string;
-    logo?: OperatorLogo;
-    isIndividual: boolean;
-    applicationStatus: string;
-    status: string;
-    paychanguConnectStatus: string;
-    createdAt: string;
-  };
+  operator: Company;
   serviceApprovals: { service_type: string; status: string }[];
+  userId?: string;
   staffRole: string;
   permissions: string[];
 };
 
-const APPLICATION_STATUS_COPY: Record<string, { label: string; tone: string; message: string }> = {
-  submitted: {
-    label: "Application submitted",
-    tone: "bg-amber-50 text-amber-800",
-    message: "Our team is reviewing your application. We'll be in touch if we need anything else from you.",
-  },
-  under_review: {
-    label: "Under review",
-    tone: "bg-amber-50 text-amber-800",
-    message: "Your application is being actively reviewed.",
-  },
-  changes_required: {
-    label: "Changes required",
-    tone: "bg-orange-50 text-orange-800",
-    message: "We need a few changes before we can approve your application. Check your email for details.",
-  },
-  rejected: {
-    label: "Not approved",
-    tone: "bg-red-50 text-red-800",
-    message: "Your application was not approved at this time.",
-  },
-  approved: {
-    label: "Approved",
-    tone: "bg-green-50 text-green-800",
-    message: "You're approved.",
-  },
-};
-
-const SERVICE_NAMES: Record<string, string> = { intercity: "Bus", taxi: "Airport & taxi", car_hire: "Car hire" };
-
 const TABS: PortalTab[] = [...(Object.keys(PAGES) as Page[]), "add-trips", "trip", "more"];
 
-/** Where the address points: "#timetable", or one trip as "#trip/<id>". */
+/** Where the address points: "#timetable", or something on a page, like "#trip/<id>" or "#routes/new". */
 function placeFromHash(): { tab: PortalTab; id: string | null } {
   const [tab, id] = window.location.hash.replace("#", "").split("/");
   return TABS.includes(tab as PortalTab) ? { tab: tab as PortalTab, id: id || null } : { tab: "home", id: null };
@@ -178,6 +134,9 @@ export default function OperatorDashboardPage() {
     if (tab === "home") void loadOverview();
   }, [loadOverview]);
   const open = useCallback((tab: PortalTab) => go(tab), [go]);
+  const openRoute = useCallback((id: string | null) => go("routes", id), [go]);
+  const openBus = useCallback((id: string | null) => go("buses", id), [go]);
+  const openService = useCallback((id: string | null) => go("services", id), [go]);
 
   // "Ask us about this" anywhere in the portal opens Messages, linked to it.
   useEffect(() => {
@@ -211,12 +170,6 @@ export default function OperatorDashboardPage() {
       </div>
     );
   }
-
-  const statusCopy = APPLICATION_STATUS_COPY[data.operator.applicationStatus] ?? {
-    label: data.operator.applicationStatus,
-    tone: "bg-gray-100 text-gray-700",
-    message: "",
-  };
 
   const can = (permission: string) => data.permissions.includes(permission);
   const hasIntercity = data.serviceApprovals.some((s) => s.service_type === "intercity");
@@ -276,46 +229,10 @@ export default function OperatorDashboardPage() {
           {page === "bookings" && <PassengersTab onOpenTrip={openTrip} />}
           {page === "earnings" && <MoneyTab />}
           {page === "messages" && <MessagesTab subject={askSubject} onClearSubject={() => setAskSubject(null)} onRead={markRead} />}
-          {page === "routes" && <RoutesTab canManage={can("manageRoutes")} onChanged={refresh} />}
-          {page === "buses" && <FleetPanel />}
-          {page === "services" && (
-            <div className="space-y-5">
-              {can("manageRoutes") && <TaxiPanel />}
-              {can("manageRoutes") && <CarHirePanel />}
-              {can("viewBookings") && <VisitorBookingsPanel canManage={can("manageBookings")} />}
-            </div>
-          )}
-          {page === "company" && (
-            <div className="space-y-5">
-              <Card>
-                <span className={`inline-block rounded-full px-3 py-1 text-sm font-semibold ${statusCopy.tone}`}>{statusCopy.label}</span>
-                {statusCopy.message && <p className="mt-3 text-sm text-slate-600">{statusCopy.message}</p>}
-                <dl className="mt-5 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
-                  <div>
-                    <dt className="text-slate-500">Legal name</dt>
-                    <dd className="font-semibold text-slate-900">{data.operator.legalName}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-slate-500">Your role</dt>
-                    <dd className="font-semibold capitalize text-slate-900">{data.staffRole.replace(/_/g, " ")}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-slate-500">Payouts (PayChangu)</dt>
-                    <dd className="font-semibold capitalize text-slate-900">{data.operator.paychanguConnectStatus.replace(/_/g, " ")}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-slate-500">Services</dt>
-                    <dd className="font-semibold text-slate-900">
-                      {data.serviceApprovals.map((s) => `${SERVICE_NAMES[s.service_type] ?? s.service_type} (${s.status.replace(/_/g, " ")})`).join(", ") || "None"}
-                    </dd>
-                  </div>
-                </dl>
-              </Card>
-              {data.operator.logo && <LogoPanel initialLogo={data.operator.logo} isOwner={data.staffRole === "owner"} />}
-              {can("manageDocuments") && <DocumentsPanel operatorId={data.operator.id} />}
-              {can("manageStaff") && <StaffPanel ownStaffRole={data.staffRole} />}
-            </div>
-          )}
+          {page === "routes" && <RoutesTab canManage={can("manageRoutes")} open={id} onOpen={openRoute} onChanged={refresh} />}
+          {page === "buses" && <BusesTab open={id} onOpen={openBus} onChanged={refresh} />}
+          {page === "services" && <ServicesTab open={id} onOpen={openService} canOffer={can("manageRoutes")} canSee={can("viewBookings")} canAnswer={can("manageBookings")} waiting={overview?.transfersWaiting ?? 0} onGo={open} onChanged={refresh} />}
+          {page === "company" && <CompanyTab company={data.operator} services={data.serviceApprovals} role={data.staffRole} me={data.userId} can={can} onChanged={refresh} />}
         </>
       )}
     </OperatorFrame>
