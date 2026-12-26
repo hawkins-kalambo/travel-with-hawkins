@@ -91,8 +91,9 @@ function mapCover(pdf: Report, report: BoardReport) {
   });
   const { pieces, ends } = seatsOnRoads(trips);
   const most = Math.max(1, ...pieces.map((p) => p.seats));
-  const wide = (seats: number) => 3 + (seats / most) * 9;
-  for (const [color, extra] of [["#0B1931", 3.5], [C.orange, 0]] as const) {
+  // Kept slim: the busiest road is about twice as wide as the quietest.
+  const wide = (seats: number) => 2.4 + (seats / most) * 2.8;
+  for (const [color, extra] of [["#0B1931", 2.4], [C.orange, 0]] as const) {
     doc.setDrawColor(color);
     for (const piece of [...pieces].sort((a, b) => a.seats - b.seats)) {
       const [a, b, c, d] = piece.curve.map(([px, py]) => [x + px * size, y + py * size]);
@@ -145,7 +146,7 @@ function mapCover(pdf: Report, report: BoardReport) {
   if (pieces.length) {
     const line = 730;
     // One road that slowly gets wider.
-    const [a, b, thin, thick] = [M + 2, M + 84, 1.5, 6];
+    const [a, b, thin, thick] = [M + 2, M + 84, 1.2, 2.6];
     doc.setFillColor(C.orange);
     doc.path([{ op: "m", c: [a, line - thin] }, { op: "l", c: [b, line - thick] }, { op: "l", c: [b, line + thick] }, { op: "l", c: [a, line + thin] }, { op: "h", c: [] }]).fill();
     doc.circle(a, line, thin, "F");
